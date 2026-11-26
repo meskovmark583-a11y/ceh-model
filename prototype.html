@@ -158,24 +158,6 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 .desk .ov{align-items:center;justify-content:center}
 .desk .sheet{max-width:560px;border-radius:22px;max-height:90%}
 .desk .toast{left:244px;right:auto;max-width:440px;bottom:24px}
-
-/* ---- график заказов (Гант) для менеджера и директора */
-.gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.gin{min-width:720px}
-.grow{display:flex;align-items:stretch;border-top:1px solid var(--line);min-height:50px}
-.grow.gh{border-top:0;min-height:0;position:sticky;top:0;background:var(--panel);z-index:2}
-.glab{flex:0 0 170px;padding:6px 8px;border-right:1px solid var(--line);background:var(--panel);position:sticky;left:0;z-index:1;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0}
-.glab b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glab span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gtr{flex:1;position:relative;min-width:540px}
-.gday{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:11px;color:var(--mut);padding:3px 4px;box-sizing:border-box}
-.gday.t{background:var(--acc-soft);color:var(--ink);font-weight:600}.gday.w{background:rgba(128,128,128,.07)}
-.gbar{position:absolute;top:11px;height:28px;border-radius:6px;font-size:11px;line-height:28px;padding:0 6px;box-sizing:border-box;overflow:hidden;white-space:nowrap;color:#fff;background:var(--gc)}
-.gbar.d{opacity:.5}.gbar.c{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--gc);z-index:1}
-.gbar.p{background:color-mix(in srgb,var(--gc) 16%,transparent);border:1.5px dashed var(--gc);color:var(--ink);line-height:25px}
-.gbar.late{--gc:var(--bad)}
-.gdl{position:absolute;top:6px;bottom:6px;width:0;border-left:2px solid var(--mut);z-index:1}.gdl.late{border-color:var(--bad)}
-.gload{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.gleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0 8px;align-items:center}.gleg i{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:var(--acc)}
 </style>
 </head>
 <body>
@@ -300,8 +282,7 @@ function seed() {
     O("o18", "00УФ-001593", "ОБРАЗЦЫ", "Троица", D(0), D(1), false, "go", "new", "образцы", [L("SMP", 1)], "Самовывоз")
   ]);
 }
-const NEED0 = { o9: { "Зелёное зерно Бразилия": 79, "Зелёное зерно Колумбия": 49, "Пакет 1000 г": 118, "Коробка": 12 }, o11: { "Зелёное зерно Бразилия": 488, "Зелёное зерно Робуста": 134, "Пакет 1000 г": 510, "Коробка": 51, "Скотч": 6 } };   // демо: значения выдуманные
-function withHist(list) { list.forEach(o => { if (NEED0[o.id]) { o.need = { ...NEED0[o.id] }; o.needBy = fmtD(TODAY); } o.hist = ({ label: [], pack: [[D(-1), "pack"]], ship: [[D(-2), "pack"], [D(-1), "ship"]], done: [[D(-2), "pack"], [D(-1), "ship"], [D(0), "done"]], new: [] })[o.stage] || []; o.hist = o.hist.map(e => [e[0], e[1]]); o.taker = null; o.created = o.created || TODAY; const SEEDCREW = { label: ["s1"], pack: ["s2", "s3"], ship: ["s5"] }; o.crewLog = {}; STAGES.forEach(st => { if (o.stage === "done" || stageIdx(o.stage) > stageIdx(st.code)) o.crewLog[st.code] = SEEDCREW[st.code].slice(); }); }); return list; }
+function withHist(list) { list.forEach(o => { o.hist = ({ label: [], pack: [[D(-1), "pack"]], ship: [[D(-2), "pack"], [D(-1), "ship"]], done: [[D(-2), "pack"], [D(-1), "ship"], [D(0), "done"]], new: [] })[o.stage] || []; o.hist = o.hist.map(e => [e[0], e[1]]); o.taker = null; o.created = o.created || TODAY; const SEEDCREW = { label: ["s1"], pack: ["s2", "s3"], ship: ["s5"] }; o.crewLog = {}; STAGES.forEach(st => { if (o.stage === "done" || stageIdx(o.stage) > stageIdx(st.code)) o.crewLog[st.code] = SEEDCREW[st.code].slice(); }); }); return list; }
 function stageOn(o, D) { if (D >= TODAY) return o.stage; if (o.created > D) return null; let st = "label"; (o.hist || []).forEach(e => { if (e[0] <= D) st = e[1]; }); return st; }
 function shipOn(o, D) { return D >= TODAY ? o.ship : (o.ship0 || addDays(o.ship, -o.moved)); }
 const POOL = [
@@ -339,7 +320,7 @@ const RV = key => ((ST.view.roles || {})[ST.role] || ALLON)[key];
 
 /* ============================================================ состояние */
 const CATALOG0 = Object.fromEntries(Object.values(P).map(n => [n, null]));
-let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: CREWS0(), pinTries: 0, locks: {}, raw: RAW0() };
+let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: CREWS0(), pinTries: 0 };
 let doc = null, mode = "pending", dirty = false, saveTimer = null, saving = false;
 
 const roleName = r => (ROLES.find(x => x[0] === r) || [])[1] || r;
@@ -412,7 +393,7 @@ function grainBlock(o) {
   return h("div", { class: "reqbox" }, h("span", { class: "pill warn" }, "Ждём зерно"), h("div", { class: "mut" }, g.by + ", " + fmtD(g.date) + (g.text ? ": " + g.text : "")),
     can ? h("button", { class: "b s", style: "margin-top:6px", onclick: () => { o.grainWait = null; say("Зерно появилось: заказ снова в обычной работе"); } }, "Зерно появилось") : null);
 }
-function detailBtn(o) { return h("button", { class: "link", onclick: () => { ST.detail = o.id; render(); } }, isMgr() ? "Открыть заказ: состав и детали ›" : "Подробнее ›"); }
+function detailBtn(o) { return h("button", { class: "link", onclick: () => { ST.detail = o.id; render(); } }, "Подробнее ›"); }
 function lineText(l) { return l[0] + " — " + l[1] + " " + l[2]; }
 function orderCard(o, opts) {
   const V = (ST.view.roles || {})[ST.role] || ALLON, late = Math.max(0, diffDays(opts.day || TODAY, shipOn(o, opts.day || TODAY)));
@@ -424,10 +405,9 @@ function orderCard(o, opts) {
       o.lines0 ? h("span", { class: "pill blue" }, "частично собран") : null,
       V.admit && isMgr() && o.admit !== "go" ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null,
       V.cz && o.cz ? h("span", { class: "pill ok", title: "Честный знак" }, "ЧЗ ✓") : null,
-      isMgr() ? lockPill(o) : null,
       V.base ? h("span", { class: "pill" }, o.base) : null));
   const shown = o.lines.slice(0, opts.maxLines || 3);
-  const body = [head, ...(isMgr() ? [steps(o, opts.day)] : []), isMgr() ? rawBlock(o) : linesView(o, opts.maxLines || 6)];
+  const body = [head, ...(isMgr() ? [steps(o, opts.day)] : []), linesView(o, opts.maxLines || 6)];
   if (V.deliv && o.deliv) body.push(h("div", { class: "mut" }, "Доставка: " + o.deliv + (o.addr && o.addr !== "—" ? " · " + o.addr : "")));
   if (V.created && o.created) body.push(h("div", { class: "mut" }, "Создан: " + fmtD(o.created)));
   if (V.fields && isMgr()) {
@@ -496,7 +476,6 @@ function mgrRow(o) {
 }
 function editSheet(o) {
   if (o.lines0) { say("Заказ частично собран: правка недоступна, пока сборка не завершена"); return; }
-  const tk = tryLock(o); if (!tk) return;
   const draft = o.lines.map(l => [...l]);
   const cust = h("input", { value: o.customer }), ship = h("input", { type: "date", value: o.ship });
   const base = h("select", { class: "sel" }, ["Луна", "Троица"].map(b => h("option", { value: b, selected: o.base === b }, b)));
@@ -513,12 +492,11 @@ function editSheet(o) {
     h("button", { class: "dots", "aria-label": "Убрать позицию", onclick: () => { draft.splice(i, 1); draw(); } }, "✕"))),
     h("button", { class: "b s", onclick: () => { draft.push(["", 1, "шт"]); draw(); } }, "+ Добавить позицию"));
   draw();
-  const ovE = sheet("Изменить заказ № " + o.doc, [h("div", { class: "mut" }, "Исправьте то, что неверно перенеслось из 1С. Цех увидит уже исправленный заказ."), dl,
+  sheet("Изменить заказ № " + o.doc, [h("div", { class: "mut" }, "Исправьте то, что неверно перенеслось из 1С. Цех увидит уже исправленный заказ."), dl,
     h("label", {}, "Клиент"), cust, h("label", {}, "Дата отгрузки"), ship, h("label", {}, "База"), base,
     h("label", {}, "Способ доставки"), deliv, addr, h("label", { class: "row" }, cz, " Честный знак"),
     h("label", {}, "Позиции: товар и количество"), box, h("label", {}, "Состав (как в таблице)"), sostav, h("label", {}, "Требования клиента"), reqs],
-    close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const lines = draft.filter(l => l[0] && l[1] > 0);
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines);
@@ -527,8 +505,7 @@ function editSheet(o) {
       const rq = reqs.value.split("\n").map(x => x.trim()).filter(Boolean); o.reqs = rq.length ? rq : null;
       if (changed) { o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; }
       o.edited = roleName(ST.role) + ", " + fmtD(TODAY);
-      unlock(o, tk); close(); say("Заказ исправлен"); } }, "Сохранить")]);
-  guardSheet(o, tk, ovE);
+      close(); say("Заказ исправлен"); } }, "Сохранить")]);
 }
 function rollbackSheet(o, to) {
   if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
@@ -705,10 +682,6 @@ const VIEWS_DETAIL = function (body) {
   const rows = [["Отгрузка", fmtD(o.ship) + (o.ship0 ? " (было " + fmtD(o.ship0) + ")" : "")], ["База", o.base], ["Доставка", (o.deliv || "—") + (o.addr && o.addr !== "—" ? " · " + o.addr : "")], ["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
   if (isMgr()) rows.push(["Допуск", ADMIT[o.admit][0]]);
   body.append(h("div", { class: "ph3" }, "Сведения"), h("div", { class: "ocard" }, rows.map(r => h("div", { class: "row sp", style: "gap:12px;flex-wrap:nowrap;align-items:baseline" }, h("span", { class: "mut" }, r[0]), h("b", { style: "text-align:right;font-weight:600" }, r[1])))));
-  { const l = lockOf(o); if (l && l.by !== ST.role && isMgr()) body.append(h("div", { class: "pill warn", style: "align-self:flex-start" }, "Сейчас правит: " + roleName(l.by) + " (с " + l.at + ")")); }
-  if (isMgr()) { const e = needEntries(o), un = n => (ST.raw.find(r => r.name === n) || {}).unit || "";
-    body.append(h("div", { class: "ph3" }, "Потребность в сырье и материалах"), h("div", { class: "ocard" }, e.length ? h("div", { class: "lt" }, e.map(([n, v]) => h("div", { class: "lr" }, h("span", { class: "ln" }, n), h("span", { class: "lq" }, fmtNum(v) + " " + un(n)), h("span", { class: "lw" }, "")))) : h("div", { class: "mut" }, "Не внесена."), o.needBy ? h("div", { class: "mut" }, "Внёс директор · " + o.needBy) : null,
-      ST.role === "boss" ? h("button", { class: "b s", style: "margin-top:8px", onclick: () => needSheet(o) }, e.length ? "Изменить потребность" : "Внести потребность") : null)); }
   body.append(h("div", { class: "ph3" }, "Состав и объём по сортам"), h("div", { class: "ocard" },
     h("div", { class: "row sp", style: "gap:12px;flex-wrap:nowrap;align-items:baseline" }, h("span", { class: "mut" }, "Состав (как в таблице)"), h("b", { style: "text-align:right;font-weight:600" }, o.sostav || "—")),
     h("div", { class: "lt" }, sortVolumes(o).map(([n, e]) => h("div", { class: "lr" }, h("span", { class: "ln" }, n), h("span", { class: "lq" }, e.pcs + " шт"), h("span", { class: "lw" }, e.unknown ? "вес не задан" : fmtKg(e.kg)))))));
@@ -717,110 +690,8 @@ const VIEWS_DETAIL = function (body) {
   body.append(h("div", { class: "ph3" }, "Требования клиента"), o.reqs ? h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))) : h("div", { class: "mut" }, "Нет"));
   if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
   if ((o.hist || []).length) body.append(h("div", { class: "ph3" }, "История"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1]))))));
-  if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
   if (isMgr()) body.append(h("div", { class: "stack", style: "margin-top:10px" }, h("button", { class: "b g", onclick: () => editSheet(o) }, "Изменить заказ")));
 };
-
-/* ============================================================ блокировка карточки при правке (как в 1С: один редактор на заказ) */
-const LOCK_MIN = 10;
-function lockOf(o) { const l = (ST.locks || {})[o.id]; if (!l) return null; if (Date.now() - l.ts > LOCK_MIN * 60000) { delete ST.locks[o.id]; return null; } return l; }
-function tryLock(o) {
-  const l = lockOf(o); if (l && l.by !== ST.role) { lockedSheet(o, l); return null; }
-  ST.locks = ST.locks || {}; const t = { by: ST.role, ts: Date.now(), at: new Date().toTimeString().slice(0, 5), token: Math.random().toString(36).slice(2) }; ST.locks[o.id] = t; return t;
-}
-function stillMine(o, t) { const l = lockOf(o); return !!l && l.token === t.token; }
-function unlock(o, t) { if (stillMine(o, t)) delete ST.locks[o.id]; }
-function guardSheet(o, t, ov) { ov.addEventListener("click", e => { if (e.target === ov) unlock(o, t); }); return ov; }   // закрыли окно мимо кнопок — блокировка снимается
-function lockedSheet(o, l) {
-  sheet("Заказ № " + o.doc + " сейчас правят", [h("div", {}, roleName(l.by) + " открыл заказ на правку в " + l.at + ". Пока он не закончит, править заказ нельзя: вы не затрёте изменения друг друга."), h("div", { class: "mut" }, "Блокировка снимется сама, когда он нажмёт «Сохранить» или «Отмена», либо через " + LOCK_MIN + " минут.")],
-    close => [h("button", { class: "b", onclick: close }, "Понятно"), isMgr() ? h("button", { class: "b g", onclick: () => { delete ST.locks[o.id]; close(); say("Блокировка снята. Что прежний редактор не сохранил, у него не сохранится"); } }, "Снять блокировку") : null].filter(Boolean));
-}
-function lockPill(o) { const l = lockOf(o); return l && l.by !== ST.role ? h("span", { class: "pill warn", title: "С " + l.at }, "правит: " + roleName(l.by)) : null; }
-
-/* ============================================================ потребность в сырье и материалах (вносит директор; список позиций ведёт он же) */
-function RAW0() { return [["Зелёное зерно Бразилия", "кг"], ["Зелёное зерно Колумбия", "кг"], ["Зелёное зерно Робуста", "кг"], ["Зелёное зерно Кения", "кг"], ["Пакет 1000 г", "шт"], ["Пакет 250 г", "шт"], ["Этикетка", "шт"], ["Коробка", "шт"], ["Скотч", "шт"]].map(([name, unit]) => ({ name, unit })); }
-function needEntries(o) { return Object.entries(o.need || {}).filter(([, v]) => +v > 0); }
-function fmtNum(v) { return String(Math.round(v * 100) / 100).replace(".", ","); }
-function needText(o, max) {
-  const e = needEntries(o), unit = n => (ST.raw.find(r => r.name === n) || {}).unit || "";
-  const shown = e.slice(0, max || 99).map(([n, v]) => n.replace("Зелёное зерно ", "") + " " + fmtNum(v) + " " + unit(n));
-  return shown.join(" · ") + (e.length > shown.length ? " · и ещё " + (e.length - shown.length) : "");
-}
-function rawBlock(o) {
-  const tot = sortVolumes(o), kg = tot.reduce((a, [, e]) => a + e.kg, 0), pcs = tot.reduce((a, [, e]) => a + e.pcs, 0), has = needEntries(o).length > 0;
-  return h("div", { class: "stack", style: "gap:4px" },
-    has ? h("div", {}, h("span", { class: "mut" }, "Сырьё: "), h("b", { style: "font-weight:600" }, needText(o, 4)))
-        : h("div", { class: "row" }, h("span", { class: "pill warn" }, "потребность в сырье не внесена"), ST.role === "boss" ? h("button", { class: "link", onclick: () => needSheet(o) }, "Внести ›") : null),
-    h("div", { class: "mut" }, "Готовой продукции: " + (kg ? fmtKg(kg) + ", " : "") + pcs + " шт, позиций: " + o.lines.length));
-}
-function needSheet(o) {
-  if (ST.role !== "boss") { say("Потребность в сырье вносит директор"); return; }
-  const tk = tryLock(o); if (!tk) return;
-  const draft = { ...(o.need || {}) }, box = h("div", { class: "stack" });
-  const draw = () => box.replaceChildren(...ST.raw.map(r => h("div", { class: "erow" }, h("span", { style: "flex:1;min-width:0" }, r.name), h("input", { type: "number", min: "0", step: "any", inputmode: "decimal", style: "max-width:110px", placeholder: "0", value: draft[r.name] || "", onchange: e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (v > 0) draft[r.name] = v; else delete draft[r.name]; } }), h("span", { class: "mut", style: "width:30px" }, r.unit))));
-  draw();
-  const ov = sheet("Потребность в сырье · № " + o.doc, [h("div", { class: "mut" }, o.customer + ". Впишите расход по нужным позициям, остальные оставьте пустыми."), box, h("button", { class: "b s", onclick: () => { unlock(o, tk); rawListSheet(() => needSheet(o)); } }, "Изменить список сырья")],
-    close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
-      o.need = Object.keys(draft).length ? draft : null; o.needBy = fmtD(TODAY); unlock(o, tk); close(); say("Потребность сохранена"); } }, "Сохранить")]);
-  guardSheet(o, tk, ov);
-}
-function rawListSheet(back) {
-  const draft = ST.raw.map(r => ({ ...r })), box = h("div", { class: "stack" });
-  const draw = () => box.replaceChildren(...draft.map((r, i) => h("div", { class: "erow" }, h("input", { value: r.name, placeholder: "Название", onchange: e => { r.name = e.target.value.trim(); } }),
-    h("select", { class: "sel", style: "max-width:80px", onchange: e => { r.unit = e.target.value; } }, ["кг", "шт", "л", "м"].map(u => h("option", { value: u, selected: r.unit === u }, u))),
-    h("button", { class: "dots", "aria-label": "Убрать из списка", onclick: () => { draft.splice(i, 1); draw(); } }, "✕"))), h("button", { class: "b s", onclick: () => { draft.push({ name: "", unit: "кг" }); draw(); } }, "+ Добавить позицию"));
-  draw();
-  sheet("Список сырья и материалов", [h("div", { class: "mut" }, "Этот список вы ведёте сами. Из него выбирается расход по каждому заказу. Убранная позиция пропадёт и из уже внесённых заказов."), box],
-    close => [h("button", { class: "b", onclick: () => { close(); if (back) back(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      const names = draft.map(r => r.name).filter(Boolean);
-      if (new Set(names).size !== names.length) { say("Названия в списке не должны повторяться"); return; }
-      ST.raw = draft.filter(r => r.name); ST.orders.forEach(o => { if (o.need) { Object.keys(o.need).forEach(k => { if (!ST.raw.some(r => r.name === k)) delete o.need[k]; }); if (!Object.keys(o.need).length) o.need = null; } });
-      close(); say("Список сохранён"); if (back) back(); } }, "Сохранить")]);
-}
-function needTotals(orders) { const t = new Map(); orders.forEach(o => needEntries(o).forEach(([n, v]) => t.set(n, (t.get(n) || 0) + (+v)))); return ST.raw.filter(r => t.has(r.name)).map(r => [r.name, t.get(r.name), r.unit]); }
-
-/* ============================================================ график заказов: этапы по времени (Расклейка → Сборка → Отгрузка → Изменение документов) */
-const GCOL = { label: "#7a6fd0", pack: "#1d8a6f", ship: "#c07a1a", docs: "#4a7fb5" };
-const GSTAGES = [...STAGES.map(x => ({ code: x.code, title: x.title })), { code: "docs", title: "Изменение документов" }];
-const GDAYS = 9, GBACK = 2;
-function orderPcs(o) { return (o.lines || []).reduce((a, l) => a + (l[2] === "шт" ? Number(l[1]) || 0 : 0), 0); }
-function ganttSegs(o) {
-  const W0 = addDays(TODAY, -GBACK), di = d => Math.round((new Date(d + "T12:00:00Z") - new Date(W0 + "T12:00:00Z")) / 86400000);
-  const ent = { label: o.created };
-  (o.hist || []).forEach(e => { if (e[1] === "done") ent.docs = e[0]; else if (!(e[1] in ent) || e[1] !== "label") ent[e[1]] = e[0]; });
-  const cur = o.docs ? null : o.stage === "done" ? "docs" : o.stage, ci = cur ? GSTAGES.findIndex(x => x.code === cur) : GSTAGES.length;
-  const shipD = di(shipOn(o, TODAY)), segs = []; let cursor = null;
-  GSTAGES.forEach((st, i) => {
-    let a, b, kind;
-    if (i < ci) { kind = "d"; a = di(ent[st.code] || o.created); const nx = GSTAGES[i + 1], nd = nx && ent[nx.code] ? di(ent[nx.code]) : di(TODAY) + 1; b = Math.max(nd, a + 0.45); if (st.code === "docs") { a = di(ent.docs || o.docs); b = a + 1; } }
-    else if (i === ci) { kind = "c"; a = di(ent[st.code] || o.created); b = Math.max(di(TODAY) + 1, a + 0.45); }
-    else { kind = "p"; const ds = shipD + (i - 2); a = Math.max(cursor == null ? 0 : cursor, ds); b = Math.max(a + 0.5, ds + 1); }
-    cursor = b; segs.push({ code: st.code, title: st.title, a, b, kind });
-  });
-  const ship = segs.find(x => x.code === "ship"), late = o.stage !== "done" && (shipD + 1 < di(TODAY) + 0.01 || (ship.kind !== "d" && ship.b > shipD + 1.01));
-  return { segs, shipD, late, cur };
-}
-function ganttView(body) {
-  const W0 = addDays(TODAY, -GBACK), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i));
-  const rows = ST.orders.filter(o => !["new"].includes(o.stage) && !(o.stage === "done" && o.docs)).sort((a, b) => shipOn(a, TODAY).localeCompare(shipOn(b, TODAY)) || a.doc.localeCompare(b.doc)).map(o => ({ o, g: ganttSegs(o), pcs: orderPcs(o) }));
-  const load = days.map((d, k) => Math.round(rows.reduce((a, r) => a + r.g.segs.filter(sg => sg.code !== "docs" && sg.kind !== "d").reduce((x, sg) => { const ov = Math.min(sg.b, k + 1) - Math.max(sg.a, k); return x + (ov > 0 ? r.pcs * ov / (sg.b - sg.a) : 0); }, 0), 0)));
-  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
-  body.append(h("details", { class: "reqbox" }, h("summary", {}, "Как читать график"), "Каждая полоса — один этап заказа. Сплошная — сделано, с рамкой — сейчас, пунктир — по плану (раскладка от даты отгрузки: на каждый этап по дню). Красное — не успевают к сроку. Нажмите на заказ, чтобы открыть."),
-    h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, h("i", { style: "background:var(--bad)" }), "срыв срока"), h("span", {}, "▏ — срок отгрузки")));
-  body.append(h("div", { class: "mut" }, "Нагрузка по дням, шт (расклейка, сборка и отгрузка вместе):"), h("div", { class: "gload" }, days.map((d, k) => h("span", { class: "pill" + (d === TODAY ? " blue" : "") }, fmtD(d) + " · " + load[k]))));
-  if (!rows.length) { body.append(h("div", { class: "mut" }, "Нет заказов в работе.")); return; }
-  const col = (x, i) => h("div", { class: "gday" + (days[i] === TODAY ? " t" : ["вс", "сб"].includes(wd(days[i])) ? " w" : ""), style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" }, x);
-  const head = h("div", { class: "grow gh" }, h("div", { class: "glab", style: "cursor:default;min-height:34px" }, h("b", {}, "Заказ")), h("div", { class: "gtr", style: "min-height:34px" }, days.map((d, i) => col(wd(d) + " " + fmtD(d), i))));
-  const list = rows.map(({ o, g, pcs }) => {
-    const tr = h("div", { class: "gtr" }, days.map((d, i) => col("", i)));
-    g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R <= L) return; const late = g.late && sg.kind !== "d" && (sg.code === "ship" || sg.code === "docs" || sg.code === g.cur);
-      tr.append(h("div", { class: "gbar " + sg.kind + (late ? " late" : ""), style: "--gc:" + (late ? "var(--bad)" : GCOL[sg.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 2px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 4px)", title: sg.title + (sg.kind === "d" ? " · сделано" : sg.kind === "c" ? " · сейчас" : " · по плану") }, (R - L) >= 0.95 ? sg.title.replace("Изменение документов", "Документы") : "")); });
-    if (g.shipD + 1 >= 0 && g.shipD + 1 <= GDAYS) tr.append(h("div", { class: "gdl" + (g.late ? " late" : ""), style: "left:" + ((g.shipD + 1) / GDAYS * 100) + "%", title: "Срок отгрузки " + fmtD(shipOn(o, TODAY)) }));
-    const flags = [o.hold || o.problem ? "! проблема" : "", o.admit !== "go" ? ADMIT[o.admit][0] : "", o.moved ? "перенос" : ""].filter(Boolean).join(" · ");
-    return h("div", { class: "grow" }, h("button", { class: "glab", onclick: () => { ST.detail = o.id; render(); } }, h("b", {}, "№ " + o.doc.replace(/^[^-]*-0*/, "")), h("span", {}, o.customer), h("span", {}, pcs + " шт · отгр. " + fmtD(shipOn(o, TODAY)) + (flags ? " · " + flags : ""))), tr); });
-  body.append(h("div", { class: "gwrap" }, h("div", { class: "gin" }, head, ...list)));
-}
 const VIEWS = {
   order: VIEWS_ORDER,
   cat(body) {
@@ -883,8 +754,6 @@ const VIEWS = {
   },
   list(body) {
     const D = ST.day, past = dayNav(body, "Лист цеха");
-    if (isMgr()) body.append(h("div", { class: "chips" }, [["tiles", "Плитки"], ["gantt", "График"]].map(([k, t]) => h("button", { class: "chip", "aria-pressed": String((ST.lmode || "tiles") === k), onclick: () => { ST.lmode = k; render(); } }, t))));
-    if (isMgr() && ST.lmode === "gantt") { ganttView(body); return; }
     if (false) { const G = ST.grain; body.append(h("div", { class: "blk done" }, h("span", {}, "Остаток зерна на конец смены"), h("i", {}, G.length ? fmtD(G[0].day) : "нет данных")),
       G.length ? h("div", { class: "ocard" }, h("table", { class: "gr" }, G[0].rows.map(r => h("tr", {}, h("td", {}, r[0]), h("td", {}, (r[1] * 20) + " кг")))), h("div", { class: "mut" }, "Записал: " + G[0].who + " · по мешкам, приблизительно"),
         G.length > 1 ? h("details", { class: "reqbox" }, h("summary", {}, "Прошлые смены (" + (G.length - 1) + ")"), ...G.slice(1).map(e => h("div", {}, fmtD(e.day) + ": " + e.rows.map(r => r[0] + " " + (r[1] * 20)).join(", ") + " кг"))) : null)
@@ -915,9 +784,9 @@ const VIEWS = {
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
           o.lines0 && !past ? h("div", { class: "pill blue", style: "align-self:flex-start" }, "частично собран: остаток после прошлой смены") : null,
-          h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
+          h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
-          isMgr() ? rawBlock(o) : linesView(o),
+          linesView(o),
           RV("deliv") && o.deliv ? h("div", { class: "mut" }, "Доставка: " + o.deliv + (o.addr && o.addr !== "—" ? " · " + o.addr : "")) : null,
           RV("created") && o.created ? h("div", { class: "mut" }, "Создан: " + fmtD(o.created)) : null,
           o.taker ? h("div", { class: "mut" }, "В работе: " + roleName(o.taker)) : null,
@@ -996,11 +865,6 @@ const VIEWS = {
     const mx = Math.max(1, ...STAGES.map(s => A.filter(o => o.stage === s.code).length));
     body.append(h("div", { class: "ocard" }, STAGES.map(s => { const l = A.filter(o => o.stage === s.code), who = [...new Set(l.filter(o => o.taker).map(o => roleName(o.taker)))];
       return h("div", { class: "srow", style: "cursor:pointer", role: "button", tabindex: "0", onclick: () => { ST.stageF = s.code; ST.tab = "list"; render(); } }, h("div", { class: "row sp" }, h("b", {}, s.title + " ›"), h("span", {}, l.length)), h("div", { class: "bar " + s.code }, h("i", { style: "width:" + Math.round(l.length / mx * 100) + "%" })), h("div", { class: "mut" }, l.length ? (who.length ? "Взяли в работу: " + who.join(", ") : "Никто ещё не взял") : "Пусто")); })));
-    { const T = needTotals(A), noNeed = A.filter(o => !needEntries(o).length).length;
-      body.append(h("div", { class: "blk done" }, h("span", {}, "Потребность в сырье по заказам в работе"), h("i", {}, T.length)),
-        T.length ? h("div", { class: "ocard" }, h("div", { class: "lt" }, T.map(([n, v, u]) => h("div", { class: "lr" }, h("span", { class: "ln" }, n), h("span", { class: "lq" }, fmtNum(v) + " " + u), h("span", { class: "lw" }, ""))))) : h("div", { class: "mut" }, "Потребность пока не внесена ни по одному заказу."),
-        noNeed ? h("div", { class: "mut" }, "По " + noNeed + " заказам потребность не внесена, в итог они не вошли.") : null,
-        h("button", { class: "b s", onclick: () => rawListSheet() }, "Список сырья и материалов")); }
     body.append(h("div", { class: "blk done" }, h("span", {}, "Требует внимания"), h("i", {}, P.length)));
     if (!P.length) body.append(h("div", { class: "mut" }, "Проблем нет"));
     P.forEach(o => body.append(h("button", { class: "ocard lnk", onclick: go("prob") }, h("div", { class: "row sp" }, h("span", { class: "num" }, "№ " + o.doc), h("span", { class: "mut" }, o.customer)), h("div", { class: "row" }, problemsOf(o).map(([k, t]) => h("span", { class: "pill " + k }, t))), o.problem && o.problem.text ? h("div", { class: "mut" }, o.problem.text) : null)));
@@ -1182,7 +1046,7 @@ function renderPult() {
     h("div", { class: "box" }, h("h3", {}, "Где смотрим"), h("div", { class: "hint" }, "На широком экране компьютера включается сам. Переключить можно здесь."), h("div", { class: "seg" }, [["phone", "Телефон"], ["desk", "Компьютер"]].map(([k, t]) => h("button", { "aria-pressed": String((ST.device || "phone") === k), onclick: () => { ST.device = k; render(); } }, t))), h("h3", {}, "Чей экран смотрим"), roles, h("div", { class: "hint" }, "Сегодня в макете " + fmtD(TODAY) + ".2026. Заказы и имена выдуманные.")),
     h("div", { class: "box" }, h("h3", {}, "Что показывать на карточке: " + roleName(ST.role)), h("div", { class: "hint" }, "Настройка отдельная для каждой роли."), toggle("admit", "Допуск «Грузим / Не грузим»"), toggle("cz", "Честный знак"), toggle("base", "База (Луна / Троица)"), toggle("fields", "Коробки и пачки"), toggle("reqs", "Требования клиента"), toggle("deliv", "Способ доставки и адрес"), toggle("created", "Дата создания"),
       h("h3", {}, "Размер кнопок"), size),
-    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.staff = STAFF0(); ST.crews = CREWS0(); ST.pinTries = 0; ST.locks = {}; ST.raw = RAW0(); ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
+    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.staff = STAFF0(); ST.crews = CREWS0(); ST.pinTries = 0; ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
 }
 /* ============================================================ обжарка и хранение (зелёное и готовое зерно) */
 const MACHINES = [{ name: "Беска", max: 200, typ: 100, who: "Игорь" }, { name: "Probat", max: 40, typ: 20, who: "Андрей" }];
