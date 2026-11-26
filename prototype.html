@@ -60,10 +60,14 @@ textarea.note{width:100%;min-height:70px;border:1px solid var(--line);border-rad
 .tabbar button .ic{font-size:19px;line-height:1}
 .tabbar button[aria-selected="true"]{color:#1d6b58;font-weight:600}
 .tabbar .badge{background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.tabbar button{min-width:0}
+body:not(.desk) .tabbar.many{padding:6px 4px 8px;gap:2px}
+body:not(.desk) .tabbar.many button{font-size:10px;padding:7px 0;overflow-wrap:anywhere;hyphens:auto;line-height:1.15}
 .ph2{font-family:var(--font-head);font-size:20px;margin:2px 0 10px}
 .ph3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#5c6b66;margin:12px 0 6px}
 .ocard{background:#fff;border:1px solid #d9ddd8;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 .ocard.hold{border-color:#e6b980;background:#fffaf2}
+.ocard.click{cursor:pointer}.ocard.click:hover{outline:2px solid #c8793a}
 .ocard.lock{opacity:.78;background:#f7f2f1;border-color:#e3b0ab}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row.sp{justify-content:space-between;align-items:flex-start}
@@ -96,7 +100,8 @@ textarea.note{width:100%;min-height:70px;border:1px solid var(--line);border-rad
 .opt{display:flex;gap:10px;align-items:center;border:1px solid #c9cfca;border-radius:10px;min-height:var(--btn-h);padding:6px 10px;cursor:pointer}
 .opt.on{border-color:#2b8a63;background:#eaf6ef}
 .toast{position:absolute;left:12px;right:12px;bottom:70px;background:#15201d;color:#fff;border-radius:10px;padding:10px 14px;z-index:4;font-size:14px}
-.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cell{background:#f4f6f3;border-radius:8px;padding:4px 7px;min-width:0}.cell small{display:block;color:#5c6b66;font-size:11px}.cell b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.cells2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input.inl,textarea.inl{width:100%;border:1px solid #c9cfca;border-radius:8px;padding:8px;min-height:var(--btn-h);background:#fff;color:#15201d}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:0;text-align:left;border-radius:18px;padding:12px 14px;background:#fffdf9;box-shadow:0 1px 2px rgba(60,40,20,.08),0 6px 18px rgba(60,40,20,.06);cursor:pointer;display:flex;flex-direction:column;gap:2px;color:#2b1f18}.tile b{font:600 30px var(--font-head)}.tile span{font-size:13px;color:#7a6657}.tile.bad{background:#fbd9d3}.tile.warn{background:#fde8b8}.tile.ok{background:#dcefdf}.srow{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.bar{height:8px;border-radius:4px;background:#e5dccf;overflow:hidden}.bar i{display:block;height:100%}.bar.roast i{background:#c2602b}.bar.label i{background:#e0b020}.bar.pack i{background:#3d83c9}.bar.ship i{background:#3d9a5b}.ocard.lnk{border:0;text-align:left;width:100%;cursor:pointer;margin-bottom:10px;color:#2b1f18}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{border:1.5px solid #d8cdbf;background:#fffdf9;border-radius:20px;padding:6px 12px;color:#4a3a2e;cursor:pointer}.chip.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.empty{text-align:center;color:#5c6b66;padding:30px 10px}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.dots{display:flex;gap:12px;justify-content:center;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #2b1f18}.dots i.on{background:#2b1f18}.cell{background:#f4f6f3;border-radius:8px;padding:4px 7px;min-width:0}.cell small{display:block;color:#5c6b66;font-size:11px}.cell b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.cells2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input.inl,textarea.inl{width:100%;border:1px solid #c9cfca;border-radius:8px;padding:8px;min-height:var(--btn-h);background:#fff;color:#15201d}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:0;text-align:left;border-radius:18px;padding:12px 14px;background:#fffdf9;box-shadow:0 1px 2px rgba(60,40,20,.08),0 6px 18px rgba(60,40,20,.06);cursor:pointer;display:flex;flex-direction:column;gap:2px;color:#2b1f18}.tile b{font:600 30px var(--font-head)}.tile span{font-size:13px;color:#7a6657}.tile.bad{background:#fbd9d3}.tile.warn{background:#fde8b8}.tile.ok{background:#dcefdf}.srow{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.bar{height:8px;border-radius:4px;background:#e5dccf;overflow:hidden}.bar i{display:block;height:100%}.bar.roast i{background:#c2602b}.bar.label i{background:#e0b020}.bar.pack i{background:#3d83c9}.bar.ship i{background:#3d9a5b}.ocard.lnk{border:0;text-align:left;width:100%;cursor:pointer;margin-bottom:10px;color:#2b1f18}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{border:1.5px solid #d8cdbf;background:#fffdf9;border-radius:20px;padding:6px 12px;color:#4a3a2e;cursor:pointer}.chip.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.empty{text-align:center;color:#5c6b66;padding:30px 10px}
 table.gr{width:100%;border-collapse:collapse;font-size:14px}
 table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-align:left}
 
@@ -159,7 +164,7 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 <div class="wrap">
   <header class="top">
     <h1>Прототип интерфейса цеха</h1>
-    <div class="hint">Кликабельный макет на выдуманных данных. Выберите роль справа, пройдите её день, а неудобное запишите в замечания: они сохранятся и я их прочитаю. В макете есть то, чего в платформе ещё нет: допуск «Грузим», Честный знак, база, недовоз, остаток зерна.</div>
+    <div class="hint">Кликабельный макет на выдуманных данных. Роль выбирается внизу страницы, в блоке «Чей экран смотрим». Пройдите один заказ от менеджера до отгрузки, а неудобное передайте тому, кто прислал ссылку.</div>
   </header>
   <div class="layout">
     <div class="phone"><div class="screen" id="screen"></div></div>
@@ -192,7 +197,7 @@ const STAGES = [
   { code: "pack", title: "Сборка", role: "packer", fields: [{ code: "boxes", title: "Коробок" }, { code: "pcs", title: "Фактически собрано, шт" }] },
   { code: "ship", title: "Отгрузка", role: "loader", fields: [] }
 ];
-const ROLES = [["labeler", "Расклейщица"], ["packer", "Фасовщик (старший смены)"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
+const ROLES = [["roaster", "Обжарщик"], ["keeper", "Кладовщик"], ["labeler", "Расклейщица"], ["packer", "Фасовщик (старший смены)"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
 const ADMIT = { go: ["Грузим", "ok"], nopay: ["Грузим без оплаты", "ok"], noship: ["Сборка без отгрузки", "warn"], stop: ["Не грузим", "bad"] };
 // «Не грузим»: цех не собирает и не отгружает; «Сборка без отгрузки»: собирают, но грузчику не отдают; «Грузим без оплаты»: как «Грузим», менеджер и директор видят пометку
 function lockedFor(o, code) { return (o.admit === "stop" && (code === "pack" || code === "ship")) || (o.admit === "noship" && code === "ship"); }
@@ -211,36 +216,73 @@ const P = {
 const L = (k, n) => [P[k], n, "шт"];
 const CATALOG_NAMES = Object.values(P);
 const D = n => addDays(TODAY, n);
+
+/* ============================================================ сотрудники и состав смены (выдуманные люди) */
+const STAFF0 = () => [
+  { id: "s1", name: "Анна Петрова", roles: ["labeler"], contact: "@anna_petrova", bound: true, pin: true },
+  { id: "s2", name: "Иван Смирнов", roles: ["packer"], lead: true, contact: "+7 900 111-22-33", bound: true, pin: true },
+  { id: "s3", name: "Пётр Кузнецов", roles: ["packer"], contact: "@petr_k", bound: true, pin: true },
+  { id: "s4", name: "Олег Дроздов", roles: ["packer"], contact: "+7 900 444-55-66", bound: true, pin: true },
+  { id: "s5", name: "Сергей Волков", roles: ["loader"], contact: "+7 900 777-88-99", bound: true, pin: true },
+  { id: "s6", name: "Мария Орлова", roles: ["manager"], contact: "@maria_orlova", bound: true, pin: true },
+  { id: "s7", name: "Алексей Громов", roles: ["boss"], contact: "+7 900 000-11-22", bound: true, pin: true }
+];
+const CREWS0 = () => ({ labeler: ["s1"], packer: ["s2", "s3"], loader: ["s5"] });
+const hasRole = (x, r) => (x.roles || []).includes(r);
+const multi = role => ST.staff.filter(x => hasRole(x, role)).length > 1;
+const crewOf = role => ST.crews[role] = ST.crews[role] || [];
+const staffById = id => ST.staff.find(x => x.id === id);
+const posName = x => x.roles.map(r => r === "packer" ? (x.lead ? "Фасовщик, старший смены" : "Фасовщик") : roleName(r)).join(", ");
+function crewFor(code) {
+  const role = roleOfStage(code);
+  return crewOf(role).slice();
+}
+function finishDate(o, code) {
+  const i = stageIdx(code), nx = i + 1 < STAGES.length ? STAGES[i + 1].code : "done";
+  const e = (o.hist || []).find(x => x[1] === nx); return e ? e[0] : TODAY;
+}
+function tasksOf(id) {
+  const out = [], kgText = (kg, n) => kg == null ? "" : "≈ " + fmtKg(kg) + (n > 1 ? ", в смене " + n + ", по " + fmtKg(kg / n) : "");
+  ST.orders.forEach(o => {
+    Object.entries(o.crewLog || {}).forEach(([code, ids]) => { if (!ids.includes(id)) return; const f = (o.f || {})[code] || {}, last = code === "pack" && o.packLast;
+      const qty = code === "pack" ? (last ? [last.pcs + " шт", last.boxes ? last.boxes + " кор." : "", kgText(last.kg, ids.length)] : [f.pcs ? f.pcs + " шт" : "", f.boxes ? f.boxes + " кор." : ""]).filter(Boolean).join(", ") : code === "label" && f.packs ? f.packs + " пачек" : "";
+      out.push({ o, code, date: finishDate(o, code), kind: "done", qty }); });
+    (o.parts || []).forEach(pt => { if (pt.crew.includes(id)) out.push({ o, code: "pack", date: pt.date, kind: "part", qty: [pt.pcs + " шт", pt.boxes ? pt.boxes + " кор." : "", kgText(pt.kg, pt.crew.length)].filter(Boolean).join(", ") }); });
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+}
+const inviteCode = () => { const n = () => String(Math.floor(100 + Math.random() * 900)); return n() + "-" + n(); };
+
 function seed() {
   // [id, номер, клиент, база, создан, отгрузка, ЧЗ, допуск, этап, состав, позиции, доставка, адрес, прочее]
   const O = (id, doc, cust, base, created, ship, cz, admit, stage, sostav, lines, deliv, addr, extra) => Object.assign({ id, doc, customer: cust, base, created, ship, cz, admit, stage, sostav, lines, deliv, addr: addr || "—", reqs: null, f: {}, hold: false, done: null, moved: 0, from1c: true }, extra || {});
   return withHist([
     // ---- Расклейка
-    O("o1", "НФНЛ-003431", "ИП Орлов К. В. (э)", "Луна", "2026-10-28", D(0), true, "go", "label", "13 бр, 12 4гр, чай", [L("BR", 13), L("G4", 12), L("TEA", 6)], "Курьер", "Москва, ул. Лесная, 12"),
-    O("o2", "НФНЛ-003433", "ООО «Кофе-Мейкер» / ек", "Луна", "2026-10-28", D(0), true, "go", "label", "6 бр, 5 кол, 1 4гр, 1 2гр", [L("BR", 6), L("KOL", 5), L("G4", 1), L("G2", 1)], "ТК СДЭК", "Тверь, ул. Складская, 4"),
-    O("o3", "НФНЛ-003436", "ИП Клубкова М. А.", "Троица", "2026-10-28", D(0), false, "go", "label", "50 бр", [L("BR25", 50)], "Самовывоз"),
-    O("o4", "НФНЛ-003437", "ООО «Тимсервис»", "Луна", "2026-10-28", D(0), false, "stop", "label", "48 бр, 12 2гр", [L("BR", 48), L("G2", 12)], "Своя доставка", "Химки, Ленинградская, 8"),
-    O("o5", "НФНЛ-003441", "ИП Хмелевская Е. А. (э)", "Луна", "2026-10-29", D(1), true, "go", "label", "35 бр, 1 декаф, 2 натурал, 2 интенсив", [L("BR", 35), L("DEC", 1), L("NAT", 2), L("INT", 2)], "Курьер", "Москва, Тверская, 21"),
-    O("o6", "НФНЛ-003420", "ИП Пуйсан А. О.", "Луна", "2026-10-26", D(0), false, "go", "label", "11 бр, 10 4гр", [L("BR", 11), L("G4", 10)], "ТК СДЭК", "Рязань, ул. Мира, 9", { hold: true, problem: { reason: "Нет наклеек", lines: [1], text: "Наклеек на смесь №4 нет, осталось на 4 пачки из 10", from: "label", by: "Расклейщица" } }),
+    O("o1", "НФНЛ-003431", "ИП Волков К. В. (э)", "Луна", "2026-10-28", D(0), true, "go", "label", "13 бр, 12 4гр, чай", [L("BR", 13), L("G4", 12), L("TEA", 6)], "Курьер", "Москва, ул. Лесная, 12"),
+    O("o2", "НФНЛ-003433", "ООО «Зерно-Опт» / ек", "Луна", "2026-10-28", D(0), true, "go", "label", "6 бр, 5 кол, 1 4гр, 1 2гр", [L("BR", 6), L("KOL", 5), L("G4", 1), L("G2", 1)], "ТК СДЭК", "Тверь, ул. Складская, 4"),
+    O("o3", "НФНЛ-003436", "ИП Соколова М. А.", "Троица", "2026-10-28", D(0), false, "go", "label", "50 бр", [L("BR25", 50)], "Самовывоз"),
+    O("o4", "НФНЛ-003437", "ООО «Сервис-Плюс»", "Луна", "2026-10-28", D(0), false, "stop", "label", "48 бр, 12 2гр", [L("BR", 48), L("G2", 12)], "Своя доставка", "Химки, Ленинградская, 8"),
+    O("o5", "НФНЛ-003441", "ИП Новикова Е. А. (э)", "Луна", "2026-10-29", D(1), true, "go", "label", "35 бр, 1 декаф, 2 натурал, 2 интенсив", [L("BR", 35), L("DEC", 1), L("NAT", 2), L("INT", 2)], "Курьер", "Москва, Тверская, 21"),
+    O("o6", "НФНЛ-003420", "ИП Зайцев А. О.", "Луна", "2026-10-26", D(0), false, "go", "label", "11 бр, 10 4гр", [L("BR", 11), L("G4", 10)], "ТК СДЭК", "Рязань, ул. Мира, 9", { hold: true, problem: { reason: "Нет наклеек", lines: [1], text: "Наклеек на смесь №4 нет, осталось на 4 пачки из 10", from: "label", by: "Расклейщица" } }),
     // ---- Сборка
-    O("o7", "НФНЛ-003464", "ООО «Сок-Маркет»", "Луна", "2026-10-27", D(1), true, "go", "pack", "12 ароматиз., 9 мешков", [L("ORX", 3), L("HAW", 3), L("MEX", 3), L("VAN", 3), L("MIN", 1), L("SLV", 1), L("VIS", 1), L("BAN", 1), L("DUB", 1), L("IRL", 5)], "Своя доставка", "Москва, Арбат, 3", { reqs: REQS, f: { label: { packs: "12" } } }),
-    O("o8", "НФНЛ-003355", "ИП Титов В. (Jeffrey's)", "Луна", "2026-10-22", D(0), true, "go", "pack", "6 кол, 4 2гр, 6 бр", [L("KOL", 6), L("G2", 4), L("BR", 6)], "Курьер", "Москва, Пятницкая, 5", { mgr: "move", moved: 1, ship0: "2026-10-29", f: { label: { packs: "16" } } }),
-    O("o9", "НФНЛ-003398", "ООО «Два кофейных маньяка» / ек", "Луна", "2026-10-26", D(-1), true, "go", "pack", "65 бр, 40 кол, 2 малабар, 6 2гр, 5 4гр", [L("BR", 65), L("KOL", 40), L("MAL", 2), L("G2", 6), L("G4", 5)], "ТК СДЭК", "Казань, ул. Баумана, 15", { mgr: "move", moved: 1, ship0: "2026-10-30", f: { label: { packs: "118" } } }),
-    O("o10", "НФНЛ-003424", "ИП Носков Б. А.", "Луна", "2026-10-28", D(0), false, "stop", "pack", "9 бр, 5 кол, 1 4гр, 1 2гр", [L("BR", 9), L("KOL", 5), L("G4", 1), L("G2", 1)], "Самовывоз", "—", { f: { label: { packs: "16" } } }),
-    O("o11", "НФНЛ-003381", "ООО «Нила Спрингс» / ек (э)", "Луна", "2026-10-26", D(-1), true, "go", "pack", "400 бр, 110 роб", [L("BR", 400), L("RB", 110)], "Своя доставка", "Москва, Варшавское ш., 41", { moved: 1, ship0: "2026-10-30", f: { label: { packs: "510" } } }),
+    O("o7", "НФНЛ-003464", "ООО «Фрукт-Маркет»", "Луна", "2026-10-27", D(1), true, "go", "pack", "12 ароматиз., 9 мешков", [L("ORX", 3), L("HAW", 3), L("MEX", 3), L("VAN", 3), L("MIN", 1), L("SLV", 1), L("VIS", 1), L("BAN", 1), L("DUB", 1), L("IRL", 5)], "Своя доставка", "Москва, Арбат, 3", { reqs: REQS, f: { label: { packs: "12" } } }),
+    O("o8", "НФНЛ-003355", "ИП Орлов В. (кофейня «Утро»)", "Луна", "2026-10-22", D(0), true, "go", "pack", "6 кол, 4 2гр, 6 бр", [L("KOL", 6), L("G2", 4), L("BR", 6)], "Курьер", "Москва, Пятницкая, 5", { mgr: "move", moved: 1, ship0: "2026-10-29", f: { label: { packs: "16" } } }),
+    O("o9", "НФНЛ-003398", "ООО «Кофейный дом» / ек", "Луна", "2026-10-26", D(-1), true, "go", "pack", "65 бр, 40 кол, 2 малабар, 6 2гр, 5 4гр", [L("BR", 65), L("KOL", 40), L("MAL", 2), L("G2", 6), L("G4", 5)], "ТК СДЭК", "Казань, ул. Баумана, 15", { mgr: "move", moved: 1, ship0: "2026-10-30", f: { label: { packs: "118" } } }),
+    O("o10", "НФНЛ-003424", "ИП Попов Б. А.", "Луна", "2026-10-28", D(0), false, "stop", "pack", "9 бр, 5 кол, 1 4гр, 1 2гр", [L("BR", 9), L("KOL", 5), L("G4", 1), L("G2", 1)], "Самовывоз", "—", { f: { label: { packs: "16" } } }),
+    O("o11", "НФНЛ-003381", "ООО «Северные Ключи» / ек (э)", "Луна", "2026-10-26", D(-1), true, "go", "pack", "400 бр, 110 роб", [L("BR", 400), L("RB", 110)], "Своя доставка", "Москва, Варшавское ш., 41", { moved: 1, ship0: "2026-10-30", f: { label: { packs: "510" } } }),
     // ---- Отгрузка
-    O("o12", "НФНЛ-003048", "ИП Димов А. А.", "Троица", "2026-10-01", D(0), true, "go", "ship", "50 бр, 50 4гр", [L("BR", 50), L("G4", 50)], "Курьер", "Москва, Ленинский пр., 7", { f: { label: { packs: "100" }, pack: { boxes: "10", pcs: "100" } } }),
+    O("o12", "НФНЛ-003048", "ИП Иванов А. А.", "Троица", "2026-10-01", D(0), true, "go", "ship", "50 бр, 50 4гр", [L("BR", 50), L("G4", 50)], "Курьер", "Москва, Ленинский пр., 7", { f: { label: { packs: "100" }, pack: { boxes: "10", pcs: "100" } } }),
     O("o13", "00УФ-001599", "Розничный клиент", "Троица", "2026-10-22", D(0), false, "go", "ship", "розница", [L("BR25", 7)], "Самовывоз", "—", { f: { label: { packs: "7" }, pack: { boxes: "1", pcs: "7" } } }),
-    O("o14", "НФНЛ-003374", "ООО «Юринская кофе» / Combo coffee", "Луна", "2026-10-27", D(0), true, "go", "ship", "1150 бр, 600 роб, 80 кол, 120 4гр, 5 натурал", [L("BR", 1150), L("RB", 600), L("KOL", 80), L("G4", 120), L("NAT", 5)], "Своя доставка", "Москва, Каширское ш., 22", { f: { label: { packs: "1955" }, pack: { boxes: "78", pcs: "1955" } } }),
+    O("o14", "НФНЛ-003374", "ООО «Городской кофе» / Кофе-Комбо", "Луна", "2026-10-27", D(0), true, "go", "ship", "1150 бр, 600 роб, 80 кол, 120 4гр, 5 натурал", [L("BR", 1150), L("RB", 600), L("KOL", 80), L("G4", 120), L("NAT", 5)], "Своя доставка", "Москва, Каширское ш., 22", { f: { label: { packs: "1955" }, pack: { boxes: "78", pcs: "1955" } } }),
     // ---- Готово сегодня
-    O("o15", "НФНЛ-003410", "ООО «Омега Тест Групп»", "Луна", "2026-10-27", D(0), true, "go", "done", "20 дарк", [["Дарк, СТМ, 1000 гр", 20, "шт"]], "Курьер", "Москва, Пятницкая, 5", { done: TODAY, f: { label: { packs: "20" }, pack: { boxes: "2", pcs: "20" } } }),
+    O("o15", "НФНЛ-003410", "ООО «Альфа Групп»", "Луна", "2026-10-27", D(0), true, "go", "done", "20 дарк", [["Дарк, СТМ, 1000 гр", 20, "шт"]], "Курьер", "Москва, Пятницкая, 5", { done: TODAY, f: { label: { packs: "20" }, pack: { boxes: "2", pcs: "20" } } }),
     // ---- Новые из 1С
-    O("o16", "НФНЛ-003438-Н", "ИП Румянцева Е. В. (э)", "Луна", D(0), D(1), false, "go", "new", "НЕДОВОЗ: 25 кения", [L("KEN", 25)], "Курьер", "Москва, ул. Новая, 3"),
-    O("o17", "00УФ-001618", "Кафе ТМ3", "Троица", D(0), D(0), false, "go", "new", "30 2гр, мелочовка, 1 натурал", [L("G2", 30), L("NAT", 1)], "Самовывоз"),
+    O("o16", "НФНЛ-003438-Н", "ИП Лебедева Е. В. (э)", "Луна", D(0), D(1), false, "go", "new", "НЕДОВОЗ: 25 кения", [L("KEN", 25)], "Курьер", "Москва, ул. Новая, 3"),
+    O("o17", "00УФ-001618", "Кафе «Три»", "Троица", D(0), D(0), false, "go", "new", "30 2гр, мелочовка, 1 натурал", [L("G2", 30), L("NAT", 1)], "Самовывоз"),
     O("o18", "00УФ-001593", "ОБРАЗЦЫ", "Троица", D(0), D(1), false, "go", "new", "образцы", [L("SMP", 1)], "Самовывоз")
   ]);
 }
-function withHist(list) { list.forEach(o => { o.hist = ({ label: [], pack: [[D(-1), "pack"]], ship: [[D(-2), "pack"], [D(-1), "ship"]], done: [[D(-2), "pack"], [D(-1), "ship"], [D(0), "done"]], new: [] })[o.stage] || []; o.hist = o.hist.map(e => [e[0], e[1]]); o.taker = null; o.created = o.created || TODAY; }); return list; }
+function withHist(list) { list.forEach(o => { o.hist = ({ label: [], pack: [[D(-1), "pack"]], ship: [[D(-2), "pack"], [D(-1), "ship"]], done: [[D(-2), "pack"], [D(-1), "ship"], [D(0), "done"]], new: [] })[o.stage] || []; o.hist = o.hist.map(e => [e[0], e[1]]); o.taker = null; o.created = o.created || TODAY; const SEEDCREW = { label: ["s1"], pack: ["s2", "s3"], ship: ["s5"] }; o.crewLog = {}; STAGES.forEach(st => { if (o.stage === "done" || stageIdx(o.stage) > stageIdx(st.code)) o.crewLog[st.code] = SEEDCREW[st.code].slice(); }); }); return list; }
 function stageOn(o, D) { if (D >= TODAY) return o.stage; if (o.created > D) return null; let st = "label"; (o.hist || []).forEach(e => { if (e[0] <= D) st = e[1]; }); return st; }
 function shipOn(o, D) { return D >= TODAY ? o.ship : (o.ship0 || addDays(o.ship, -o.moved)); }
 const POOL = [
@@ -278,17 +320,20 @@ const RV = key => ((ST.view.roles || {})[ST.role] || ALLON)[key];
 
 /* ============================================================ состояние */
 const CATALOG0 = Object.fromEntries(Object.values(P).map(n => [n, null]));
-let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "" };
+let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: CREWS0(), pinTries: 0 };
 let doc = null, mode = "pending", dirty = false, saveTimer = null, saving = false;
 
 const roleName = r => (ROLES.find(x => x[0] === r) || [])[1] || r;
+const roleShort = r => ({ roaster: "Обжарщик", keeper: "Кладовщик", labeler: "Расклейщица", packer: "Фасовщик", loader: "Грузчик", manager: "Менеджер", boss: "Директор" })[r] || r;
 function takeOrder(o) { o.taker = ST.role; say("Взято в работу: теперь это ваше задание"); }
 function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
 function roleOfStage(code) { return (STAGES.find(s => s.code === code) || {}).role; }
 function tabsFor(role) {
-  if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["prob", "!", "Проблемные"]];
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "▤", "Цех"], ["orders", "☰", "Заказы"], ["prob", "!", "Проблемные"]];
+  if (role === "roaster") return [["roast", "◐", "Обжарка"]];
+  if (role === "keeper") return [["green", "▦", "Зелёное"], ["roasted", "◧", "Готовое"]];
+  if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "▤", "Цех"], ["orders", "☰", "Заказы"], ["rlog", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
   const t = [["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   return t;
 }
@@ -357,6 +402,7 @@ function orderCard(o, opts) {
     h("div", { class: "row", style: "justify-content:flex-end;max-width:55%" }, h("span", { class: "mut" + (o.mgr === "move" || o.moved ? " hl" : "") }, "к " + fmtD(o.ship)), o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null, o.mgr === "ok" ? h("span", { class: "pill ok" }, "ОК") : null,
       late ? h("span", { class: "pill bad" }, "перенос +" + late + " дн.") : null, o.moved ? h("span", { class: "pill blue" }, "перенесён") : null,
       o.hold ? h("span", { class: "pill warn" }, "допроверка") : null,
+      o.lines0 ? h("span", { class: "pill blue" }, "частично собран") : null,
       V.admit && isMgr() && o.admit !== "go" ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null,
       V.cz && o.cz ? h("span", { class: "pill ok", title: "Честный знак" }, "ЧЗ ✓") : null,
       V.base ? h("span", { class: "pill" }, o.base) : null));
@@ -385,7 +431,11 @@ function sheet(title, nodes, actions) {
   return ov;
 }
 function markDone(o, extraF) {
-  const code = o.stage; o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
+  const code = o.stage;
+  const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
+  if (shift) o.packLast = shift;
+  if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
+  (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
 }
 const TOL_KG = 0;
@@ -425,6 +475,7 @@ function mgrRow(o) {
       h("button", { class: "b s" + (o.mgr === "move" ? " on" : ""), onclick: () => moveSheet(o) }, o.mgr === "move" ? "Перенос: " + fmtD(o.ship) + " ✎" : "Перенос…"), h("button", { class: "b s", onclick: () => editSheet(o) }, "Изменить заказ")));
 }
 function editSheet(o) {
+  if (o.lines0) { say("Заказ частично собран: правка недоступна, пока сборка не завершена"); return; }
   const draft = o.lines.map(l => [...l]);
   const cust = h("input", { value: o.customer }), ship = h("input", { type: "date", value: o.ship });
   const base = h("select", { class: "sel" }, ["Луна", "Троица"].map(b => h("option", { value: b, selected: o.base === b }, b)));
@@ -457,6 +508,7 @@ function editSheet(o) {
       close(); say("Заказ исправлен"); } }, "Сохранить")]);
 }
 function rollbackSheet(o, to) {
+  if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
   sheet("Откатить заказ № " + o.doc, [h("div", {}, "Заказ вернётся с этапа «" + stageTitle(o.stage) + "» на этап «" + stageTitle(to) + "». Используйте, если статус отметили случайно.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]); close(); say("Откатили на этап «" + stageTitle(to) + "»"); } }, "Откатить")]);
 }
@@ -483,24 +535,16 @@ function diffSheet(o, v, plan, fact, nxt) {
 }
 function sheetConfirm(o) { doneSheet(o); }
 function shipSheet(o) {
-  let mode2 = "full"; const inputs = o.lines.map(l => h("input", { type: "number", inputmode: "numeric", min: "0", max: String(l[1]), value: String(l[1]) }));
+  let mode2 = "full"; 
   const wrap = h("div", {}); const reason = h("textarea", { placeholder: "Причина (если не уехал)" });
   const draw = () => {
-    wrap.replaceChildren(...[["full", "Уехал"], ["no", "Не уехал"]].map(([k, t]) => h("div", { class: "opt" + (mode2 === k ? " on" : ""), onclick: () => { mode2 = k; draw(); } }, t)),
-      ...(mode2 === "part" ? [h("div", {}, h("div", { class: "mut", style: "margin:6px 0" }, "Сколько реально уехало по каждой позиции. Остаток станет отдельным заказом «недовоз»."), ...o.lines.flatMap((l, i) => [h("label", {}, l[0] + " (заказано " + l[1] + ")"), inputs[i]]))] : []));
+    wrap.replaceChildren(...[["full", "Уехал"], ["no", "Не уехал"]].map(([k, t]) => h("div", { class: "opt" + (mode2 === k ? " on" : ""), onclick: () => { mode2 = k; draw(); } }, t)));
   };
   draw();
   sheet("№ " + o.doc + " · Отгрузка", [wrap, h("label", {}, "Паллет / комментарий"), reason],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (mode2 === "no") { o.hold = true; o.problem = { reason: "Не уехал", text: reason.value || "причина не указана", from: "ship", by: roleName(ST.role) }; close(); say("Заказ ушёл менеджеру и директору"); return; }
-      if (mode2 === "part") {
-        const rest = o.lines.map((l, i) => [l[0], Math.max(0, l[1] - Math.min(l[1], +inputs[i].value || 0)), l[2]]).filter(l => l[1] > 0);
-        if (rest.length) {
-          ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: rest, stage: "pack", f: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, moved: 0, admit: "go" });
-          o.lines = o.lines.map((l, i) => [l[0], Math.min(l[1], +inputs[i].value || 0), l[2]]).filter(l => l[1] > 0);
-        }
-      }
-      markDone(o); close(); say(mode2 === "part" ? "Отгружено, недовоз создан отдельным заказом" : "Отгружено ✓");
+      markDone(o); close(); say("Отгружено ✓");
     } }, "Подтвердить")]);
 }
 function shiftSheet() {
@@ -571,6 +615,24 @@ function shortSheet(o) {
   sheet("Не хватило позиций", [h("div", { class: "reqbox" }, sh.map(x => h("div", {}, shortText(x)))), h("div", {}, "Менеджер решит, что делать: отгрузить то, что есть, а остаток в недовоз, или ждать. Пока он не решит, заказ у вас пропадёт из списка."), h("label", {}, "Фото заказа (необязательно)"), file, prev],
     close => [h("button", { class: "b", onclick: close }, "Назад"), h("button", { class: "b g", onclick: () => { o.hold = true; o.taker = null; o.resolution = null; o.problem = { reason: "Частичная отгрузка", line: "", text: "Не хватило: " + sh.map(shortText).join("; "), from: o.stage, by: roleName(ST.role), shortLines: sh, photo }; ST.open = null; close(); say("Заказ ушёл менеджеру и директору"); } }, "Отправить менеджеру")]);
 }
+function partSheet(o) {
+  const IX = idxs(o), done = IX.filter(i => pkGet(o, i).ok);
+  if (!done.length || done.length >= IX.length) return;
+  const lines = done.map(i => [o.lines[i][0], qtyOf(o, i), o.lines[i][2]]), pcs = lines.reduce((a, l) => a + l[1], 0);
+  const kgs = done.map(i => lineKg(o, i)), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
+  const boxes = h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "0", value: (o.f.pack || {}).boxes || "" });
+  sheet("Завершить частично", [h("div", { class: "reqbox" }, lines.map(l => h("div", {}, l[0] + " — " + l[1] + " " + l[2]))),
+    h("div", { class: "mut" }, "Всего " + pcs + " шт" + (kg != null ? " (≈ " + fmtKg(kg) + ")" : "") + ". Заказ не уходит на отгрузку: остальные позиции остаются на сборке, их доделает следующая смена. Выработка записывается тем, кто сегодня в смене."),
+    h("label", {}, "Коробок за эту смену"), boxes],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      const bx = Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0);
+      o.lines0 = o.lines0 || o.lines.map(l => l.slice());
+      (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
+      o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
+      const rem = []; o.lines.forEach((l, i) => { if (pkGet(o, i).ok) { const r = l[1] - qtyOf(o, i); if (r > 0) { const c = l.slice(); c[1] = r; rem.push(c); } } else rem.push(l.slice()); });
+      o.lines = rem; o.pk = o.pk || {}; o.pk.pack = {}; o.f.pack = {}; o.kgManual = false; o.taker = null;
+      close(); ST.open = null; say("Записано: " + pcs + " шт. Заказ остаётся на сборке, остаток ждёт следующую смену"); } }, "Завершить частично")]);
+}
 function okLine(o, i, v) { const pp = pk(o, i); pp.ok = v; recalcTotals(o); }
 
 const VIEWS_ORDER = function (body) {
@@ -578,6 +640,7 @@ const VIEWS_ORDER = function (body) {
     body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.open = null; render(); } }, "‹ Назад к заказам"));
     body.append(h("div", { class: "ph2" }, st.title + " № " + o.doc), h("div", { class: "mut" }, o.customer + " · к " + fmtD(o.ship) + " · " + o.base));
     if (o.reqs) body.append(h("details", { class: "reqbox" }, h("summary", {}, "Требования клиента (" + o.reqs.length + ")"), h("ul", {}, o.reqs.map(r => h("li", {}, r)))));
+    if (isPack && o.parts && o.parts.length && o.lines0) body.append(h("div", { class: "reqbox" }, h("b", {}, "Уже собрано в прошлые смены"), ...o.parts.map(pt => h("div", {}, fmtD(pt.date) + ": " + pt.lines.map(l => l[0] + " — " + l[1] + " " + l[2]).join("; ") + " · смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", ")))));
     const wreq = isPack && o.reqs ? o.reqs.filter(r => /вес пачки|пакет|короб|палл/i.test(r)) : [];
     if (wreq.length) body.append(h("div", { class: "reqbox" }, h("b", {}, "Из листа заказа"), wreq.map(r => h("div", {}, "• " + r))));
     const IX = idxs(o), ticked = IX.filter(i => pkGet(o, i).ok).length;
@@ -604,6 +667,7 @@ const VIEWS_ORDER = function (body) {
     const sh = shortagesOf(o), all = ticked === IX.length;
     body.append(h("div", { class: "stack", style: "margin-top:12px" },
       h("button", { class: "b g", disabled: !all, onclick: () => (sh.length ? shortSheet(o) : doneSheet(o)) }, !all ? "Отметьте все позиции" : sh.length ? "Передать с недовозом…" : "Передать дальше →"),
+      ...(isPack && !all ? [h("button", { class: "b", disabled: !ticked, onclick: () => partSheet(o) }, ticked ? "Завершить частично, остаток следующей смене" : "Не успели всё: сначала отметьте готовые позиции")] : []),
       h("button", { class: "b", onclick: () => askSheet(o) }, "Проблема по заказу")));
 };
 const VIEWS_DETAIL = function (body) {
@@ -613,7 +677,8 @@ const VIEWS_DETAIL = function (body) {
   if (o.edited) body.append(h("div", { class: "pill blue", style: "align-self:flex-start" }, "Исправлен: " + o.edited));
   if (o.resolution) body.append(h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution));
   if (o.problem) body.append(h("div", { class: "pill bad", style: "align-self:flex-start;white-space:normal" }, o.problem.reason + (o.problem.text ? ": " + o.problem.text : "")));
-  body.append(h("div", { class: "blk pack" }, h("span", {}, "Позиции"), h("i", {}, o.lines.length)), h("div", { class: "ocard" }, linesView(o), h("div", { class: "mut" }, "Итого по заказу: " + planPcs(o) + " шт" + (tot != null ? " (≈ " + fmtKg(tot) + ")" : "") + (o.diff ? " · собрано с разницей " + (o.diff > 0 ? "+" : "−") + Math.abs(o.diff) + " шт" : ""))));
+  if (o.parts && o.parts.length) body.append(h("div", { class: "ph3" }, "Сборка по сменам"), h("div", { class: "ocard" }, o.parts.map(pt => h("div", {}, h("b", {}, fmtD(pt.date) + " · " + pt.pcs + " шт" + (pt.kg != null ? " (≈ " + fmtKg(pt.kg) + ")" : "") + (pt.boxes ? ", " + pt.boxes + " кор." : "")), h("div", { class: "mut" }, "Смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", "))))));
+  body.append(h("div", { class: "blk pack" }, h("span", {}, o.lines0 ? "Осталось собрать" : "Позиции"), h("i", {}, o.lines.length)), h("div", { class: "ocard" }, linesView(o), h("div", { class: "mut" }, "Итого по заказу: " + (o.lines0 ? o.lines0.reduce((a, l) => a + (+l[1] || 0), 0) : planPcs(o)) + " шт" + (tot != null ? " (≈ " + fmtKg(tot) + ")" : "") + (o.diff ? " · собрано с разницей " + (o.diff > 0 ? "+" : "−") + Math.abs(o.diff) + " шт" : ""))));
   const rows = [["Отгрузка", fmtD(o.ship) + (o.ship0 ? " (было " + fmtD(o.ship0) + ")" : "")], ["База", o.base], ["Доставка", (o.deliv || "—") + (o.addr && o.addr !== "—" ? " · " + o.addr : "")], ["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
   if (isMgr()) rows.push(["Допуск", ADMIT[o.admit][0]]);
   body.append(h("div", { class: "ph3" }, "Сведения"), h("div", { class: "ocard" }, rows.map(r => h("div", { class: "row sp", style: "gap:12px;flex-wrap:nowrap;align-items:baseline" }, h("span", { class: "mut" }, r[0]), h("b", { style: "text-align:right;font-weight:600" }, r[1])))));
@@ -677,7 +742,7 @@ const VIEWS = {
         const back = pr.reason === "Не хватило зерна" ? "Зерно появилось: вернуть в работу" : "Решено: вернуть в работу";
         if (!pr.waiting) acts.push(h("button", { class: "b g", onclick: () => { pr.waiting = true; say("Ждём: заказ остаётся у вас и директора"); } }, "Ждём, заказ остаётся у нас"));
         acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
-        acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены: везём то, что собрано") }, "Заменить документы"));
+        acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
         if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: miss, stage: "new", f: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go" }); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
         acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship))) }, "Перенести…"));
       }
@@ -698,6 +763,7 @@ const VIEWS = {
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
     if (isMgr()) body.append(h("div", { class: "chips" }, [["", "Все этапы"], ...STAGES.map(x => [x.code, x.title])].map(([k, t]) => h("button", { class: "chip", "aria-pressed": String((ST.stageF || "") === k), onclick: () => { ST.stageF = k; render(); } }, t))));
+    if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     const cols = h("div", { class: "cols" });
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
       const list = active.filter(o => stageOn(o, D) === s.code).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
@@ -717,6 +783,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
+          o.lines0 && !past ? h("div", { class: "pill blue", style: "align-self:flex-start" }, "частично собран: остаток после прошлой смены") : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           linesView(o),
@@ -833,6 +900,125 @@ const VIEWS = {
 };
 
 /* ============================================================ вывод */
+
+/* ============================================================ состав смены, сотрудники, вход по ПИН */
+function crewCard(role) {
+  const names = crewOf(role).map(id => staffById(id)).filter(Boolean);
+  return h("div", { class: "ocard" },
+    h("div", { class: "row sp" }, h("div", {}, h("div", { class: "mut" }, "Смена сегодня"), h("b", {}, names.map(x => x.name + (x.lead ? " (старший)" : "")).join(", ") || "никого нет")),
+      h("button", { class: "b s", onclick: () => crewSheet(role) }, "Состав смены")));
+}
+function crewSheet(role) {
+  const crew = crewOf(role), members = crew.map(id => staffById(id)).filter(Boolean);
+  const cands = ST.staff.filter(x => hasRole(x, role) && !crew.includes(x.id));
+  const asSchedule = () => { ST.crews[role] = CREWS0()[role] ? CREWS0()[role].filter(id => staffById(id)) : crew; say("Состав как по расписанию"); crewSheet(role); };
+  const person = x => h("div", { class: "opt", style: "justify-content:space-between;cursor:default" }, h("span", {}, x.name, h("span", { class: "mut" }, x.lead ? " · старший смены" : "")),
+    x.lead ? h("span", { class: "mut" }, "вы") : members.length < 2 ? h("span", { class: "mut" }, "последний") : h("button", { class: "b s", onclick: () => { ST.crews[role] = crew.filter(i => i !== x.id); say("Убрали из смены: " + x.name); crewSheet(role); } }, "Убрать"));
+  sheet("Состав смены", [
+    h("div", { class: "mut" }, "По умолчанию работает тот состав, что стоит в расписании. Меняйте его, только если кто-то заболел или вышел другой. Выработка за заказ записывается всем, кто в смене."),
+    h("div", { class: "ph3" }, "Сейчас в смене"), ...members.map(person),
+    h("div", { class: "ph3" }, "Добавить сотрудника"),
+    ...(cands.length ? cands.map(x => h("div", { class: "opt", style: "justify-content:space-between;cursor:default" }, h("span", {}, x.name), h("button", { class: "b s", onclick: () => { crew.push(x.id); say("Добавили в смену: " + x.name); crewSheet(role); } }, "Добавить"))) : [h("div", { class: "mut" }, "Других сотрудников этой роли в списке нет. Нового сотрудника заводит менеджер.")])
+  ], close => [h("button", { class: "b", onclick: asSchedule }, "Как по расписанию"), h("button", { class: "b g", onclick: close }, "Готово")]);
+}
+function inviteSheet(x) {
+  x.invite = inviteCode(); x.bound = false; x.pin = false;
+  sheet("Приглашение для входа", [
+    h("div", { class: "reqbox" }, h("div", {}, x.name + " · " + posName(x)), h("b", { style: "font-size:24px;letter-spacing:.08em" }, x.invite)),
+    h("div", { class: "mut" }, "Отправьте этот код сотруднику (в Telegram или сообщением). Он действует 24 часа. Сотрудник открывает платформу на своём телефоне, вводит код и придумывает ПИН из четырёх цифр. После этого телефон запомнен, и при следующих входах нужен только ПИН.")
+  ], close => [h("button", { class: "b g", onclick: () => { close(); render(); } }, "Понятно")]);
+}
+function addStaffSheet() {
+  const nm = h("input", { type: "text", placeholder: "Фамилия Имя", "aria-label": "ФИО" });
+  const ct = h("input", { type: "text", placeholder: "@telegram или телефон", "aria-label": "Связь" });
+  const allowed = ST.role === "boss" ? ROLES : ROLES.filter(([k]) => ["labeler", "packer", "loader"].includes(k));
+  const picked = new Set(); const chips = h("div", { class: "chips" });
+  const draw = () => chips.replaceChildren(...allowed.map(([k, t]) => h("button", { class: "chip" + (picked.has(k) ? " on" : ""), "aria-pressed": String(picked.has(k)), onclick: () => { picked.has(k) ? picked.delete(k) : picked.add(k); draw(); } }, roleShort(k))));
+  draw();
+  const err = h("div", { class: "pill bad", style: "display:none;align-self:flex-start;white-space:normal" }, "");
+  sheet("Новый сотрудник", [h("label", {}, "ФИО"), nm, h("label", {}, "Роли (можно несколько)"), chips, h("label", {}, "Telegram или телефон, для быстрой связи"), ct, err],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (!nm.value.trim()) { err.textContent = "Укажите фамилию и имя"; err.style.display = ""; return; }
+      if (!picked.size) { err.textContent = "Выберите хотя бы одну роль"; err.style.display = ""; return; }
+      const x = { id: "s" + Date.now(), name: nm.value.trim(), roles: allowed.map(([k]) => k).filter(k => picked.has(k)), contact: ct.value.trim() || "не указан", bound: false, pin: false };
+      x.roles.forEach(r => { if (!ST.staff.some(y => hasRole(y, r)) && ["labeler", "packer", "loader"].includes(r)) crewOf(r).push(x.id); });
+      ST.staff.push(x); close(); render(); inviteSheet(x);
+    } }, "Добавить")]);
+}
+function toggleRole(x, k) {
+  const has = hasRole(x, k), title = (ROLES.find(r => r[0] === k) || [k, k])[1];
+  if (has) {
+    if (x.roles.length === 1) return say("У сотрудника должна остаться хотя бы одна роль");
+    if (k === "boss" && ST.staff.filter(y => hasRole(y, "boss")).length === 1) return say("Должен остаться хотя бы один директор");
+    x.roles = x.roles.filter(r => r !== k); if (k === "packer") x.lead = false;
+    if (crewOf(k).includes(x.id)) { ST.crews[k] = crewOf(k).filter(i => i !== x.id); const other = ST.staff.find(y => hasRole(y, k)); if (other && !crewOf(k).length) crewOf(k).push(other.id); }
+    say("Роль убрана: " + title);
+  } else {
+    x.roles = ROLES.map(r => r[0]).filter(r => r === k || hasRole(x, r));
+    if (["labeler", "packer", "loader"].includes(k) && ST.staff.filter(y => hasRole(y, k)).length === 1) crewOf(k).push(x.id);
+    say("Роль добавлена: " + title);
+  }
+}
+function pinSheet() {
+  const who = staffById("s3") || ST.staff[0];
+  let pin = "";
+  const dots = h("div", { class: "dots", "aria-label": "Введено цифр" });
+  const msg = h("div", { class: "mut", style: "text-align:center;min-height:20px" });
+  const keys = h("div", { class: "pad" });
+  const locked = () => ST.pinTries >= 5;
+  const draw = () => {
+    dots.replaceChildren(...[0, 1, 2, 3].map(i => h("i", { class: i < pin.length ? "on" : "" })));
+    keys.replaceChildren(...["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map(k => k === "" ? h("span", {}) : h("button", { class: "b", disabled: locked(), onclick: () => press(k) }, k)));
+    if (locked()) msg.textContent = "Вход заблокирован после пяти ошибок. Обратитесь к менеджеру: он выдаст новую ссылку.";
+  };
+  const press = k => {
+    if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+    if (pin.length === 4) {
+      if (pin === "1234") { ov.remove(); say("Вход выполнен: " + who.name); return; }
+      ST.pinTries++; pin = ""; msg.textContent = locked() ? "" : "Неверный ПИН. Осталось попыток: " + (5 - ST.pinTries);
+    } else msg.textContent = "";
+    draw();
+  };
+  const ov = sheet("Вход", [
+    h("div", { style: "text-align:center" }, h("div", { class: "mut" }, "Телефон запомнен"), h("b", { style: "font-size:20px" }, who.name), h("div", { class: "mut" }, "Введите ПИН из четырёх цифр")),
+    dots, msg, keys, h("div", { class: "mut", style: "text-align:center" }, "В макете верный ПИН: 1234")
+  ], close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
+  draw();
+}
+VIEWS.staff = function (body) {
+  body.append(h("div", { class: "ph2" }, "Люди"), h("div", { class: "mut" }, "Сотрудники цеха и их роли. Откройте карточку, чтобы увидеть последние задания или выдать новую ссылку для входа."),
+    h("div", { class: "acts", style: "margin:10px 0" }, h("button", { class: "b g", onclick: () => addStaffSheet() }, "Добавить сотрудника")));
+  ROLES.forEach(([rk, rn]) => {
+    const list = ST.staff.filter(x => x.roles[0] === rk); if (!list.length) return;
+    body.append(h("div", { class: "ph3" }, rn));
+    list.forEach(x => body.append(h("div", { class: "ocard", style: "cursor:pointer", role: "button", tabindex: "0", onclick: () => { ST.empl = x.id; render(); } },
+      h("div", { class: "row sp" }, h("b", {}, x.name), h("span", { class: "row" },
+        x.roles.some(r => multi(r) && crewOf(r).includes(x.id)) ? h("span", { class: "pill ok" }, "в смене") : null,
+        !x.bound ? h("span", { class: "pill" }, "ждёт первого входа") : null)),
+      h("div", { class: "mut" }, posName(x) + " · " + x.contact))));
+  });
+};
+function VIEWS_EMPL(body) {
+  const x = staffById(ST.empl), tasks = tasksOf(x.id);
+  body.append(h("button", { class: "link", onclick: () => { ST.empl = null; render(); } }, "‹ Все сотрудники"),
+    h("div", { class: "ph2" }, x.name),
+    h("div", { class: "ocard" },
+      h("div", {}, h("div", { class: "mut" }, "Должность"), h("b", {}, posName(x))),
+      h("div", {}, h("div", { class: "mut" }, "Связь"), h("b", {}, x.contact)),
+      h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, x.bound ? "телефон привязан, ПИН задан" : "ждёт первого входа" + (x.invite ? " · код " + x.invite : ""))),
+      h("div", { class: "acts", style: "flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { inviteSheet(x); } }, "Новая ссылка для входа"),
+        h("button", { class: "b s", disabled: !x.pin, onclick: () => { x.pin = false; ST.pinTries = 0; say("ПИН сброшен: сотрудник придумает новый при входе"); } }, "Сбросить ПИН"))),
+    h("div", { class: "ph3" }, "Роли"),
+    h("div", { class: "mut" }, ST.role === "boss" ? "Отметьте роли сотрудника: он видит экраны этих ролей и может быть в их сменах." : "Роли сотрудника меняет директор."),
+    h("div", { class: "chips" }, ROLES.map(([k, t]) => h("button", { class: "chip" + (hasRole(x, k) ? " on" : ""), "aria-pressed": String(hasRole(x, k)), disabled: ST.role !== "boss", onclick: () => toggleRole(x, k) }, roleShort(k)))),
+    ...x.roles.filter(r => multi(r) && ["labeler", "packer", "loader"].includes(r)).map(r => h("div", { class: "acts" }, crewOf(r).includes(x.id)
+      ? (x.lead && r === "packer" ? h("div", { class: "mut" }, "Старший смены всегда в составе смены.") : crewOf(r).length < 2 ? h("div", { class: "mut" }, "Единственный в смене (" + roleShort(r) + "): убрать нельзя.") : h("button", { class: "b", onclick: () => { ST.crews[r] = crewOf(r).filter(i => i !== x.id); say("Убрали из смены: " + x.name); } }, "Убрать из смены: " + roleShort(r)))
+      : h("button", { class: "b g", onclick: () => { crewOf(r).push(x.id); say("Добавили в смену: " + x.name); } }, "Добавить в смену: " + roleShort(r)))),
+    h("div", { class: "ph3" }, "Последние задания"));
+  if (!tasks.length) body.append(h("div", { class: "mut" }, x.roles.every(r => ["manager", "boss"].includes(r)) ? "У менеджера и директора заданий по этапам нет." : "Пока заданий нет."));
+  tasks.forEach(t => body.append(h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + t.o.doc), h("span", { class: "mut" }, fmtD(t.date))), h("div", { class: "mut" }, t.o.customer + " · " + stageTitle(t.code) + (t.kind === "part" ? " · частично" : "") + (t.qty ? " · " + t.qty : "")))));
+}
+
 function render() {
   const scr = document.getElementById("screen");
   const role = ST.role, tabs = tabsFor(role);
@@ -840,11 +1026,12 @@ function render() {
   const body = h("div", { class: "body " + (ST.tab === "sum" ? "sum" : ["orders", "new", "prob", "mine"].includes(ST.tab) ? "grid3" : "") });
   if (ST.open) { const oo = ST.orders.find(x => x.id === ST.open); if (!oo || !PICK_STAGES.includes(oo.stage) || oo.problem || oo.taker !== ST.role) ST.open = null; }
   if (ST.detail && !ST.orders.find(x => x.id === ST.detail)) ST.detail = null;
-  if (ST.open) VIEWS.order(body); else if (ST.detail) VIEWS_DETAIL(body); else VIEWS[ST.tab](body);
+  if (ST.tab !== "staff") ST.empl = null;
+  if (ST.open) VIEWS.order(body); else if (ST.detail) VIEWS_DETAIL(body); else if (ST.tab === "staff" && ST.empl && staffById(ST.empl)) VIEWS_EMPL(body); else VIEWS[ST.tab](body);
   if (ST.tab === "sum") { let sec = null; [...body.children].forEach(c => { if (c.classList.contains("blk")) { sec = h("div", { class: "sec" }); body.insertBefore(sec, c); } if (sec) sec.append(c); }); }
   const inboxN = qFor(role).length;
   scr.replaceChildren(h("div", { class: "app-top" }, h("span", {}, (ROLES.find(r => r[0] === role) || [])[1]), h("span", { class: "who" }, "Выйти")), body,
-    h("div", { class: "tabbar", role: "tablist" }, tabs.map(([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => { ST.tab = id; ST.detail = null; ST.open = null; render(); } }, h("span", { class: "ic" }, ic), name, (() => { const n = id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" ? ST.orders.filter(o => o.stage !== "done" && o.stage !== "new" && problemsOf(o).length).length : 0; return n ? h("span", { class: "badge" }, n) : null; })()))),
+    h("div", { class: "tabbar" + (tabs.length > 6 ? " many" : ""), role: "tablist" }, tabs.map(([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => { ST.tab = id; ST.detail = null; ST.open = null; ST.empl = null; ST.sortOpen = null; render(); } }, h("span", { class: "ic" }, ic), name, (() => { const n = id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" ? ST.orders.filter(o => o.stage !== "done" && o.stage !== "new" && problemsOf(o).length).length : 0; return n ? h("span", { class: "badge" }, n) : null; })()))),
     ...(ST.toast ? [h("div", { class: "toast", role: "status" }, ST.toast)] : []));
   document.body.classList.toggle("desk", ST.device === "desk");
   const big = ST.view.big; document.documentElement.style.setProperty("--btn-h", big === "huge" ? "64px" : big === "big" ? "54px" : "46px"); document.documentElement.style.setProperty("--fs", big === "huge" ? "18px" : big === "big" ? "16px" : "15px");
@@ -852,15 +1039,166 @@ function render() {
 }
 function renderPult() {
   const p = document.getElementById("pult");
-  const roles = h("div", { class: "roles" }, ROLES.map(([k, t]) => h("button", { "aria-pressed": String(ST.role === k), onclick: () => { ST.role = k; ST.open = null; ST.detail = null; ST.tab = tabsFor(k)[0][0]; render(); } }, t)));
+  const roles = h("div", { class: "roles" }, ROLES.map(([k, t]) => h("button", { "aria-pressed": String(ST.role === k), onclick: () => { ST.role = k; ST.open = null; ST.detail = null; ST.empl = null; ST.tab = tabsFor(k)[0][0]; render(); } }, t)));
   const toggle = (key, text) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: RV(key), onchange: e => { (ST.view.roles[ST.role] = ST.view.roles[ST.role] || { ...ALLON })[key] = e.target.checked; touch(); render(); } }), text);
   const size = h("div", { class: "seg" }, [["normal", "Обычные"], ["big", "Крупные"], ["huge", "Для перчаток"]].map(([k, t]) => h("button", { "aria-pressed": String(ST.view.big === k), onclick: () => { ST.view.big = k; touch(); render(); } }, t)));
   p.replaceChildren(
     h("div", { class: "box" }, h("h3", {}, "Где смотрим"), h("div", { class: "hint" }, "На широком экране компьютера включается сам. Переключить можно здесь."), h("div", { class: "seg" }, [["phone", "Телефон"], ["desk", "Компьютер"]].map(([k, t]) => h("button", { "aria-pressed": String((ST.device || "phone") === k), onclick: () => { ST.device = k; render(); } }, t))), h("h3", {}, "Чей экран смотрим"), roles, h("div", { class: "hint" }, "Сегодня в макете " + fmtD(TODAY) + ".2026. Заказы и имена выдуманные.")),
     h("div", { class: "box" }, h("h3", {}, "Что показывать на карточке: " + roleName(ST.role)), h("div", { class: "hint" }, "Настройка отдельная для каждой роли."), toggle("admit", "Допуск «Грузим / Не грузим»"), toggle("cz", "Честный знак"), toggle("base", "База (Луна / Троица)"), toggle("fields", "Коробки и пачки"), toggle("reqs", "Требования клиента"), toggle("deliv", "Способ доставки и адрес"), toggle("created", "Дата создания"),
       h("h3", {}, "Размер кнопок"), size),
-    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => { ST.orders = seed(); ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
+    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.staff = STAFF0(); ST.crews = CREWS0(); ST.pinTries = 0; ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
 }
+/* ============================================================ обжарка и хранение (зелёное и готовое зерно) */
+const MACHINES = [{ name: "Беска", max: 200, typ: 100, who: "Игорь" }, { name: "Probat", max: 40, typ: 20, who: "Андрей" }];
+const ROASTERS = ["Игорь", "Андрей"];
+const SUPPLIERS = ["Колумбия Импорт", "Эфиопия Трейд", "Бразил Кофе", "Центр Зерна"];
+const NORM_YIELD = 82, FIX_MIN = 60;
+function ROASTSEED() {
+  const ago = m => Date.now() - m * 60000;
+  return {
+    green: [{ name: "Бразилия Серрадо", kg: 640, day: 320 }, { name: "Эфиопия Сидамо", kg: 1180, day: 200 }, { name: "Колумбия Супремо", kg: 820, day: 140 }, { name: "Гватемала Антигуа", kg: 96, day: 50 }],
+    roasted: { "Бразилия Серрадо": 210, "Эфиопия Сидамо": 95, "Колумбия Супремо": 140, "Гватемала Антигуа": 40 },
+    roasts: [
+      { id: 4, ts: ago(100), machine: "Probat", sort: "Эфиопия Сидамо", inKg: 20, outKg: 16.5, by: "Андрей" },
+      { id: 3, ts: ago(160), machine: "Беска", sort: "Колумбия Супремо", inKg: 100, outKg: 78.6, by: "Игорь" },
+      { id: 2, ts: ago(225), machine: "Беска", sort: "Эфиопия Сидамо", inKg: 100, outKg: 83.1, by: "Игорь" },
+      { id: 1, ts: ago(300), machine: "Беска", sort: "Бразилия Серрадо", inKg: 100, outKg: 82.4, by: "Игорь" }],
+    glog: [],
+    rseq: 5, moves: SEEDMOVES(ago)
+  };
+}
+function SEEDMOVES(ago) {
+  const M = [], d = 1440, G = "green", R = "roasted";
+  const add = (kind, sort, delta, text, mins) => M.push({ id: M.length + 1, ts: ago(mins), kind, sort, delta, ...(text.startsWith("Приход · ") ? { text: "Приход", supplier: text.slice(9), date: ago(mins) } : { text }) });
+  // приходы зелёного
+  add(G, "Гватемала Антигуа", 150, "Приход · Центр Зерна", 4 * d + 200); add(G, "Бразилия Серрадо", 900, "Приход · Бразил Кофе", 3 * d + 120);
+  add(G, "Эфиопия Сидамо", 1000, "Приход · Эфиопия Трейд", 3 * d + 60); add(G, "Колумбия Супремо", 600, "Приход · Колумбия Импорт", d + 400);
+  // вчера: обжарки, фасовка
+  [["Бразилия Серрадо", 200, 164, "Беска", 1900], ["Эфиопия Сидамо", 100, 83, "Беска", 1800], ["Колумбия Супремо", 100, 82, "Беска", 1700], ["Гватемала Антигуа", 100, 81, "Беска", 1600]].forEach(([s2, a, b, m, t]) => { add(G, s2, -a, "Обжарка · " + m, t); add(R, s2, b, "С обжарки · " + m, t); });
+  add(R, "Бразилия Серрадо", -250, "На фасовку · заказ Р-0098", 1500); add(R, "Эфиопия Сидамо", -80, "На фасовку · заказ Р-0099", 1450); add(R, "Колумбия Супремо", -60, "На фасовку · заказ Р-0099", 1440); add(R, "Гватемала Антигуа", -41, "На фасовку · заказ Р-0097", 1400);
+  // сегодня: обжарки из журнала
+  [[1, 300], [2, 225], [3, 160], [4, 100]].forEach(([id, t]) => { const rr = { 1: ["Бразилия Серрадо", 100, 82.4, "Беска"], 2: ["Эфиопия Сидамо", 100, 83.1, "Беска"], 3: ["Колумбия Супремо", 100, 78.6, "Беска"], 4: ["Эфиопия Сидамо", 20, 16.5, "Probat"] }[id]; add(G, rr[0], -rr[1], "Обжарка · " + rr[3], t); add(R, rr[0], rr[2], "С обжарки · " + rr[3], t); });
+  add(R, "Эфиопия Сидамо", -40, "На фасовку · заказ Р-0101", 60); add(R, "Бразилия Серрадо", -30, "На фасовку · заказ Р-0102", 45);
+  return M;
+}
+Object.assign(ST, ROASTSEED());
+const hm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const yld = r => r.inKg ? r.outKg / r.inKg * 100 : 0;
+const pct1 = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
+const move = (kind, sort, delta, text, extra) => ST.moves.unshift({ id: Date.now() + Math.random(), ts: Date.now(), kind, sort, delta: Math.round(delta * 100) / 100, text, ...(extra || {}) });
+const dmy = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); };
+const sgn = n => (n > 0 ? "+" : "−") + String(Math.abs(Math.round(n * 100) / 100)).replace(".", ",") + " кг";
+const gr = name => ST.green.find(g => g.name === name);
+const canFix = r => ST.role === "boss" || (ST.role === "roaster" && Date.now() - r.ts < FIX_MIN * 60000);
+function bar(p, bad) { return h("div", { style: "height:8px;background:#e8e0d4;border-radius:4px;overflow:hidden" }, h("div", { style: "height:100%;border-radius:4px;background:" + (bad ? "#c2410c" : "#6a9a4a") + ";width:" + Math.max(2, Math.min(100, p)) + "%" })); }
+function numIn(ph) { return h("input", { class: "inl", type: "number", inputmode: "decimal", min: "0", step: "any", placeholder: ph || "" }); }
+function roastSheet() {
+  const mach = h("select", {}, MACHINES.map(m => h("option", { value: m.name }, m.name + " · до " + m.max + " кг")));
+  const sort = h("select", {}, ST.green.map(g => h("option", { value: g.name }, g.name + " — " + fmtKg(g.kg))));
+  const inn = numIn("Сколько загрузили, кг"), out = numIn("Сколько получилось, кг"), who = h("select", {}, ROASTERS.map(x => h("option", { value: x }, x)));
+  const byMach = () => { const m = MACHINES.find(x => x.name === mach.value); inn.value = String(m.typ); who.value = m.who; upd(); };
+  mach.onchange = byMach; const res = h("div", { class: "mut" }, "Выход посчитается сам");
+  const upd = () => { const a = parseFloat(inn.value), b = parseFloat(out.value); res.textContent = a > 0 && b > 0 ? "Выход: " + pct1(b / a * 100) + " %" + (b / a * 100 < NORM_YIELD - 2 ? " — ниже нормы" : "") : "Выход посчитается сам"; };
+  inn.oninput = out.oninput = upd; byMach();
+  sheet("Новая обжарка", [h("label", {}, "Машина"), mach, h("label", {}, "Кто жарит"), who, h("label", {}, "Сорт зелёного зерна"), sort, h("label", {}, "Загрузка, кг"), inn, h("label", {}, "Получилось, кг"), out, res],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      const a = parseFloat(inn.value), b = parseFloat(out.value), m = MACHINES.find(x => x.name === mach.value), g = gr(sort.value);
+      if (!(a > 0) || !(b > 0)) return say("Укажите, сколько загрузили и сколько получилось");
+      if (a > m.max) return say("Машина «" + m.name + "» берёт не больше " + m.max + " кг");
+      if (b > a) return say("Получилось больше, чем загрузили: проверьте числа");
+      if (a > g.kg) return say("На складе только " + fmtKg(g.kg) + " зелёного зерна «" + g.name + "»");
+      g.kg = Math.round((g.kg - a) * 100) / 100; ST.roasted[g.name] = Math.round(((ST.roasted[g.name] || 0) + b) * 100) / 100;
+      move("green", g.name, -a, "Обжарка · " + m.name); move("roasted", g.name, b, "С обжарки · " + m.name);
+      ST.roasts.unshift({ id: ST.rseq++, ts: Date.now(), machine: m.name, sort: g.name, inKg: a, outKg: b, by: who.value });
+      close(); say("Обжарка записана: " + pct1(b / a * 100) + " %"); } }, "Записать")]);
+}
+function fixSheet(r) {
+  const out = numIn(); out.value = String(r.outKg);
+  sheet("Исправить, сколько получилось", [h("div", { class: "mut" }, r.machine + " · " + r.sort + " · загрузка " + fmtKg(r.inKg)), h("label", {}, "Получилось, кг"), out,
+    h("div", { class: "mut" }, ST.role === "boss" ? "Директор может исправить обжарку в любой день." : "Обжарщик исправляет в течение часа. Потом — только директор.")],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      const b = parseFloat(out.value); if (!(b > 0) || b > r.inKg) return say("Проверьте число");
+      ST.roasted[r.sort] = Math.round(((ST.roasted[r.sort] || 0) - r.outKg + b) * 100) / 100; move("roasted", r.sort, b - r.outKg, "Исправление обжарки: было " + fmtKg(r.outKg) + ", стало " + fmtKg(b)); r.outKg = b; r.fixed = true; close(); say("Исправлено"); } }, "Сохранить")]);
+}
+function cancelRoastSheet(r) {
+  sheet("Отменить обжарку?", [h("div", { class: "mut" }, "Зелёное зерно " + fmtKg(r.inKg) + " вернётся на склад, готовое " + fmtKg(r.outKg) + " уйдёт из остатка. Запись останется в журнале с пометкой «отменена».")],
+    close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b g", onclick: () => {
+      move("green", r.sort, r.inKg, "Отмена обжарки · " + r.machine); move("roasted", r.sort, -r.outKg, "Отмена обжарки · " + r.machine); gr(r.sort).kg += r.inKg; ST.roasted[r.sort] = Math.max(0, Math.round(((ST.roasted[r.sort] || 0) - r.outKg) * 100) / 100); r.cancelled = true; close(); say("Обжарка отменена"); } }, "Да, отменить")]);
+}
+function roastRow(r) {
+  const y = yld(r), low = y < NORM_YIELD - 2;
+  return h("div", { class: "ocard" + (r.cancelled ? " lock" : "") },
+    h("div", { class: "row sp" }, h("b", {}, hm(r.ts) + " · " + r.machine), r.cancelled ? h("span", { class: "pill bad" }, "отменена") : h("span", { class: "pill " + (low ? "warn" : "ok") }, pct1(y) + " %" + (low ? " · ниже нормы" : ""))),
+    h("div", {}, r.sort), h("div", { class: "mut" }, "Загрузка " + fmtKg(r.inKg) + " → получилось " + fmtKg(r.outKg) + (r.fixed ? " · исправлено" : "") + " · " + r.by),
+    !r.cancelled && canFix(r) ? h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => fixSheet(r) }, "Исправить, сколько получилось"), h("button", { class: "b s", onclick: () => cancelRoastSheet(r) }, "Отменить обжарку")) : null);
+}
+function dayTotals() { const ok = ST.roasts.filter(r => !r.cancelled), a = ok.reduce((s, r) => s + r.inKg, 0), b = ok.reduce((s, r) => s + r.outKg, 0); return { n: ok.length, a, b, y: a ? b / a * 100 : 0 }; }
+function receiveSheet() {
+  const sel = h("select", {}, ST.green.map(g => h("option", { value: g.name }, g.name)), h("option", { value: "" }, "Новый сорт…"));
+  const nm = h("input", { class: "inl", type: "text", placeholder: "Название нового сорта" }), kg = numIn("Сколько пришло, кг");
+  const who = h("select", {}, h("option", { value: "" }, "Выберите поставщика"), SUPPLIERS.map(x => h("option", { value: x }, x)));
+  const nowD = new Date(), when = h("input", { class: "inl", type: "date", value: nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0") });
+  nm.style.display = "none"; sel.onchange = () => { nm.style.display = sel.value ? "none" : ""; };
+  sheet("Приход зелёного зерна", [h("label", {}, "Сорт"), sel, nm, h("label", {}, "Количество, кг"), kg, h("label", {}, "Поставщик"), who, h("label", {}, "Дата прихода"), when],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      const q = parseFloat(kg.value), name = sel.value || nm.value.trim(); if (!(q > 0) || !name) return say("Укажите сорт и количество"); if (!who.value) return say("Выберите поставщика"); if (!when.value) return say("Укажите дату прихода");
+      let g = gr(name); if (!g) { g = { name, kg: 0, day: 0 }; ST.green.push(g); } g.kg = Math.round((g.kg + q) * 100) / 100;
+      move("green", name, q, "Приход", { supplier: who.value, date: new Date(when.value + "T12:00:00").getTime() }); close(); say("Приход записан"); } }, "Записать")]);
+}
+VIEWS.roast = function (body) {
+  const t = dayTotals();
+  body.append(h("div", { class: "ph2" }, "Обжарка"), h("div", { class: "mut" }, "Сегодня: " + t.n + " обжарок · загружено " + fmtKg(t.a) + " · получено " + fmtKg(t.b) + " · выход " + pct1(t.y) + " %"),
+    h("button", { class: "b g", style: "margin:10px 0", onclick: roastSheet }, "+ Новая обжарка"));
+  const mine = ST.roasts.filter(r => !r.cancelled).length;
+  body.append(h("div", { class: "blk pack" }, h("span", {}, "Обжарки сегодня"), h("i", {}, mine)));
+  ST.roasts.forEach(r => body.append(roastRow(r)));
+};
+VIEWS.rlog = function (body) {
+  const t = dayTotals(), low = ST.roasts.filter(r => !r.cancelled && yld(r) < NORM_YIELD - 2);
+  body.append(h("div", { class: "ph2" }, "Журнал обжарок"), h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("span", { class: "mut" }, "Выход за день"), h("b", {}, pct1(t.y) + " %")),
+    h("div", { class: "mut" }, "Норма " + NORM_YIELD + " % · обжарок: " + t.n + " · загружено " + fmtKg(t.a) + " · получено " + fmtKg(t.b))));
+  if (low.length) body.append(h("div", { class: "ocard hold" }, h("b", {}, "Требует внимания: выход ниже нормы"), ...low.map(r => h("div", { class: "mut" }, hm(r.ts) + " · " + r.machine + " · " + r.sort + " · " + pct1(yld(r)) + " %"))));
+  body.append(h("button", { class: "b s", style: "align-self:flex-start;margin:6px 0", onclick: roastSheet }, "+ Записать обжарку"));
+  ST.roasts.forEach(r => body.append(roastRow(r)));
+};
+function sortHistory(body) {
+  const { kind, name } = ST.sortOpen, cur = kind === "green" ? (gr(name) || {}).kg : ST.roasted[name], F = ST.mvf || "all";
+  const all = ST.moves.filter(m => m.kind === kind && m.sort === name).sort((a, b) => b.ts - a.ts);
+  let bal = cur || 0; const rows = all.map(m => { const after = bal; bal = Math.round((bal - m.delta) * 100) / 100; return { ...m, after }; });
+  const shown = rows.filter(m => F === "all" || (F === "in" ? m.delta > 0 : m.delta < 0));
+  body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.sortOpen = null; render(); } }, "‹ Назад"),
+    h("div", { class: "ph2" }, name), h("div", { class: "mut" }, kind === "green" ? "Зелёное зерно" : "Готовое (обжаренное) зерно"),
+    h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("span", { class: "mut" }, "Сейчас на складе"), h("b", { style: "font-size:20px" }, fmtKg(cur || 0))),
+      h("div", { class: "row sp" }, h("span", { class: "mut" }, "Пришло за период"), h("b", { style: "color:#2f7a3f" }, sgn(all.filter(m => m.delta > 0).reduce((a, m) => a + m.delta, 0) || 0))),
+      h("div", { class: "row sp" }, h("span", { class: "mut" }, "Ушло за период"), h("b", { style: "color:#b0281c" }, sgn(all.filter(m => m.delta < 0).reduce((a, m) => a + m.delta, 0) || 0)))),
+    h("div", { class: "chips" }, [["all", "Все"], ["in", "Приход"], ["out", "Расход"]].map(([k, t]) => h("button", { class: "chip" + (F === k ? " on" : ""), onclick: () => { ST.mvf = k; render(); } }, t))));
+  if (!shown.length) body.append(h("div", { class: "empty" }, "Движений нет"));
+  let day = "";
+  shown.forEach(m => { const d = dmy(m.ts); if (d !== day) { day = d; body.append(h("div", { class: "ph3" }, d === dmy(Date.now()) ? "Сегодня, " + d : d)); }
+    body.append(h("div", { class: "ocard" }, h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, m.text), h("b", { style: "white-space:nowrap;color:" + (m.delta > 0 ? "#2f7a3f" : "#b0281c") }, sgn(m.delta))),
+      m.supplier ? h("div", { class: "mut" }, "Поставщик: " + m.supplier + " · Дата прихода: " + dmy(m.date) + " · Сорт: " + name + " · Объём: " + fmtKg(m.delta)) : null,
+      h("div", { class: "row sp mut" }, h("span", {}, hm(m.ts)), h("span", {}, "остаток " + fmtKg(m.after))))); });
+}
+VIEWS.green = function (body) {
+  if (ST.sortOpen && ST.sortOpen.kind === "green") return sortHistory(body);
+  body.append(h("div", { class: "ph2" }, "Зелёное зерно"), h("div", { class: "mut" }, "Остаток считается по складу: приход плюс, обжарка минус."));
+  if (ST.role === "keeper") body.append(h("button", { class: "b g", style: "margin:10px 0", onclick: receiveSheet }, "+ Приход зерна"));
+  const total = ST.green.reduce((s, g) => s + g.kg, 0), mx = Math.max(...ST.green.map(g => g.kg), 1);
+  body.append(h("div", { class: "blk pack" }, h("span", {}, "Остатки по сортам"), h("i", {}, fmtKg(total))));
+  ST.green.forEach(g => { const days = g.day ? g.kg / g.day : null, low = days != null && days < 3;
+    body.append(h("div", { class: "ocard click" + (low ? " hold" : ""), role: "button", tabindex: "0", onclick: () => { ST.sortOpen = { kind: "green", name: g.name }; render(); } }, h("div", { class: "row sp" }, h("b", {}, g.name + " ›"), h("b", {}, fmtKg(g.kg))), bar(g.kg / mx * 100, low),
+      days != null ? h("div", { class: low ? "pill warn" : "mut", style: low ? "align-self:flex-start" : "" }, "хватит на " + Math.floor(days) + " дн. при текущем расходе") : h("div", { class: "mut" }, "расход пока не посчитан"))); });
+  body.append(h("div", { class: "ph3" }, "Последние движения"), h("div", { class: "ocard" }, ...ST.moves.filter(m => m.kind === "green").sort((a, b) => b.ts - a.ts).slice(0, 6).map(e => h("div", { class: "row sp", style: "gap:10px" }, h("span", {}, e.sort + ": " + e.text + (e.supplier ? " · " + e.supplier : "")), h("b", { style: "color:" + (e.delta > 0 ? "#2f7a3f" : "#b0281c") }, sgn(e.delta))))));
+};
+VIEWS.roasted = function (body) {
+  if (ST.sortOpen && ST.sortOpen.kind === "roasted") return sortHistory(body);
+  const ks = Object.keys(ST.roasted), total = ks.reduce((s, k) => s + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1);
+  body.append(h("div", { class: "ph2" }, "Готовое зерно"), h("div", { class: "mut" }, "Обжаренное зерно ждёт фасовки. Остаток растёт с каждой обжаркой и уменьшается, когда фасовщик берёт зерно."));
+  body.append(h("div", { class: "blk pack" }, h("span", {}, "Остатки по сортам"), h("i", {}, fmtKg(total))));
+  ks.forEach(k => body.append(h("div", { class: "ocard click", role: "button", tabindex: "0", onclick: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }, h("div", { class: "row sp" }, h("b", {}, k + " ›"), h("b", {}, fmtKg(ST.roasted[k]))), bar(ST.roasted[k] / mx * 100), h("div", { class: "mut" }, "ожидает фасовки"))));
+};
+VIEWS.store = function (body) { if (ST.sortOpen) return sortHistory(body); VIEWS.green(body); body.append(h("div", { style: "height:10px" })); VIEWS.roasted(body); };
+
 render();
 initStore();
 </script>
