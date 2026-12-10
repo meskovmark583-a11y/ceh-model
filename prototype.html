@@ -297,6 +297,49 @@ body:not(.desk) .rawg{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pst .pt{font-weight:700;font-size:14px}.pst b{font:800 34px/1.05 Manrope,"Segoe UI",sans-serif}.pst .pw{font-size:12px;color:#57534E}.pst .pill{align-self:flex-start;margin-top:4px}
 .parr{align-self:center;color:#A8A29E;font-size:20px;flex:none}
 body:not(.desk) .pst{padding:10px}body:not(.desk) .pst b{font-size:26px}body:not(.desk) .parr{font-size:14px}
+
+/* сводка: сколько на сегодня */
+.pst .ptd{font-size:13px;color:#1C1917;background:#ffffffb3;border-radius:8px;padding:2px 8px;align-self:flex-start;margin:2px 0}.pst .ptd b{font:800 13px Manrope,"Segoe UI",sans-serif}
+/* склад: две панели, строка на сорт */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start;margin-bottom:14px}
+.desk .body .sgrid{grid-column:1/-1}
+.spanel{background:#fff;border:1px solid #E2DBD0;border-radius:16px;padding:6px 6px 8px;min-width:0}
+.sph{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1px solid #EFE9E0;margin-bottom:4px;flex-wrap:wrap}
+.sph>div{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.spt{font-weight:800;font-size:16px}.sph>b{font:800 22px Manrope,"Segoe UI",sans-serif;white-space:nowrap}
+.spanel.green .spt::before,.spanel.roasted .spt::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.spanel.green .spt::before{background:#6b9a3a}.spanel.roasted .spt::before{background:#8a4b22}
+.srows{display:flex;flex-direction:column}
+.srw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(50px,1fr) auto 14px;gap:10px;align-items:center;border:0;background:none;border-radius:10px;padding:7px 10px;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.srw:hover{background:#F6F2EC}
+.srw .sn{display:flex;flex-direction:column;min-width:0}.srw .sn>span{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srw .sn small{font-size:12px;color:#78716C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srw .sb{height:8px;background:#EFE9E0;border-radius:4px;overflow:hidden}.srw .sb i{display:block;height:100%;border-radius:4px}
+.spanel.green .sb i{background:#8fb35e}.spanel.roasted .sb i{background:#b9784a}
+.srw .sk{font-weight:700;font-size:15px;white-space:nowrap;text-align:right;min-width:64px}.srw .sa{color:#A8A29E}
+.srw.low{background:#fdf3dc}.srw.low .sn small{color:#8a5a12;font-weight:600}
+.srw.neg{background:#fde8e8}.srw.neg .sk,.srw.neg .sn small{color:#c53030;font-weight:700}
+.srw.toll .sb i{background:#c9b8e8}
+.ssub{font-size:12px;font-weight:700;color:#78716C;padding:10px 10px 2px;text-transform:uppercase;letter-spacing:.04em}
+.shelp{position:relative}.shelp summary{list-style:none;width:22px;height:22px;border-radius:50%;border:1px solid #D6CFC4;color:#78716C;font-size:12px;font-weight:700;display:grid;place-items:center;cursor:pointer}
+.shelp summary::-webkit-details-marker{display:none}
+.shelp[open]>div{position:absolute;z-index:3;top:28px;left:-40px;width:min(320px,70vw);background:#1C1917;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+body:not(.desk) .srw{grid-template-columns:minmax(0,1fr) 46px auto 10px;gap:8px;padding:7px 6px}
+
+/* люди */
+.pgrid{columns:3 300px;column-gap:14px}.pgrid>.pgrp{break-inside:avoid;margin-bottom:14px}
+.desk .body .pgrid{grid-column:1/-1}
+.pgrp{background:#fff;border:1px solid #E2DBD0;border-radius:16px;padding:6px}
+.pgh{display:flex;gap:12px;align-items:center;padding:8px 8px 10px}
+.pgh>div>b{display:block;font-size:15px}.pgh>div>span{font-size:12px;color:#78716C}
+.ricon{width:42px;height:42px;border-radius:12px;background:var(--rt);display:grid;place-items:center;color:#1C1917;flex:none}
+.pp{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:none;border-radius:10px;padding:7px 8px;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.pp:hover{background:#F6F2EC}
+.av{width:38px;height:38px;border-radius:50%;background:var(--rt);display:grid;place-items:center;font-weight:800;font-size:13px;color:#1C1917;position:relative}
+.av.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#2f855a;border:2px solid #fff}
+.pn2{display:flex;flex-direction:column;min-width:0}.pn2 b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn2 small{font-size:12px;color:#78716C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfl{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+body:not(.desk) .pfl .pill.ok{display:none}
 </style>
 </head>
 <body>
@@ -1259,7 +1302,7 @@ const VIEWS = {
     body.append(h("div", { class: "pipe" }, STAGES.map((s, i) => { const l = A.filter(o => o.stage === s.code), who = [...new Set(l.filter(o => o.taker).map(o => roleName(o.taker)))], late = l.filter(o => o.ship < TODAY).length;
       return [i ? h("span", { class: "parr", "aria-hidden": "true" }, "→") : null,
         h("button", { class: "pst", style: "--sc:" + (SC[s.code] || "#E7E5E4"), onclick: () => { ST.stageF = s.code; ST.tab = "list"; ST.filter = "work"; ST.q = ""; render(); } },
-          h("span", { class: "pt" }, s.title), h("b", {}, String(l.length)), h("span", { class: "pw" }, l.length ? (who.length ? "в работе: " + who.join(", ") : "ещё не взяли") : "пусто"),
+          h("span", { class: "pt" }, s.title), h("b", {}, String(l.length)), h("span", { class: "ptd" }, "на сегодня: ", h("b", {}, String(l.filter(o => o.ship === TODAY).length))), h("span", { class: "pw" }, l.length ? (who.length ? "в работе: " + who.join(", ") : "ещё не взяли") : "пусто"),
           late ? h("span", { class: "pill warn" }, "просрочено " + late) : null)]; }).flat()));
     { const open = toPack(), T = Object.entries(needLeftTotals(open)), short = T.map(([n, v]) => [n, v, ST.roasted[n] || 0, planLeft(n)]).map(x => [...x, Math.round(x[2] + x[3] - x[1])]).sort((a, b) => a[4] - b[4]);
       const bad = short.filter(x => x[4] < 0);
@@ -1389,18 +1432,32 @@ function pinSheet() {
   ], close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
   draw();
 }
+// Люди, 10.12: группы ролей плитками со значком роли, у человека — кружок с инициалами
+const RICON = {
+  roaster: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>',
+  keeper: '<path d="M3 8l9-5 9 5v10l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v10"/>',
+  labeler: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  packer: '<path d="M6 7h12l-1 14H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  loader: '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  manager: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  boss: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>' };
+const RTONE = { roaster: "#F0D5C0", keeper: "#E3DCCF", labeler: "#ECE4F7", packer: "#D6EEE4", loader: "#F5E6C8", manager: "#DCE7F5", boss: "#1C1917" };
+function roleIcon(rk) { const sp = h("span", { class: "ricon", style: "--rt:" + (RTONE[rk] || "#E7E5E4") + (rk === "boss" ? ";color:#F6C99E" : "") }); sp.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (RICON[rk] || "") + "</svg>"; return sp; }
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 VIEWS.staff = function (body) {
-  body.append(h("div", { class: "ph2" }, "Люди"), h("div", { class: "mut" }, "Сотрудники цеха и их роли. Откройте карточку, чтобы увидеть последние задания или выдать новую ссылку для входа."),
-    h("div", { class: "acts", style: "margin:10px 0" }, h("button", { class: "b g", onclick: () => addStaffSheet() }, "Добавить сотрудника")));
-  ROLES.forEach(([rk, rn]) => {
-    const list = ST.staff.filter(x => x.roles[0] === rk); if (!list.length) return;
-    body.append(h("div", { class: "ph3" }, rn));
-    list.forEach(x => body.append(h("div", { class: "ocard", style: "cursor:pointer", role: "button", tabindex: "0", onclick: () => { ST.empl = x.id; render(); } },
-      h("div", { class: "row sp" }, h("b", {}, x.name), h("span", { class: "row" },
-        x.roles.some(r => multi(r) && crewOf(r).includes(x.id)) ? h("span", { class: "pill ok" }, "в смене") : null,
-        !x.bound ? h("span", { class: "pill" }, "ждёт первого входа") : null)),
-      h("div", { class: "mut" }, posName(x) + " · " + x.contact))));
-  });
+  body.append(h("div", { class: "row sp", style: "align-items:center;margin-bottom:6px" }, h("div", { class: "ph2", style: "margin:0" }, "Люди"),
+      h("button", { class: "b g", style: "flex:none;padding:4px 18px", onclick: () => addStaffSheet() }, "+ Добавить сотрудника")),
+    h("div", { class: "mut", style: "margin-bottom:12px" }, "Откройте карточку человека, чтобы увидеть последние задания или выдать новую ссылку для входа."));
+  const inShift = x => x.roles.some(r => multi(r) && crewOf(r).includes(x.id));
+  body.append(h("div", { class: "pgrid" }, ROLES.map(([rk, rn]) => {
+    const list = ST.staff.filter(x => x.roles[0] === rk); if (!list.length) return null;
+    const on = list.filter(inShift).length;
+    return h("section", { class: "pgrp" }, h("div", { class: "pgh" }, roleIcon(rk), h("div", {}, h("b", {}, rn), h("span", {}, list.length + " чел." + (on ? " · в смене " + on : "")))),
+      list.map(x => h("button", { class: "pp", onclick: () => { ST.empl = x.id; render(); } },
+        h("span", { class: "av" + (inShift(x) ? " on" : ""), style: "--rt:" + (RTONE[rk] || "#E7E5E4") + (rk === "boss" ? ";color:#fff" : "") }, initials(x.name)),
+        h("span", { class: "pn2" }, h("b", {}, x.name), h("small", {}, posName(x) + " · " + x.contact)),
+        h("span", { class: "pfl" }, inShift(x) ? h("span", { class: "pill ok" }, "в смене") : null, !x.bound ? h("span", { class: "pill" }, "ждёт входа") : null))));
+  })));
 };
 function VIEWS_EMPL(body) {
   const x = staffById(ST.empl), tasks = tasksOf(x.id);
@@ -1890,28 +1947,37 @@ function sortHistory(body) {
       m.supplier ? h("div", { class: "mut" }, "От кого: " + m.supplier + " · дата прихода: " + dmy(m.date)) : null,
       h("div", { class: "row sp mut" }, h("span", {}, hm(m.ts)), h("span", {}, "остаток " + fmtKg(m.after))))); });
 }
-function greenCard(g) {
-  const need = g.owner ? 0 : greenForWeek(g.name), low = need > g.kg, mx = Math.max(...ST.green.map(x => x.kg), 1);
-  return h("div", { class: "ocard click" + (low ? " hold" : ""), role: "button", tabindex: "0", onclick: () => { ST.sortOpen = { kind: "green", name: gkey(g) }; render(); } },
-    h("div", { class: "row sp" }, h("b", {}, (g.owner ? g.name : gkey(g)) + " ›"), h("b", {}, fmtKg(g.kg))), bar(g.kg / mx * 100, low),
-    g.owner ? h("div", { class: "mut" }, "Давальческое: принадлежит заказчику «" + g.owner + "». Жарится только под его заказы.")
-      : need ? h("div", { class: low ? "pill warn" : "mut", style: low ? "align-self:flex-start" : "" }, "по графику до конца недели нужно ≈ " + fmtKg(need) + (low ? ": не хватит" : "")) : h("div", { class: "mut" }, "в графике этой недели не стоит"));
+// Склад, 10.12: компактно — две панели рядом, строка на сорт (имя · полоска · кг), пояснения спрятаны в «?»
+function stockRow(o) {
+  return h("button", { class: "srw" + (o.cls ? " " + o.cls : ""), onclick: o.open },
+    h("span", { class: "sn" }, h("span", {}, o.name), o.sub ? h("small", {}, o.sub) : null),
+    h("span", { class: "sb" }, h("i", { style: "width:" + Math.max(0, Math.min(100, o.p)) + "%" })),
+    h("span", { class: "sk" }, o.kg), h("span", { class: "sa", "aria-hidden": "true" }, "›"));
 }
-VIEWS.green = function (body) {
-  if (ST.sortOpen && ST.sortOpen.kind === "green") return sortHistory(body);
-  const own = ST.green.filter(g => !g.owner), toll = ST.green.filter(g => g.owner);
-  body.append(h("div", { class: "ph2" }, "Зелёное зерно"), h("div", { class: "mut" }, "Остаток считается сам: приёмка плюс, факт обжарки минус. Приход оформляется на экране «Приёмка»."));
-  body.append(h("div", { class: "blk pack" }, h("span", {}, "Своё"), h("i", {}, fmtKg(own.reduce((s, g) => s + g.kg, 0)))), ...own.map(greenCard));
-  if (toll.length) body.append(h("div", { class: "blk label" }, h("span", {}, "Давальческое (не наше)"), h("i", {}, fmtKg(toll.reduce((s, g) => s + g.kg, 0)))), ...toll.map(greenCard));
-};
-VIEWS.roasted = function (body) {
-  if (ST.sortOpen && ST.sortOpen.kind === "roasted") return sortHistory(body);
-  const ks = Object.keys(ST.roasted), total = ks.reduce((s, k) => s + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1);
-  body.append(h("div", { class: "ph2" }, "Готовое зерно"), h("div", { class: "mut" }, "Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку."));
-  body.append(h("div", { class: "blk pack" }, h("span", {}, "Остатки по сортам"), h("i", {}, fmtKg(total))));
-  ks.forEach(k => { const neg = ST.roasted[k] < 0; body.append(h("div", { class: "ocard click" + (neg ? " hold" : ""), role: "button", tabindex: "0", onclick: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }, h("div", { class: "row sp" }, h("b", {}, k + " ›"), h("b", { style: neg ? "color:#a32116" : "" }, fmtKg(ST.roasted[k]))), bar(Math.max(0, ST.roasted[k]) / mx * 100, neg),
-    neg ? h("div", { class: "pill bad", style: "align-self:flex-start;white-space:normal" }, "Ушло в минус: на фасовку взяли больше, чем записано с обжарки. Проверьте факт обжарки или остаток.") : h("div", { class: "mut" }, "ожидает фасовки"))); });
-};
+function stockHelp(t) { return h("details", { class: "shelp" }, h("summary", { "aria-label": "Как считается" }, "?"), h("div", {}, t)); }
+function greenPanel() {
+  const own = ST.green.filter(g => !g.owner), toll = ST.green.filter(g => g.owner), mx = Math.max(...ST.green.map(x => x.kg), 1);
+  const row = g => { const need = g.owner ? 0 : greenForWeek(g.name), low = need > g.kg;
+    return stockRow({ name: g.owner ? g.name : gkey(g), kg: fmtKg(g.kg), p: g.kg / mx * 100, cls: low ? "low" : g.owner ? "toll" : "",
+      sub: g.owner ? "давальческое · " + g.owner : need ? (low ? "не хватит: нужно " + fmtKg(need) : "на неделю нужно " + fmtKg(need)) : "",
+      open: () => { ST.sortOpen = { kind: "green", name: gkey(g) }; render(); } }); };
+  const lowN = own.filter(g => greenForWeek(g.name) > g.kg).length;
+  return h("section", { class: "spanel green" },
+    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Зелёное зерно"), stockHelp("Остаток считается сам: приёмка плюс, факт обжарки минус. Приход оформляется на экране «Приёмка». Давальческое принадлежит заказчику и жарится только под его заказы.")),
+      h("b", {}, fmtKg(own.reduce((a, g) => a + g.kg, 0))), lowN ? h("span", { class: "pill warn" }, "не хватит: " + lowN) : null),
+    h("div", { class: "srows" }, own.map(row)),
+    toll.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(toll.reduce((a, g) => a + g.kg, 0))), h("div", { class: "srows" }, toll.map(row))] : null);
+}
+function roastedPanel() {
+  const ks = Object.keys(ST.roasted).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
+  return h("section", { class: "spanel roasted" },
+    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp("Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.")),
+      h("b", {}, fmtKg(total)), neg ? h("span", { class: "pill bad" }, "в минусе: " + neg) : null),
+    ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
+      sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"));
+}
+VIEWS.green = function (body) { if (ST.sortOpen && ST.sortOpen.kind === "green") return sortHistory(body); body.append(greenPanel()); };
+VIEWS.roasted = function (body) { if (ST.sortOpen && ST.sortOpen.kind === "roasted") return sortHistory(body); body.append(roastedPanel()); };
 /* ---- зона отгрузки: собранные заказы ждут грузчика. Считается из самих заказов (этап «Отгрузка»), поэтому не расходится с ними */
 const zoneOrders = () => ST.orders.filter(o => o.stage === "ship").sort((a, b) => a.ship.localeCompare(b.ship) || a.doc.localeCompare(b.doc));
 const zPcs = o => num((o.f.pack || {}).pcs) > 0 ? num(o.f.pack.pcs) : planPcs(o);
@@ -1940,7 +2006,7 @@ VIEWS.store = function (body) {
   if (ST.sortOpen) return sortHistory(body);
   if (ST.role === "boss") { body.append(chipRow([["stock", "Остатки"], ["zone", "Зона отгрузки"], ["recv", "Приёмка"], ["x1c", "Обмен с 1С"]], ST.smode, k => { ST.smode = k; }));
     if (ST.smode === "recv") return VIEWS.recv(body); if (ST.smode === "x1c") return VIEWS.x1c(body); if (ST.smode === "zone") return VIEWS.zone(body); }
-  VIEWS.green(body); body.append(h("div", { style: "height:10px" })); VIEWS.roasted(body); body.append(h("div", { style: "height:10px" }));
+  body.append(h("div", { class: "ph2" }, "Склад зерна"), h("div", { class: "sgrid" }, greenPanel(), roastedPanel()));
   if (ST.role === "boss") body.append(h("div", { class: "blk ship" }, h("span", {}, "Зона отгрузки")), zoneSummary(zoneOrders(), h("button", { class: "link", style: "padding:0", onclick: () => { ST.smode = "zone"; render(); } }, "Открыть ›")));
   else VIEWS.zone(body);
 };
