@@ -266,6 +266,37 @@ table.rp thead th.t{background:#C8793A;color:#fff}
 .fcol .fday{font-size:12px;color:#57534E;text-align:center;margin-top:6px;white-space:nowrap}.fcol.t .fday{color:#1C1917;font-weight:700}
 .fleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;align-items:center}.fleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.fleg .ftotal{margin-left:auto}
 @media (max-width:600px){.fbars{gap:4px;height:180px}.fbar i{font-size:10px}}
+
+/* одна вкладка «Заказы» у директора: поиск + переключатель в одну строку */
+.obar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
+.obar .osearch{flex:1 1 240px;min-height:44px;width:auto}
+.seg2{display:inline-flex;background:#EAE4DA;border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg2 button{border:0;background:none;border-radius:10px;padding:8px 14px;min-height:38px;color:#57534E;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.seg2 button small{font-size:12px;color:#8a8079;font-weight:600}
+.seg2 button.on{background:#fff;color:#1C1917;box-shadow:0 1px 2px rgba(28,25,23,.12)}
+.seg2 button.on small{color:#A55F28}
+.desk .body .obar{grid-column:1/-1}
+@media (max-width:600px){.seg2{width:100%}.seg2 button{flex:1;justify-content:center;padding:8px 6px}}
+body:not(.desk) .seg2{width:100%;flex-wrap:nowrap}body:not(.desk) .seg2 button{flex:1;justify-content:center;padding:8px 2px;gap:4px;font-size:14px}
+.desk .body:not(.grid3):not(.sum)>.chips{display:inline-flex;vertical-align:top;margin:0 18px 12px 0}
+
+/* сырьё на сводке: сетка плиток вместо строки на сорт */
+.rawg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.rawt{border:1px solid #E2DBD0;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:1px;min-width:0;background:#fff}
+.rawt .rn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rawt b{font:800 20px/1.15 Manrope,"Segoe UI",sans-serif}
+.rawt.ok b{color:#2f855a}.rawt.bad{background:#fde8e8;border-color:#f3c1c1}.rawt.bad b{color:#c53030}
+.rawt small{font-size:12px;color:#57534E;line-height:1.3}
+body:not(.desk) .rawg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk .body.sum .sec:has(>.blk.wide){grid-column:1/-1}
+
+/* сводка: путь заказа по этапам */
+.pipe{display:flex;align-items:stretch;gap:6px}
+.pst{flex:1;min-width:0;border:0;border-radius:14px;background:var(--sc);padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:#1C1917;font:inherit}
+.pst:hover{box-shadow:inset 0 0 0 2px #C8793A}
+.pst .pt{font-weight:700;font-size:14px}.pst b{font:800 34px/1.05 Manrope,"Segoe UI",sans-serif}.pst .pw{font-size:12px;color:#57534E}.pst .pill{align-self:flex-start;margin-top:4px}
+.parr{align-self:center;color:#A8A29E;font-size:20px;flex:none}
+body:not(.desk) .pst{padding:10px}body:not(.desk) .pst b{font-size:26px}body:not(.desk) .parr{font-size:14px}
 </style>
 </head>
 <body>
@@ -452,7 +483,7 @@ function tabsFor(role) {
   if (role === "roaster") return [["rplan", "▦", "График"], ["rlog", "◐", "Журнал"], ["store", "▤", "Склад"]];
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"]];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "▤", "Цех"], ["orders", "☰", "Заказы"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
   const t = [["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   if (role === "loader") t.push(["zone", "▣", "Зона отгрузки"]);
   return t;
@@ -718,7 +749,7 @@ function askSheet(o, preset) {
 /* ============================================================ экраны */
 function dayNav(body, title) {
   const D = ST.day, past = D < TODAY;
-  body.append(h("div", { class: "ph2" }, title),
+  body.append(title ? h("div", { class: "ph2" }, title) : "",
     h("div", { class: "daynav" }, h("button", { class: "b", "aria-label": "Предыдущий день", onclick: () => { ST.day = addDays(D, -1); render(); } }, "‹"),
       h("div", { class: "cur" }, fmtD(D) + "." + D.slice(0, 4) + (D === TODAY ? " · сегодня" : "")),
       h("button", { class: "b", "aria-label": "Следующий день", onclick: () => { ST.day = addDays(D, 1); render(); } }, "›"),
@@ -956,6 +987,15 @@ function tableView(body) {
   const T = needTotals(rows);
   body.append(h("div", { class: "ocard", style: "margin-top:10px" }, h("b", {}, "Итого сырья по этим строкам"), T.length ? h("div", {}, T.map(([n, v, u]) => n + " " + fmtNum(v) + " " + u).join(" · ")) : h("div", { class: "mut" }, "нет")));
 }
+// Директор, 10.12: «Цех» и «Заказы» — одна вкладка. Сверху поиск и что показать; «В цеху» — доска по этапам на день.
+function ordersBar(body) {
+  const F = (ST.q || "").trim() ? "all" : ST.filter || "work";
+  const q = h("input", { class: "inl osearch", type: "search", placeholder: "Поиск: номер или клиент", oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const i = document.querySelector("#screen input.osearch"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
+  q.value = ST.q || "";
+  const cnt = k => ST.orders.filter(o => k === "work" ? !["new", "done"].includes(o.stage) : k === "new" ? o.stage === "new" : k === "done" ? o.stage === "done" : true).length;
+  body.append(h("div", { class: "obar" }, q, h("div", { class: "seg2", role: "tablist" }, [["work", "В цеху"], ["new", "Новые"], ["done", "Готовые"], ["all", "Все"]].map(([k, t]) =>
+    h("button", { role: "tab", "aria-selected": String(F === k), class: F === k ? "on" : "", onclick: () => { ST.filter = k; ST.q = ""; render(); } }, t, h("small", {}, String(cnt(k))))))));
+}
 function chipRow(items, cur, set) { return h("div", { class: "chips" }, items.map(([k, t]) => h("button", { class: "chip" + (cur === k ? " on" : ""), "aria-pressed": String(cur === k), onclick: () => { set(k); render(); } }, t))); }
 
 /* ============================================================ график заказов (Гант): Расклейка → Сборка → Отгрузка → Изменение документов */
@@ -1098,9 +1138,12 @@ const VIEWS = {
     });
   },
   list(body) {
+    if (ST.role === "boss") { const F = ST.filter || "work"; if (F !== "work" || (ST.q || "").trim()) return VIEWS.orders(body); }
     const MODE = isMgr() ? (ST.lmode || "tiles") : "tiles", modes = () => chipRow([["tiles", "Плитки"], ["gantt", "График"], ["table", "Таблица"]], MODE, k => { ST.lmode = k; });
-    if (MODE !== "tiles") { body.append(h("div", { class: "ph2" }, "Лист цеха"), modes()); if (MODE === "gantt") ganttView(body); else tableView(body); return; }
-    const D = ST.day, past = dayNav(body, "Лист цеха");
+    const TITLE = ST.role === "boss" ? "Заказы" : "Лист цеха", bossBar = () => { if (ST.role === "boss") ordersBar(body); };
+    if (MODE !== "tiles") { body.append(h("div", { class: "ph2" }, TITLE)); bossBar(); body.append(modes()); if (MODE === "gantt") ganttView(body); else tableView(body); return; }
+    if (ST.role === "boss") { body.append(h("div", { class: "ph2" }, TITLE)); bossBar(); }
+    const D = ST.day, past = dayNav(body, ST.role === "boss" ? "" : TITLE);
     if (isMgr()) body.append(modes());
     if (false) { const G = ST.grain; body.append(h("div", { class: "blk done" }, h("span", {}, "Остаток зерна на конец смены"), h("i", {}, G.length ? fmtD(G[0].day) : "нет данных")),
       G.length ? h("div", { class: "ocard" }, h("table", { class: "gr" }, G[0].rows.map(r => h("tr", {}, h("td", {}, r[0]), h("td", {}, (r[1] * 20) + " кг")))), h("div", { class: "mut" }, "Записал: " + G[0].who + " · по мешкам, приблизительно"),
@@ -1188,15 +1231,16 @@ const VIEWS = {
   },
   orders(body) {
     if (ST.role !== "boss") return VIEWS.mine(body);
-    const F = ST.filter || "all", Q = (ST.q || "").toLowerCase();
-    body.append(h("div", { class: "ph2" }, "Все заказы"));
+    const Q = (ST.q || "").trim().toLowerCase(), F = Q ? "all" : ST.filter || "work";   // поиск — по всем заказам
+    body.append(h("div", { class: "ph2" }, "Заказы")); ordersBar(body);
+    if (false) {
     const chips = [["all", "Все"], ["work", "В работе"], ["new", "Новые"], ["prob", "Проблемные"], ["done", "Готовые"]];
     const q = h("input", { class: "inl", type: "search", placeholder: "Поиск: номер или клиент", oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const i = document.querySelector("#screen input.inl"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
     q.value = ST.q || "";
-    body.append(q, h("div", { class: "chips" }, chips.map(([k, t]) => h("button", { class: "chip" + (F === k ? " on" : ""), onclick: () => { ST.filter = k; render(); } }, t))));
+    body.append(q, h("div", { class: "chips" }, chips.map(([k, t]) => h("button", { class: "chip" + (F === k ? " on" : ""), onclick: () => { ST.filter = k; render(); } }, t)))); }
     const pass = o => (F === "all" || (F === "work" && !["new", "done"].includes(o.stage)) || (F === "new" && o.stage === "new") || (F === "prob" && o.stage !== "done" && problemsOf(o).length) || (F === "done" && o.stage === "done")) && (!Q || (o.doc + " " + o.customer).toLowerCase().includes(Q));
     const list = ST.orders.filter(pass).sort((a, b) => a.ship.localeCompare(b.ship));
-    body.append(h("div", { class: "mut", style: "margin:8px 0" }, "Найдено: " + list.length));
+    if (Q) body.append(h("div", { class: "mut", style: "margin:0 0 8px" }, "Найдено по всем заказам: " + list.length));
     if (!list.length) body.append(h("div", { class: "empty" }, "Ничего не найдено"));
     list.forEach(o => { const f = Object.assign({}, ...Object.values(o.f)); body.append(orderCard(o, { day: TODAY, maxLines: 4, extra: [h("div", { class: "mut" }, "Сейчас: " + stageTitle(o.stage) + (o.taker ? " · в работе: " + roleName(o.taker) : "") + (f.boxes ? " · коробок " + f.boxes : "") + (f.pcs ? " · " + f.pcs + " шт" : ""))] })); });
   },
@@ -1205,18 +1249,24 @@ const VIEWS = {
     const fin = ST.orders.filter(o => o.stage === "done" && o.done === TODAY), late = A.filter(o => o.ship < TODAY);
     const num = v => parseFloat(String(v || "").replace(",", ".")) || 0;
     const kg = ST.orders.filter(o => o.stage === "done" || o.stage === "ship").reduce((a, o) => a + num(Object.assign({}, ...Object.values(o.f)).pcs), 0);
-    const go = (t, f) => () => { ST.tab = t; if (f) ST.filter = f; render(); };
+    const go = (t, f) => () => { if (t === "orders") t = "list"; ST.tab = t; if (t === "list") { ST.filter = f || "work"; ST.q = ""; } else if (f) ST.filter = f; render(); };
     const tile = (n, t, cls, to, f) => h("button", { class: "tile " + (cls || ""), onclick: go(to, f) }, h("b", {}, n), h("span", {}, t));
     body.append(h("div", { class: "ph2" }, "Сводка · " + fmtD(TODAY) + ".2026"),
       h("div", { class: "tiles" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
-    body.append(h("div", { class: "blk done" }, h("span", {}, "По этапам"), h("i", {}, A.length)));
-    const mx = Math.max(1, ...STAGES.map(s => A.filter(o => o.stage === s.code).length));
-    body.append(h("div", { class: "ocard" }, STAGES.map(s => { const l = A.filter(o => o.stage === s.code), who = [...new Set(l.filter(o => o.taker).map(o => roleName(o.taker)))];
-      return h("div", { class: "srow", style: "cursor:pointer", role: "button", tabindex: "0", onclick: () => { ST.stageF = s.code; ST.tab = "list"; render(); } }, h("div", { class: "row sp" }, h("b", {}, s.title + " ›"), h("span", {}, l.length)), h("div", { class: "bar " + s.code }, h("i", { style: "width:" + Math.round(l.length / mx * 100) + "%" })), h("div", { class: "mut" }, l.length ? (who.length ? "Взяли в работу: " + who.join(", ") : "Никто ещё не взял") : "Пусто")); })));
+    body.append(h("div", { class: "blk done wide" }, h("span", {}, "По этапам"), h("i", {}, A.length)));
+    // 10.12: путь заказа вместо полосок-«загрузки»: этапы по порядку, в каждом — сколько заказов сейчас и кто взял
+    const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
+    body.append(h("div", { class: "pipe" }, STAGES.map((s, i) => { const l = A.filter(o => o.stage === s.code), who = [...new Set(l.filter(o => o.taker).map(o => roleName(o.taker)))], late = l.filter(o => o.ship < TODAY).length;
+      return [i ? h("span", { class: "parr", "aria-hidden": "true" }, "→") : null,
+        h("button", { class: "pst", style: "--sc:" + (SC[s.code] || "#E7E5E4"), onclick: () => { ST.stageF = s.code; ST.tab = "list"; ST.filter = "work"; ST.q = ""; render(); } },
+          h("span", { class: "pt" }, s.title), h("b", {}, String(l.length)), h("span", { class: "pw" }, l.length ? (who.length ? "в работе: " + who.join(", ") : "ещё не взяли") : "пусто"),
+          late ? h("span", { class: "pill warn" }, "просрочено " + late) : null)]; }).flat()));
     { const open = toPack(), T = Object.entries(needLeftTotals(open)), short = T.map(([n, v]) => [n, v, ST.roasted[n] || 0, planLeft(n)]).map(x => [...x, Math.round(x[2] + x[3] - x[1])]).sort((a, b) => a[4] - b[4]);
       const bad = short.filter(x => x[4] < 0);
-      body.append(h("div", { class: "blk done" }, h("span", {}, "Сырьё: хватит ли кофе на заказы"), h("i", {}, bad.length ? "не хватает: " + bad.length : "хватает")),
-        T.length ? h("div", { class: "ocard" }, h("div", { class: "lt" }, short.map(([n, v, st, pl, bal]) => h("div", { class: "lr" }, h("span", { class: "ln" }, n, h("small", { class: "mut", style: "display:block" }, "нужно " + Math.round(v) + " · есть " + Math.round(st) + " · обжарим по графику " + Math.round(pl))), h("span", { class: "lq" }, ""), h("span", { class: "pill " + (bal < 0 ? "bad" : "ok") }, bal < 0 ? "−" + (-bal) + " кг" : "+" + bal + " кг")))),
+      body.append(h("div", { class: "blk done wide" }, h("span", {}, "Сырьё: хватит ли кофе на заказы"), h("i", {}, bad.length ? "не хватает: " + bad.length : "хватает")),
+        T.length ? h("div", { class: "ocard" }, h("div", { class: "rawg" }, short.map(([n, v, st, pl, bal]) => h("div", { class: "rawt " + (bal < 0 ? "bad" : "ok") },   // 10.12: плитки в сетку вместо строки на сорт
+          h("div", { class: "rn" }, n), h("b", {}, bal < 0 ? "−" + (-bal) + " кг" : "+" + bal + " кг"),
+          h("small", {}, "нужно " + Math.round(v) + " · есть " + Math.round(st) + " · по графику " + Math.round(pl))))),
           h("div", { class: "mut" }, "По заказам, которые ещё не собраны: нужно (по составу) против «есть готового + обжарим по графику до конца недели»."),
           h("div", { class: "row" }, h("button", { class: "b s", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rweek = 0; render(); } }, "График обжарки ›"), h("button", { class: "b s", onclick: () => rawListSheet() }, "Сорта сырья"))) : h("div", { class: "mut" }, "Нет заказов с сырьём из списка")); }
     body.append(h("div", { class: "blk done" }, h("span", {}, "Требует внимания"), h("i", {}, P.length)));
@@ -1401,7 +1451,7 @@ function render() {
   const scr = document.getElementById("screen");
   const role = ST.role, tabs = tabsFor(role);
   if (!tabs.find(t => t[0] === ST.tab)) ST.tab = tabs[0][0];
-  const body = h("div", { class: "body " + (ST.tab === "sum" ? "sum" : ["orders", "new", "prob", "mine"].includes(ST.tab) ? "grid3" : "") });
+  const body = h("div", { class: "body " + (ST.tab === "sum" ? "sum" : ["orders", "new", "prob", "mine"].includes(ST.tab) || (ST.tab === "list" && ST.role === "boss" && ((ST.filter || "work") !== "work" || (ST.q || "").trim())) ? "grid3" : "") });
   if (ST.open) { const oo = ST.orders.find(x => x.id === ST.open); if (!oo || !PICK_STAGES.includes(oo.stage) || oo.problem || oo.taker !== ST.role) ST.open = null; }
   if (ST.detail && !ST.orders.find(x => x.id === ST.detail)) ST.detail = null;
   if (ST.tab !== "staff") ST.empl = null;
@@ -1409,7 +1459,7 @@ function render() {
   if (ST.tab === "sum") { let sec = null; [...body.children].forEach(c => { if (c.classList.contains("blk")) { sec = h("div", { class: "sec" }); body.insertBefore(sec, c); } if (sec) sec.append(c); }); }
   const inboxN = qFor(role).length;
   scr.replaceChildren(h("div", { class: "app-top" }, h("span", {}, (ROLES.find(r => r[0] === role) || [])[1]), h("span", { class: "who" }, "Выйти")), body,
-    h("div", { class: "tabbar" + (tabs.length > 6 ? " many" : ""), role: "tablist" }, tabs.map(([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => { ST.tab = id; ST.detail = null; ST.open = null; ST.empl = null; ST.sortOpen = null; render(); } }, h("span", { class: "ic" }, ic), name, (() => { const n = id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" ? ST.orders.filter(o => o.stage !== "done" && o.stage !== "new" && problemsOf(o).length).length : 0; return n ? h("span", { class: "badge" }, n) : null; })()))),
+    h("div", { class: "tabbar" + (tabs.length > 6 ? " many" : ""), role: "tablist" }, tabs.map(([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => { if (id === "list" && ST.tab !== "list") { ST.filter = "work"; ST.q = ""; } ST.tab = id; ST.detail = null; ST.open = null; ST.empl = null; ST.sortOpen = null; render(); } }, h("span", { class: "ic" }, ic), name, (() => { const n = id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" ? ST.orders.filter(o => o.stage !== "done" && o.stage !== "new" && problemsOf(o).length).length : 0; return n ? h("span", { class: "badge" }, n) : null; })()))),
     ...(ST.toast ? [h("div", { class: "toast", role: "status" }, ST.toast)] : []));
   document.body.classList.toggle("desk", ST.device === "desk");
   const big = ST.view.big; document.documentElement.style.setProperty("--btn-h", big === "huge" ? "64px" : big === "big" ? "54px" : "46px"); document.documentElement.style.setProperty("--fs", big === "huge" ? "18px" : big === "big" ? "16px" : "15px");
