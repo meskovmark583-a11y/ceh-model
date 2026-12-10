@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Прототип интерфейса цеха</title>
+<meta name="claude:search" content="Кликабельный прототип интерфейса цеха обжарки и фасовки кофе на выдуманных данных: экраны ролей от обжарщика до директора, склад, приёмка, отгрузка, график обжарки с диаграммой прогноза. Тёмная шапка и меню, плитки с цифрами. Похоже на макет производственной или складской системы.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Идея: телефон цеха в рамке, рядом пульт настройки прототипа: роль, что показывать на карточке, размер кнопок, замечания. */
 :root{
@@ -202,6 +203,69 @@ table.rp td{padding:0;vertical-align:top;width:15.5%}table.rp tr.shb>th,table.rp
 body:not(.desk) .glab{flex-basis:120px;padding:5px 6px}body:not(.desk) .glab b{font-size:12px}
 .why summary{cursor:pointer;color:#3d6aa8;font-size:13px;list-style:none;display:inline-block}.why summary::-webkit-details-marker{display:none}.why[open]{background:#f3f6fb;border-radius:10px;padding:6px 10px}.why ul{margin:6px 0 2px;font-size:13px}
 .zsum .znums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0}.znums div{background:#f5efe6;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.znums b{font-size:22px;line-height:1.1}.znums span{font-size:12px;color:#7a6657}
+
+/* ===== Дизайн 10.12 — как в программе цеха: тёмная шапка и меню, оранжевый акцент, плитки-цифры, зоны с цветной шапкой, график прогноза ===== */
+.screen{background:#F3EFE8;color:#1C1917;font-family:Manrope,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}
+.app-top{background:#1C1917;color:#fff;padding:12px 16px;align-items:center}
+.app-top span:first-child{font:700 18px var(--font-body);letter-spacing:0;text-transform:none;color:#fff}
+.app-top .who{color:#D6D3D1;font-size:13px}
+.ph2{font-weight:800;font-size:24px;color:#1C1917}
+.mut{color:#57534E}
+.ocard{background:#fff;border:1px solid #E2DBD0;border-radius:16px;box-shadow:0 1px 2px rgba(28,25,23,.08)}
+.ocard.click:hover{outline:0;border-color:#C8793A}
+.ocard.hold{background:#fffaf2;border-color:#e6b980}
+.ocard.lock{background:#f5f1ec}
+.b{border-radius:12px;border:1px solid #E2DBD0;background:#fff}
+.b.g{background:#2f855a;border-color:#2f855a;color:#fff}
+.b.g:hover{background:#276749}
+.b.g[disabled]{background:#cfc4b7;border-color:#cfc4b7}
+.b.on,.chip.on,.chip[aria-pressed="true"]{background:#C8793A;border-color:#C8793A;color:#fff}
+.stp.d i{background:#2f855a}.stp.c i{background:#C8793A}.stp.c{color:#A55F28}
+.pill.warn{background:#fdf3dc;color:#8a5a12}
+/* мобильное меню: белая полоса, выбранное — оранжевым */
+.tabbar{background:#fff;box-shadow:0 -1px 0 #E2DBD0}
+.tabbar button{color:#57534E}
+.tabbar button[aria-selected="true"]{background:none;color:#A55F28;font-weight:700}
+/* компьютер: тёмное меню слева, как в программе */
+.desk .screen{grid-template-columns:104px minmax(0,1fr)}
+.desk .tabbar{background:#1C1917;border-right:0;padding:14px 10px;gap:4px;align-items:stretch}
+.desk .tabbar button{flex-direction:column;justify-content:center;gap:3px;font-size:12px;padding:10px 4px;color:#D6D3D1;min-height:64px;text-align:center;border-radius:12px}
+.desk .tabbar button[aria-selected="true"]{background:#3A332E;color:#F6C99E;font-weight:800}
+.desk .tabbar button .ic{font-size:22px}
+.desk .tabbar .badge{align-self:center}
+.desk .app-top{grid-column:1/-1;padding:14px 22px}
+.desk .tabbar{grid-row:2}
+.desk .body{padding:18px 26px 26px}
+.desk .toast{left:130px}
+/* плитки сводки — как цифры дня в программе: белые, цифра цветом */
+.tile{background:#fff;border:1px solid #E2DBD0;border-radius:12px;box-shadow:none;padding:10px 14px;color:#1C1917}
+.tile b{font:800 28px/1.1 Manrope,"Segoe UI",sans-serif}
+.tile span{color:#57534E}
+.tile.bad{background:#fff}.tile.bad b{color:#c53030}
+.tile.warn{background:#fff}.tile.warn b{color:#A55F28}
+.tile.ok{background:#fff}.tile.ok b{color:#2f855a}
+.tile:hover{border-color:#C8793A}
+/* шапки этапов — цветная плашка, как колонки зон в программе */
+.blk{border-left:0!important;border-radius:12px!important;padding:8px 12px!important;color:#1C1917!important;font:800 15px Manrope,"Segoe UI",sans-serif!important;text-transform:none!important;letter-spacing:0!important;align-items:center}
+.blk.roast{background:#F0D5C0!important}.blk.label{background:#ECE4F7!important}.blk.pack{background:#D6EEE4!important}.blk.ship{background:#F5E6C8!important}.blk.done{background:#E7E5E4!important}
+.blk i{background:#fff!important;color:#1C1917!important;font-weight:700}
+.desk .cols .col{background:#EAE4DA;border-radius:16px;padding:10px}
+.desk .cols .col>.blk{margin:0}
+.znums div{background:#fff;border:1px solid #E2DBD0}
+.znums b{font-weight:800}
+/* таблицы и обжарка */
+.twrap{background:#fff;border:1px solid #E2DBD0;box-shadow:none}
+table.gr th{background:#F3EFE8;color:#57534E}
+table.rp thead th.t{background:#C8793A;color:#fff}
+/* прогноз обжарки — столбики, как в программе */
+.fchart{background:#fff;border:1px solid #E2DBD0;border-radius:16px;padding:16px}
+.fbars{display:flex;gap:10px;align-items:flex-end;height:220px}
+.fcol{flex:1;display:flex;flex-direction:column;align-items:stretch;height:100%;min-width:0}.fcol .ftot{font-size:13px;font-weight:700;text-align:center;height:18px}
+.fbar{flex:1;display:flex;flex-direction:column-reverse;gap:2px;border-bottom:1px solid #E2DBD0}
+.fbar i{display:flex;align-items:center;justify-content:center;border-radius:4px 4px 0 0;min-height:2px;color:#fff;font-size:12px;font-weight:700;font-style:normal;overflow:hidden;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.fcol .fday{font-size:12px;color:#57534E;text-align:center;margin-top:6px;white-space:nowrap}.fcol.t .fday{color:#1C1917;font-weight:700}
+.fleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;align-items:center}.fleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.fleg .ftotal{margin-left:auto}
+@media (max-width:600px){.fbars{gap:4px;height:180px}.fbar i{font-size:10px}}
 </style>
 </head>
 <body>
@@ -1675,11 +1739,18 @@ function forecastTable(W) {
   weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; (byDay[c.prod] = byDay[c.prod] || {})[d] = ((byDay[c.prod] || {})[d] || 0) + cellKg(k); });
   const prods = ST.raw.map(r => r.name).filter(n => byDay[n]).concat(Object.keys(byDay).filter(n => !rawPos(n)));
   if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
-  const th = t => h("th", { class: "n" }, t), td = v => h("td", { class: "n" }, v);
-  return h("div", { class: "twrap" }, h("table", { class: "gr wide" },
-    h("thead", {}, h("tr", {}, h("th", {}, "Сорт"), days.map(([t, d]) => th(t + " " + fmtD(d))), th("Итого за неделю"))),
-    h("tbody", {}, prods.map(n => { const row = byDay[n] || {}, wk = Object.values(row).reduce((a, v) => a + v, 0);
-      return h("tr", {}, h("td", {}, h("i", { class: "dot", style: "background:" + pcol(n) }), n), days.map(([, d]) => td(row[d] ? fmtNum(Math.round(row[d])) : "")), td(h("b", {}, fmtNum(Math.round(wk))))); }))));
+  // дизайн 10.12 (как в программе): столбик — день, цвет — сорт, на цвете — кг этого сорта, сверху — всего за день
+  const tot = days.map(([, d]) => prods.reduce((a, n) => a + ((byDay[n] || {})[d] || 0), 0)), max = Math.max(...tot, 1);
+  const bars = days.map(([t, d], i) => h("div", { class: "fcol" + (d === TODAY ? " t" : "") },
+    h("div", { class: "ftot" }, tot[i] ? fmtNum(Math.round(tot[i])) : ""),
+    h("div", { class: "fbar" }, prods.map(n => { const v = (byDay[n] || {})[d] || 0; if (!v) return null;
+      return h("i", { title: n + ": " + fmtNum(Math.round(v)) + " кг", style: "height:" + (100 * v / max) + "%;background:" + pcol(n) }, 200 * v / max >= 20 ? fmtNum(Math.round(v)) : ""); })),
+    h("div", { class: "fday" }, t + " " + fmtD(d))));
+  const all = prods.reduce((a, n) => a + Object.values(byDay[n] || {}).reduce((x, v) => x + v, 0), 0);
+  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "Столбик — один день, цвет — сорт, на цвете — сколько кг этого сорта. Сверху — всего за день."),
+    h("div", { class: "fbars" }, bars),
+    h("div", { class: "fleg" }, prods.map(n => h("span", {}, h("i", { style: "background:" + pcol(n) }), n + " ", h("b", {}, fmtNum(Math.round(Object.values(byDay[n] || {}).reduce((a, v) => a + v, 0))) + " кг"))),
+      h("span", { class: "ftotal" }, "Всего за неделю: ", h("b", {}, fmtNum(Math.round(all)) + " кг"))));
 }
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
