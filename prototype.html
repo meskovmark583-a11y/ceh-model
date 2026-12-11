@@ -499,6 +499,27 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .v2b{font-size:12px;color:#78716C;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v2c2{display:flex;gap:10px;align-items:center}.v2c2 .rneed{flex:1}
 .v2tl{min-height:64px}.v2s{top:20px;height:24px}.v2w{top:26px}
+
+/* вариант 6 */
+.t6{background:#fff;border:1px solid #E2DBD0;border-radius:14px;overflow:hidden}.desk .body .t6{grid-column:1/-1}
+.r6{display:grid;grid-template-columns:86px minmax(0,1.4fr) minmax(330px,1.2fr) minmax(190px,.8fr);gap:14px;align-items:center;padding:9px 14px;border-top:1px solid #EFE9E0;cursor:pointer}
+.r6:hover{background:#F8F5F0}.r6.late{background:#fdf6f3}
+.r6.h6{background:#F3EFE8;font-size:12px;color:#57534E;font-weight:600;cursor:default;border-top:0;padding:8px 14px}.r6.h6 .p6 span{padding-left:0}
+.g6{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px 6px;border-top:1px solid #E2DBD0;background:#FBF9F6}.g6 b{font-size:14px}.g6 span{font-size:12px;color:#78716C}
+.g6.today b{color:#A55F28}.g6.late b{color:#c53030}
+.d6{display:flex;flex-direction:column;align-items:center;border-radius:10px;background:#F3EFE8;padding:5px 0}.d6 b{font:800 17px Manrope,"Segoe UI",sans-serif}.d6 span{font-size:11px;color:#78716C}
+.d6.today{background:#fdf0dd}.d6.today b,.d6.today span{color:#A55F28}.d6.late{background:#fde8e8}.d6.late b,.d6.late span{color:#c53030}
+.o6{min-width:0;display:flex;flex-direction:column;gap:2px}.o6a{display:flex;gap:8px;align-items:center;min-width:0}.o6a b{font-size:14px;flex:none}.o6a .cus{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.o6a .sc{flex:none}
+.o6b{font-size:12px;color:#78716C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.o6b:hover{color:#A55F28}
+.p6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative}
+.stp6{display:flex;flex-direction:column;gap:4px;align-items:flex-start;position:relative;font-size:12.5px;font-weight:600;min-width:0}
+.stp6 i{width:12px;height:12px;border-radius:50%;flex:none;background:#E2DBD0;position:relative;z-index:1}
+.stp6+.stp6::before{content:"";position:absolute;left:calc(-100% + 16px);width:calc(100% - 20px);top:5px;height:2px;background:#E2DBD0;z-index:0}.stp6.ok+.stp6::before{background:#2f855a}
+.stp6>span{display:flex;flex-direction:column;min-width:0;white-space:nowrap}.stp6 small{font-size:11px;color:#78716C;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.stp6.ok{color:#22663f}.stp6.ok i{background:#2f855a}.stp6.work{color:#8a5a12}.stp6.work i{background:#d9a21b;box-shadow:0 0 0 3px #fdf0cf}.stp6.wait{color:#57534E}.stp6.wait i{background:#fff;box-shadow:inset 0 0 0 2px #A8A29E}
+.stp6.bad{color:#b42318}.stp6.bad i{background:#c53030;box-shadow:0 0 0 3px #fde1e1}.stp6.none{color:#C9C2B8;font-weight:500}
+.r6 .rneed{min-width:0}
+body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:not(.desk) .r6 .p6,body:not(.desk) .r6 .rneed{grid-column:2}body:not(.desk) .r6.h6{display:none}
 </style>
 </head>
 <body>
@@ -1458,9 +1479,31 @@ function ganttV5(body) {
           h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", {}, o.customer), c === "out" ? h("small", {}, o.stage === "done" ? "уехал" : "сейчас: " + stageTitle(o.stage)) : null); }))); }); });
   body.append(h("div", { class: "gtw" }, g));
 }
+
+// Вариант 6 (11.12): без полос Ганта. Заказы по дням отгрузки, у каждого — дата, заказ, путь по этапам в выровненных колонках, сырьё с правкой
+function stepCell(o, code) { const [k, t] = stCell(o, code); const who = o.stage === code && o.taker ? roleName(o.taker) : ""; return h("span", { class: "stp6 " + k }, h("i", {}), h("span", {}, t, who ? h("small", {}, who) : null)); }
+function orderRow6(r) { const o = r.o, tc = taskChip(o, r.g.late), wd = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(o.ship + "T12:00:00Z").getUTCDay()];
+  return h("div", { class: "r6" + (r.g.late ? " late" : "") + (o.problem ? " bad" : ""), onclick: () => { ST.detail = o.id; render(); } },
+    h("div", { class: "d6" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, h("b", {}, fmtD(o.ship)), h("span", {}, r.g.late ? "просрочен" : o.ship === TODAY ? "сегодня" : wd)),
+    h("div", { class: "o6" }, h("div", { class: "o6a" }, h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", { class: "cus" }, o.customer), tc[0].startsWith("st-") ? null : h("span", { class: "sc " + tc[0] }, tc[1])),
+      h("div", { class: "o6b", title: ST.role === "boss" ? "Нажмите, чтобы поправить сырьё" : "", onclick: e => { if (ST.role === "boss") { e.stopPropagation(); needSheet(o); } } }, [o.sostav, (o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, o.deliv].filter(Boolean).join(" · "))),
+    h("div", { class: "p6" }, stepCell(o, "label"), stepCell(o, "pack"), stepCell(o, "ship")),
+    needCell(o)); }
+function ganttV6(body) {
+  const W0 = vStart(), days = Array.from({ length: VD }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0), SORT = ST.gSort || "asc";
+  body.append(h("div", { class: "gtop" },
+    chipRow([["", "Все (" + all.length + ")"], ...STAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + all.filter(r => r.g.late).length + ")"]], ST.gF || "", k => { ST.gF = k; }),
+    h("button", { class: "chip on", onclick: () => { ST.gSort = SORT === "asc" ? "desc" : "asc"; render(); } }, "Срок отгрузки " + (SORT === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))));
+  const groups = []; rows.forEach(r => { const key = r.g.late ? "late" : r.o.ship; let G = groups.find(x => x.key === key); if (!G) groups.push(G = { key, rows: [] }); G.rows.push(r); });
+  const wdn = d => ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"][new Date(d + "T12:00:00Z").getUTCDay()];
+  body.append(h("div", { class: "t6" }, h("div", { class: "r6 h6" }, h("span", {}, "Отгрузка"), h("span", {}, "Заказ"), h("div", { class: "p6" }, ["Расклейка", "Сборка", "Отгрузка"].map(t => h("span", {}, t))), h("span", {}, "Сырьё")),
+    groups.map(G => { const kg = G.rows.reduce((a, r) => a + (r.kg || 0), 0), packs = G.rows.reduce((a, r) => a + (+((r.o.f.label || {}).packs) || 0), 0);
+      return [h("div", { class: "g6" + (G.key === "late" ? " late" : G.key === TODAY ? " today" : "") }, h("b", {}, G.key === "late" ? "Просрочено" : (G.key === TODAY ? "Сегодня, " : "") + fmtD(G.key) + " · " + wdn(G.key)),
+        h("span", {}, G.rows.length + " зак." + (packs ? " · " + fmtNum(packs) + " пак." : "") + (kg ? " · ≈ " + fmtNum(Math.round(kg)) + " кг" : ""))), ...G.rows.map(orderRow6)]; }).flat()));
+}
 // Варианты «График» для выбора владельцем (11.12). По умолчанию — прежний график, пока владелец не выберет.
-function ganttView(body) { const v = ST.gv || "2";   // владелец 11.12: выбран вариант 2 (заказы слева, дни справа)
-  return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : v === "4" ? ganttV4(body) : v === "5" ? ganttV5(body) : ganttOld(body); }
+function ganttView(body) { const v = ST.gv || "6";   // владелец 11.12: выбран вариант 2 (заказы слева, дни справа)
+  return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : v === "4" ? ganttV4(body) : v === "5" ? ganttV5(body) : v === "6" ? ganttV6(body) : ganttOld(body); }
 
 const VIEWS = {
   order: VIEWS_ORDER,
