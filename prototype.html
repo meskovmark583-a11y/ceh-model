@@ -536,6 +536,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .rc-rows{display:grid;grid-template-columns:minmax(0,1fr) 40px 62px 58px;gap:4px 6px;font-size:13px;align-items:center}
 .rc-th{font-size:11px;color:#78716C;font-weight:600}.rc-rows .n{text-align:right}.rc-n{display:flex;gap:6px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-n i{width:9px;height:9px;border-radius:3px;flex:none}
 .cl-orders{display:flex;flex-wrap:wrap;gap:6px}.cl-o{border:1px solid #E2DBD0;background:#fff;border-radius:10px;padding:6px 10px;display:flex;gap:8px;align-items:center;font:inherit;font-size:13px;cursor:pointer}
+.rc-sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#57534E}.rc-sum b{color:#1C1917}
 </style>
 </head>
 <body>
@@ -1522,11 +1523,13 @@ function ganttView(body) { const v = ST.gv || "6";   // владелец 11.12: 
   return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : v === "4" ? ganttV4(body) : v === "5" ? ganttV5(body) : v === "6" ? ganttV6(body) : ganttOld(body); }
 
 // Владелец 11.12: профили клиентов. Слева компании, справа профиль: реквизиты, требования, рецептура каждого товара (обжаренное и зелёное на 1 кг), заказы
-// Пример для показа (в платформе придёт из 1С): смеси клиента из двух-трёх сортов
-const DEMO_BLEND = { "Смесь №4": { "Бразилия Сантос": .8, "Робуста": .2 }, "Смесь №2": { "Колумбия Супремо": .6, "Бразилия Сантос": .4 }, "Натурал": { "Бразилия Сантос": .7, "Робуста": .3 }, "Интенсив": { "Робуста": .5, "Бразилия Сантос": .5 } };
-function recipeOf(name) { const w = wOf(name); if (!w) return null; let m = autoNeed({ lines: [[name, 1, "шт"]] }).m; const b = Object.keys(m).length === 1 && DEMO_BLEND[Object.keys(m)[0]]; if (b) { const v = Object.values(m)[0]; m = {}; Object.entries(b).forEach(([n, k]) => { m[n] = v * k; }); }
-  const tot = Object.values(m).reduce((a, v) => a + v, 0); if (!tot) return null;
-  return { w, rows: Object.entries(m).sort((a, b) => b[1] - a[1]).map(([n, v]) => ({ n, share: v / tot, g: Math.round(v / w * 1000), green: Math.round(v / w * 1000 / (NORM_YIELD / 100)) })) }; }
+// Пример для показа (в платформе придёт из 1С). Владелец 11.12: рецептура клиента — граммы ЗЕЛЁНОГО зерна на 1000 г готовой смеси
+// (821 г + 250 г зелёного = 1000 г обжаренного). Доли смеси считаются по зелёному.
+const DEMO_BLEND = { "Смесь №4": { "Бразилия Сантос": 821, "Робуста": 250 }, "Смесь №2": { "Колумбия Супремо": 700, "Бразилия Сантос": 470 }, "Натурал": { "Бразилия Сантос": 850, "Робуста": 370 }, "Интенсив": { "Робуста": 610, "Бразилия Сантос": 610 } };
+function recipeOf(name) { const w = wOf(name); if (!w) return null; const m = autoNeed({ lines: [[name, 1, "шт"]] }).m, ks = Object.keys(m); if (!ks.length) return null;
+  let green = {}; if (ks.length === 1 && DEMO_BLEND[ks[0]]) green = { ...DEMO_BLEND[ks[0]] }; else { const t = Object.values(m).reduce((a, v) => a + v, 0); ks.forEach(n => { green[n] = Math.round(m[n] / t * 1000 / (NORM_YIELD / 100)); }); }
+  const gt = Object.values(green).reduce((a, v) => a + v, 0);
+  return { w, green: gt, yield: Math.round(1000 / gt * 100), mix: ks.length === 1 && DEMO_BLEND[ks[0]] ? "после обжарки" : "", rows: Object.entries(green).sort((a, b) => b[1] - a[1]).map(([n, g]) => ({ n, share: g / gt, green: g, g: Math.round(g / gt * 1000) })) }; }
 function clientsView(body) {
   const all = {}; ST.orders.forEach(o => { const c = all[o.customer] = all[o.customer] || { name: o.customer, orders: [], items: new Set() }; c.orders.push(o); o.lines.forEach(l => c.items.add(l[0])); });
   const Q = (ST.cq2 || "").trim().toLowerCase(), list = Object.values(all).filter(c => !Q || c.name.toLowerCase().includes(Q)).sort((a, b) => a.name.localeCompare(b.name, "ru"));
@@ -1543,12 +1546,12 @@ function clientsView(body) {
       h("span", { class: "pill" }, "из 1С · пример")),
     last.reqs && last.reqs.length ? h("details", { class: "reqbox" }, h("summary", {}, "Требования клиента (" + last.reqs.length + ")"), h("ul", {}, last.reqs.map(r => h("li", {}, r)))) : null,
     h("div", { class: "ph3" }, "Рецептуры товаров"),
-    h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Сколько обжаренного и зелёного зерна идёт на 1 кг готового товара. Зелёное — через выход обжарки " + NORM_YIELD + " %."),
+    h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Рецептура — граммы зелёного зерна на 1000 г готовой смеси, как в 1С. Видят директор и контроль качества; обжарщик видит только «что и сколько жарить»."),
     h("div", { class: "rc-grid" }, [...cur.items].sort().map(n => { const r = recipeOf(n);
       return h("div", { class: "rc" }, h("div", { class: "rc-h" }, h("b", {}, n), r ? h("span", { class: "mut" }, "пачка " + fmtKg(r.w)) : h("span", { class: "pill warn" }, "рецептура не задана")),
-        r ? [h("div", { class: "rc-bar" }, r.rows.map(x => { const i = h("i", { title: x.n + " " + Math.round(x.share * 100) + " %" }); i.style.width = (x.share * 100) + "%"; i.style.background = pcol(x.n); return i; })),
-          h("div", { class: "rc-rows" }, h("span", { class: "rc-th" }, "Сорт"), h("span", { class: "rc-th n" }, "доля"), h("span", { class: "rc-th n" }, "обжар., г"), h("span", { class: "rc-th n" }, "зелён., г"),
-            r.rows.map(x => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(x.n) }), x.n), h("span", { class: "n" }, Math.round(x.share * 100) + " %"), h("span", { class: "n" }, String(x.g)), h("span", { class: "n" }, String(x.green))]).flat())]
+        r ? [h("div", { class: "rc-sum" }, h("span", {}, "зелёного на 1 кг: ", h("b", {}, r.green + " г")), h("span", {}, "выход " + r.yield + " %"), r.mix ? h("span", { class: "pill" }, "смешиваем " + r.mix) : null), h("div", { class: "rc-bar" }, r.rows.map(x => { const i = h("i", { title: x.n + " " + Math.round(x.share * 100) + " %" }); i.style.width = (x.share * 100) + "%"; i.style.background = pcol(x.n); return i; })),
+          h("div", { class: "rc-rows" }, h("span", { class: "rc-th" }, "Сорт"), h("span", { class: "rc-th n" }, "доля"), h("span", { class: "rc-th n" }, "зелён., г"), h("span", { class: "rc-th n" }, "готов., г"),
+            r.rows.map(x => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(x.n) }), x.n), h("span", { class: "n" }, Math.round(x.share * 100) + " %"), h("b", { class: "n" }, String(x.green)), h("span", { class: "n" }, String(x.g))]).flat())]
           : h("div", { class: "mut" }, "Добавки, ароматизаторы или вес пачки не задан — рецептуру подтянем из 1С."),
         ST.role === "boss" ? h("button", { class: "link", style: "padding:0;align-self:flex-start", onclick: () => say("В демо рецептура только для просмотра: в платформе её загрузим из 1С") }, "Изменить рецептуру ›") : null); })),
     h("div", { class: "ph3" }, "Заказы клиента"),
