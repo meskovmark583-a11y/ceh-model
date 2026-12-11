@@ -540,6 +540,11 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .fcol .fio{font-size:11.5px;color:#57534E;text-align:center;white-space:nowrap;margin-top:2px}.fcol .fio span{color:#6b8f3a}.fcol .fio b{color:#8a4b22}
 .pbar6{background:#EEF4FB;border:1px solid #cfe0f3;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}.pbar6 b{font-size:13px;color:#1d4f86}.pbar6t{height:8px;background:#fff;border-radius:4px;overflow:hidden}.pbar6t i{display:block;height:100%;background:#3b7dd8;border-radius:4px}
 .shipf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.desk .body .shipf{grid-column:1/-1}body:not(.desk) .shipf .seg2 button{font-size:12.5px;padding:6px 4px}
+
+.exbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.exrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:6px;width:100%}
+.rc .bn{font-weight:600;font-size:12px;opacity:.75}.rc .rcx{font-size:12px;font-weight:600;border-left:3px solid var(--xc);padding-left:5px}
+.frow{border:1px solid #E2DBD0;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.frh{display:flex;gap:8px;align-items:center}.frh i{width:10px;height:10px;border-radius:3px}.frh .mut{margin-left:auto;font-size:12px}
+.frg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frg label{display:flex;flex-direction:column;font-size:12px;gap:2px}
 </style>
 </head>
 <body>
@@ -2032,13 +2037,27 @@ const cellTitle = k => { const p = kparts(k), s = slotById(p.s); return dayName(
 const posGreen = c => (c.batches || 0) * (c.batchKg || 0);
 const posDone = c => (c.fact && c.fact.n) || 0;
 const posClosed = c => !!c.fact && posDone(c) >= (c.batches || 1);
-function cellPlanKg(k) { const p = kparts(k), s = slotById(p.s), m = mach(p.m), c = ST.plan[k] || {}; if (isPos(p.s)) return Math.round(posGreen(c) * NORM_YIELD / 100); return s && m ? Math.round(slotHours(s) * m.rate) : 0; }
+// Владелец 11.12: слот Беска = батчи по 100 кг зелёного; днём 9 батчей на слот (3 слота = 27), ночью 15 (2 слота = 30).
+// В слоте основной сорт + «+ сорт» со своим числом батчей; они вычитаются из батчей слота. Факт — сколько батчей пожарили по каждому сорту и причина, если меньше плана.
+const BATCH_KG = 100;
+const slotCap = s => s ? (slotShift(s) === "night" ? 15 : 9) : 0;
+const bKg = n => Math.round(n * BATCH_KG * NORM_YIELD / 100);
+function slotParts(k) { const c = ST.plan[k] || {}, cap = slotCap(slotById(kparts(k).s)), ex = (c.extra || []).filter(x => x.prod && x.n > 0), used = ex.reduce((a, x) => a + x.n, 0);
+  return c.prod ? [{ prod: c.prod, n: Math.max(0, cap - used), main: true }, ...ex] : []; }
+// что даёт ячейка по сортам: внесён факт — по факту, иначе по плану батчей
+function cellParts(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod) return [];
+  if (isPos(p.s)) return [{ prod: c.prod, kg: cellKg(k), left: leftKg(k) }];
+  if (!slotById(p.s)) return [];
+  if (c.fact) return c.fact.parts ? c.fact.parts.map(x => ({ prod: x.prod, kg: x.outKg, left: 0 })) : [{ prod: c.prod, kg: c.fact.outKg, left: 0 }];
+  return slotParts(k).filter(x => x.n > 0).map(x => ({ prod: x.prod, kg: bKg(x.n), left: bKg(x.n) })); }
+function cellPlanKg(k) { const p = kparts(k), s = slotById(p.s), c = ST.plan[k] || {}; if (isPos(p.s)) return Math.round(posGreen(c) * NORM_YIELD / 100); return s ? bKg(slotCap(s)) : 0; }
 // сколько ещё ждём с ячейки: слот без факта — весь план; позиция — оставшиеся обжарки
 function leftKg(k) { const c = ST.plan[k]; if (!c || !c.prod) return 0; if (isPos(kparts(k).s)) return Math.round(Math.max(0, (c.batches || 0) - posDone(c)) * (c.batchKg || 0) * NORM_YIELD / 100); return c.fact ? 0 : cellPlanKg(k); }
 function cellKg(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod || !(slotById(p.s) || isPos(p.s))) return 0; return (c.fact ? c.fact.outKg : 0) + (isPos(p.s) || !c.fact ? leftKg(k) : 0); }
+function slotGreen(k) { const c = ST.plan[k]; return c && c.fact ? c.fact.inKg : slotParts(k).reduce((a, x) => a + x.n * BATCH_KG, 0); }
 const weekCells = W => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.d >= W && p.d < addDays(W, 7) && ST.plan[k].prod && (slotById(p.s) || isPos(p.s)); });
 const cellOrder = k => { const s = slotById(kparts(k).s); return s ? (tmin(s.a) - 360 + 1440) % 1440 : 2000 + +kparts(k).s.slice(1); };
-function planLeft(prod) { const W = mondayOf(TODAY); return weekCells(W).filter(k => ST.plan[k].prod === prod && kparts(k).d >= TODAY).reduce((a, k) => a + leftKg(k), 0); }
+function planLeft(prod) { const W = mondayOf(TODAY); return weekCells(W).filter(k => kparts(k).d >= TODAY).reduce((a, k) => a + cellParts(k).filter(x => x.prod === prod).reduce((b, x) => b + x.left, 0), 0); }
 // ассистент — просто имя (владелец 04.12): рядом число смен в этом месяце по сегодняшний день; смена = день × дневная/ночная
 function asstNames() { const set = new Set([...(ST.asstNames || []), ...ST.staff.filter(x => hasRole(x, "assistant")).map(x => x.name)]); Object.values(ST.plan).forEach(c => { if (c.asst) set.add(c.asst); }); return [...set].sort((a, b) => a.localeCompare(b)); }
 function asstShifts(name) { const m0 = TODAY.slice(0, 8) + "01", seen = new Set(); Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k], s = slotById(p.s); if (c.prod && c.asst === name && s && p.d >= m0 && p.d <= TODAY) seen.add(p.d + slotShift(s)); }); return seen.size; }
@@ -2064,8 +2083,12 @@ function ROASTSEED() {
   THIS.filter(x => x[1] < 5).forEach(([m, di, s, p, r, a]) => put(PW, m, di, s, p, r || "s8", a));
   const rate = { "Беска": 60, "Пробат": 12 }, hrs = { a: 5, b: 2.5, c: 2.5, d: 5, e: 5 };
   Object.keys(plan).filter(k => kparts(k).d < W && isPos(kparts(k).s)).forEach((k, i) => { const c = plan[k], inKg = c.batches * c.batchKg; c.fact = { n: c.batches, inKg, outKg: Math.round(inKg * (0.81 + (i % 3) * 0.005) * 10) / 10, green: c.prod, ts: new Date(kparts(k).d + "T16:00:00").getTime() }; });
-  Object.keys(plan).filter(k => kparts(k).d < W && !isPos(kparts(k).s)).forEach((k, i) => { const p = kparts(k), out = Math.round(hrs[p.s] * rate[p.m] * (0.96 + (i % 5) * 0.01)); plan[k].fact = { inKg: Math.round(out / (0.815 + (i % 3) * 0.005)), outKg: out, green: plan[k].prod, ts: new Date(p.d + "T18:00:00").getTime() }; });
-  plan[ckey("Беска", W, "a")].fact = { inKg: 360, outKg: 296, green: "Бразилия Сантос", ts: ago(190) };
+  // прошлые слоты: батчи по 100 кг зелёного, днём 9, ночью 15 (владелец 11.12)
+  Object.keys(plan).filter(k => kparts(k).d < W && !isPos(kparts(k).s)).forEach((k, i) => { const p = kparts(k), n = ["d", "e"].includes(p.s) ? 15 : 9, inKg = n * 100, out = Math.round(inKg * (0.815 + (i % 3) * 0.005));
+    plan[k].fact = { inKg, outKg: out, green: plan[k].prod, parts: [{ prod: plan[k].prod, n, plan: n, inKg, outKg: out, green: plan[k].prod }], ts: new Date(p.d + "T18:00:00").getTime() }; });
+  plan[ckey("Беска", W, "a")].fact = { inKg: 300, outKg: 246, green: "Бразилия Сантос", parts: [{ prod: "Бразилия Сантос", n: 3, plan: 9, inKg: 300, outKg: 246, green: "Бразилия Сантос" }], why: "Поломка оборудования: меняли ремень барабана", ts: ago(190) };   // пример: 3 из 9 батчей
+  plan[ckey("Беска", W, "c")].extra = [{ prod: "Робуста", n: 3 }];                       // пример «+ сорт» в дневном слоте
+  if (plan[ckey("Беска", addDays(W, 1), "e")]) plan[ckey("Беска", addDays(W, 1), "e")].extra = [{ prod: "Колумбия Супремо", n: 4 }, { prod: "Кения АА", n: 3 }];   // ночью три сорта в слоте
   plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170) };   // из 3 обжарок записаны 2
   const green = [["Бразилия Сантос", 1400], ["Колумбия Супремо", 900], ["Робуста", 1100], ["Кения АА", 120], ["Малабар", 140], ["Эфиопия Сидамо", 600], ["Мексика Чьяпас", 80], ["Декаф", 40]].map(([name, kg]) => ({ name, kg, owner: null }));
   green.push({ name: "Колумбия Супремо", kg: 400, owner: "Кофе-клуб / ек" });
@@ -2150,8 +2173,17 @@ function planSheet(k) {
   const prod = h("select", { "aria-label": "Что жарим" }, opt("", "— слот свободен", !c.prod), ST.raw.map(r => opt(r.name, r.name, c.prod === r.name)), c.prod && !rawPos(c.prod) ? opt(c.prod, c.prod + " (нет в списке)", true) : null);
   const r1 = h("select", { "aria-label": "Обжарщик" }, opt("", "—", !who.roaster), roasters().map(x => opt(x.id, x.name + (busyElsewhere(k, x.id) ? " (занят на другой машине)" : ""), who.roaster === x.id)), who.roaster && !roasters().some(x => x.id === who.roaster) ? opt(who.roaster, sname(who.roaster) + " (нет роли обжарщика)", true) : null);
   const as = asstPicker(who.asst || "");
-  sheet(cellTitle(k), [effects("plan"), h("div", { class: "mut" }, (night ? "Ночная" : "Дневная") + " смена · слот " + slotHours(s) + " ч, ожидаем ≈ " + cellPlanKg(k) + " кг готового зерна"),
-    h("label", {}, "Что жарим"), prod, h("label", {}, "Обжарщик — на всю " + (night ? "ночную" : "дневную") + " смену"), r1, h("label", {}, "Ассистент (число — смен в этом месяце)"), ...as.nodes,
+  const cap = slotCap(s), extra = (c.extra || []).map(x => ({ ...x })), exBox = h("div", { class: "exbox" }), capLine = h("div", { class: "reqbox" });
+  const drawEx = () => { const used = extra.reduce((a, x) => a + (+x.n || 0), 0), main = cap - used;
+    capLine.replaceChildren(h("b", {}, "Батчей в слоте: " + cap + " × " + BATCH_KG + " кг зелёного"), h("div", {}, (prod.value || "основной сорт") + ": " + Math.max(0, main) + " батч. = " + Math.max(0, main) * BATCH_KG + " кг → ≈ " + bKg(Math.max(0, main)) + " кг готового"), main < 0 ? h("div", { class: "pill bad" }, "Дополнительных батчей больше, чем в слоте") : "");
+    exBox.replaceChildren(...extra.map((x, i) => h("div", { class: "exrow" },
+      h("select", { "aria-label": "Сорт", onchange: e => { x.prod = e.target.value; drawEx(); } }, opt("", "— сорт", !x.prod), ST.raw.map(r => opt(r.name, r.name, x.prod === r.name))),
+      h("input", { type: "number", min: "1", max: String(cap - 1), value: String(x.n || ""), placeholder: "батчей", "aria-label": "Батчей", oninput: e => { x.n = Math.max(0, Math.round(+e.target.value || 0)); drawEx(); } }),
+      h("button", { class: "b s", "aria-label": "Убрать сорт", onclick: () => { extra.splice(i, 1); drawEx(); } }, "✕"))),
+      h("button", { class: "b s", onclick: () => { extra.push({ prod: "", n: 1 }); drawEx(); } }, "+ сорт в этот слот")); };
+  prod.addEventListener("change", drawEx); drawEx();
+  sheet(cellTitle(k), [effects("plan"), h("div", { class: "mut" }, (night ? "Ночная" : "Дневная") + " смена · " + slotLabel(s)),
+    h("label", {}, "Основной сорт"), prod, capLine, exBox, h("label", {}, "Обжарщик — на всю " + (night ? "ночную" : "дневную") + " смену"), r1, h("label", {}, "Ассистент (число — смен в этом месяце)"), ...as.nodes,
     h("div", { class: "mut" }, "Обжарщик и ассистент поменяются во всех слотах этой смены на этой машине за этот день."),
     roasters().length ? null : h("div", { class: "pill warn" }, "Нет сотрудников с ролью «Обжарщик»: добавьте на экране «Люди»")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
@@ -2159,7 +2191,8 @@ function planSheet(k) {
       if (r1.value && busyElsewhere(k, r1.value)) return warn(sname(r1.value) + " уже стоит в этом слоте на другой машине");
       const asst = as.value() || null;
       if (asst && !(ST.asstNames || []).includes(asst)) (ST.asstNames = ST.asstNames || []).push(asst);
-      ST.plan[k] = { prod: prod.value, roaster: r1.value || null, asst };
+      const ex = extra.filter(x => x.prod && x.n > 0); if (ex.reduce((a, x) => a + x.n, 0) >= cap) return warn("Основному сорту должен остаться хотя бы один батч");
+      ST.plan[k] = { prod: prod.value, roaster: r1.value || null, asst, extra: ex.length ? ex : undefined };
       shiftMates(k).forEach(x => { const o = ST.plan[x]; if (o && o.prod && !o.fact) { o.roaster = r1.value || null; o.asst = asst; } });
       close(); say(r1.value ? "Слот сохранён: люди стоят на всю смену" : "Слот сохранён без обжарщика: назначьте позже"); } }, "Сохранить")]);
 }
@@ -2206,20 +2239,29 @@ function greenSelect(prod, cur) {
 function factSheet(k) {
   const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posClosed(c))) return;
   if (pos) return batchFactSheet(k);
-  const gsel = greenSelect(c.prod), inn = numIn("Загружено зелёного, кг"), out = numIn("Получено готового, кг"), res = h("div", { class: "mut" }, "Выход посчитается сам");
-  const upd = () => { const a = num(inn.value), b = num(out.value); res.textContent = a > 0 && b > 0 ? "Выход: " + pct1(b / a * 100) + " %" + (b / a * 100 < NORM_YIELD - 2 ? " — ниже нормы " + NORM_YIELD + " %" : "") : "Выход посчитается сам"; };
-  inn.oninput = out.oninput = upd;
-  sheet("Факт · " + cellTitle(k), [effects("fact"), h("div", { class: "mut" }, c.prod + " · ждали ≈ " + cellPlanKg(k) + " кг. Итог слота: сколько зелёного загрузили за слот и сколько готового получилось (из Cropster)."),
-    h("label", {}, "Из какого зелёного"), gsel, h("label", {}, "Загружено зелёного, кг"), inn, h("label", {}, "Получено готового, кг"), out, res],
+  // 11.12: по каждому сорту слота — сколько батчей пожарили (по 100 кг зелёного) и сколько готового получили; меньше плана — причина
+  const parts = slotParts(k).filter(x => x.n > 0), cap = slotCap(slotById(kparts(k).s));
+  const rows = parts.map(x => { const n = numIn("батчей", "Пожарено батчей: " + x.prod), out = numIn("кг", "Получено готового: " + x.prod), g = greenSelect(x.prod); n.value = String(x.n); out.value = String(bKg(x.n));
+    n.oninput = () => { out.value = String(bKg(Math.max(0, +n.value || 0))); upd(); }; out.oninput = upd;
+    return { x, n, out, g, el: h("div", { class: "frow" }, h("div", { class: "frh" }, h("i", { style: "background:" + pcol(x.prod) }), h("b", {}, x.prod), h("span", { class: "mut" }, "план " + x.n + " б. = " + x.n * BATCH_KG + " кг зелёного")),
+      h("div", { class: "frg" }, h("label", {}, "Пожарено батчей", n), h("label", {}, "Получено готового, кг", out)), h("label", {}, "Из какого зелёного", g)) }; });
+  const why = h("select", { "aria-label": "Причина" }, ["", "Поломка оборудования", "Не хватило зелёного", "Не хватило времени", "Другое"].map(t => h("option", { value: t }, t || "— причина, если меньше плана")));
+  const note = h("input", { class: "inl", type: "text", maxlength: "120", placeholder: "Комментарий (необязательно)" });
+  const res = h("div", { class: "reqbox" });
+  function upd() { const nn = rows.reduce((a, r) => a + Math.max(0, +r.n.value || 0), 0), a = nn * BATCH_KG, b = rows.reduce((s2, r) => s2 + Math.max(0, num(r.out.value) || 0), 0);
+    res.replaceChildren(h("b", {}, "Пожарено " + nn + " из " + cap + " батчей · " + fmtNum(a) + " кг зелёного → " + fmtNum(Math.round(b)) + " кг готового"), a ? h("div", { class: "mut" }, "Выход " + pct1(b / a * 100) + " %") : ""); }
+  upd();
+  sheet("Факт · " + cellTitle(k), [effects("fact"), h("div", { class: "mut" }, "Один батч — " + BATCH_KG + " кг зелёного. Итог слота из Cropster по каждому сорту."), ...rows.map(r => r.el), res, h("label", {}, "Если пожарили меньше плана — почему"), why, note],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      const a = num(inn.value), b = num(out.value), g = gr(gsel.value);
-      if (!g) return warn("Выберите зелёное зерно");
-      if (!(a > 0) || !(b > 0)) return warn("Укажите, сколько загрузили и сколько получилось");
-      if (b > a) return warn("Получилось больше, чем загрузили: проверьте числа");
-      if (a > g.kg) return warn("На складе только " + fmtKg(g.kg) + " зелёного «" + gkey(g) + "»");
-      g.kg = r2(g.kg - a); ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + b);
-      move("green", gkey(g), -a, "Обжарка · " + kparts(k).m); move("roasted", c.prod, b, "С обжарки · " + kparts(k).m);
-      c.fact = { inKg: a, outKg: b, green: gkey(g), ts: nowTs() }; close(); say("Факт записан: выход " + pct1(b / a * 100) + " %"); } }, "Записать")]);
+      const out = rows.map(r => ({ r, n: Math.max(0, Math.round(+r.n.value || 0)), kg: num(r.out.value), g: gr(r.g.value) }));
+      if (!out.some(x => x.n > 0)) return warn("Укажите, сколько батчей пожарили");
+      for (const x of out) { if (!x.n) continue; if (!x.g) return warn("Выберите зелёное для «" + x.r.x.prod + "»"); if (!(x.kg > 0)) return warn("Сколько готового получили: «" + x.r.x.prod + "»"); if (x.kg > x.n * BATCH_KG) return warn("«" + x.r.x.prod + "»: готового больше, чем загрузили"); if (x.n * BATCH_KG > x.g.kg) return warn("На складе только " + fmtKg(x.g.kg) + " зелёного «" + gkey(x.g) + "»"); }
+      const less = out.some(x => x.n < x.r.x.n); if (less && !why.value) return warn("Пожарили меньше плана — выберите причину");
+      const fp = out.filter(x => x.n > 0).map(x => { const a = x.n * BATCH_KG; x.g.kg = r2(x.g.kg - a); ST.roasted[x.r.x.prod] = r2((ST.roasted[x.r.x.prod] || 0) + x.kg);
+        move("green", gkey(x.g), -a, "Обжарка · " + kparts(k).m); move("roasted", x.r.x.prod, x.kg, "С обжарки · " + kparts(k).m); return { prod: x.r.x.prod, n: x.n, plan: x.r.x.n, inKg: a, outKg: x.kg, green: gkey(x.g) }; });
+      const a = fp.reduce((s2, x) => s2 + x.inKg, 0), b = fp.reduce((s2, x) => s2 + x.outKg, 0);
+      c.fact = { inKg: a, outKg: b, green: fp[0].green, parts: fp, why: less ? why.value + (note.value.trim() ? ": " + note.value.trim() : "") : null, ts: nowTs() };
+      close(); say("Факт записан: " + fp.reduce((s2, x) => s2 + x.n, 0) + " из " + cap + " батчей, выход " + pct1(b / a * 100) + " %"); } }, "Записать")]);
 }
 function batchFactSheet(k) {
   const c = ST.plan[k], left = c.batches - posDone(c), gsel = greenSelect(c.prod), n = numIn("Сколько обжарок записать", "Сколько обжарок"), inn = numIn("Загружено зелёного, кг"), out = numIn("Получено готового, кг");
@@ -2290,8 +2332,9 @@ function cellBox(k, d) {
   if (!c || !c.prod) return h("button", { class: "rc empty", disabled: !boss || d < TODAY, "aria-label": "Свободный слот " + cellTitle(k), onclick: () => planSheet(k) }, boss && d >= TODAY ? "+ слот" : "свободно");
   const ppl = [c.roaster ? sshort(c.roaster) : null, c.asst || null].filter(Boolean).join(" + ");
   return h("button", { class: "rc" + (w ? " warn" : "") + (c.fact ? " done" : ""), style: "--pc:" + pcol(c.prod), onclick: () => slotSheet(k) },
-    h("b", {}, c.prod), h("span", {}, ppl || "нет обжарщика"),
-    h("small", {}, c.fact ? "факт " + fmtKg(c.fact.outKg) : w === "факт не внесён" ? "факт не внесён" : "≈ " + cellPlanKg(k) + " кг"), w && !["факт не внесён", "нет обжарщика"].includes(w) ? h("small", { class: "w" }, w) : null);
+    h("b", {}, c.prod, " ", h("span", { class: "bn" }, slotParts(k)[0].n + " б.")), ...(c.extra || []).map(x => h("span", { class: "rcx", style: "--xc:" + pcol(x.prod) }, "+ " + x.prod + " " + x.n + " б.")), h("span", {}, ppl || "нет обжарщика"),
+    h("small", {}, c.fact ? "факт " + (c.fact.parts ? c.fact.parts.reduce((a, x) => a + x.n, 0) + " из " + slotCap(slotById(kparts(k).s)) + " б. · " : "") + fmtKg(c.fact.outKg) : w === "факт не внесён" ? "факт не внесён" : "≈ " + cellPlanKg(k) + " кг"),
+    c.fact && c.fact.why ? h("small", { class: "w" }, c.fact.why) : null, w && !["факт не внесён", "нет обжарщика"].includes(w) ? h("small", { class: "w" }, w) : null);
 }
 function posBox(k, d) {
   const c = ST.plan[k], w = cellWarn(k), done = posClosed(c);
@@ -2310,7 +2353,7 @@ function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecast
 // D (владелец 10.12): «по полувзгляду» — по каждому сорту строка: сколько пожарим по дням, сколько уже пожарено, хватит ли на заказы
 function forecastSorts(W) {
   const days = weekDays(W), by = {}, done = {};
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; if (!c.prod) return; (by[c.prod] = by[c.prod] || {})[d] = ((by[c.prod] || {})[d] || 0) + cellKg(k); if (c.fact) done[c.prod] = (done[c.prod] || 0) + c.fact.outKg; });
+  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; cellParts(k).forEach(x => { (by[x.prod] = by[x.prod] || {})[d] = ((by[x.prod] || {})[d] || 0) + x.kg; if (c.fact) done[x.prod] = (done[x.prod] || 0) + x.kg; }); });
   const need = needLeftTotals(toPack()), names = [...new Set([...Object.keys(by), ...Object.keys(need)])];
   const rows = names.map(n => { const wk = Object.values(by[n] || {}).reduce((a, v) => a + v, 0), nd = Math.round(need[n] || 0), have = Math.round((ST.roasted[n] || 0) + planLeft(n)); return { n, wk, nd, bal: have - nd, done: done[n] || 0 }; })
     .sort((a, b) => (a.bal < 0) - (b.bal < 0) ? (b.bal < 0) - (a.bal < 0) : a.bal - b.bal || b.wk - a.wk);
@@ -2344,7 +2387,7 @@ function forecastCover() {
 }
 function forecastHeat(W) {
   const days = weekDays(W), byDay = {};
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; (byDay[c.prod] = byDay[c.prod] || {})[d] = ((byDay[c.prod] || {})[d] || 0) + cellKg(k); });
+  weekCells(W).forEach(k => { const d = kparts(k).d; cellParts(k).forEach(x => { (byDay[x.prod] = byDay[x.prod] || {})[d] = ((byDay[x.prod] || {})[d] || 0) + x.kg; }); });
   const prods = Object.keys(byDay).sort((a, b) => Object.values(byDay[b]).reduce((x, y) => x + y, 0) - Object.values(byDay[a]).reduce((x, y) => x + y, 0)); if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
   const mx = Math.max(1, ...prods.flatMap(n => Object.values(byDay[n])));
   const tot = d => prods.reduce((a, n) => a + (byDay[n][d] || 0), 0);
@@ -2357,8 +2400,8 @@ function forecastHeat(W) {
 function forecastBars(W) {
   const days = weekDays(W), byDay = {}, gin = {};
   // 11.12: вход (зелёное) → выход (готовое) по дню. Внесён факт — по факту, иначе по плану через выход обжарки
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d, out = cellKg(k); (byDay[c.prod] = byDay[c.prod] || {})[d] = ((byDay[c.prod] || {})[d] || 0) + out;
-    gin[d] = (gin[d] || 0) + (c.fact && !isPos(kparts(k).s) ? c.fact.inKg : isPos(kparts(k).s) ? posGreen(c) : out / (NORM_YIELD / 100)); });
+  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d, out = cellKg(k); cellParts(k).forEach(x => { (byDay[x.prod] = byDay[x.prod] || {})[d] = ((byDay[x.prod] || {})[d] || 0) + x.kg; });
+    gin[d] = (gin[d] || 0) + (c.fact && !isPos(kparts(k).s) ? c.fact.inKg : isPos(kparts(k).s) ? posGreen(c) : slotGreen(k)); });
   const prods = ST.raw.map(r => r.name).filter(n => byDay[n]).concat(Object.keys(byDay).filter(n => !rawPos(n)));
   if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
   // дизайн 10.12 (как в программе): столбик — день, цвет — сорт, на цвете — кг этого сорта, сверху — всего за день
@@ -2377,7 +2420,7 @@ function forecastBars(W) {
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
   const W = mondayOf(TODAY), days = weekDays(W).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
-  const roastBy = (n, d) => weekCells(W).filter(k => { const p = kparts(k), c = ST.plan[k]; return c.prod === n && p.d >= TODAY && p.d < d; }).reduce((a, k) => a + leftKg(k), 0);
+  const roastBy = (n, d) => weekCells(W).filter(k => { const p = kparts(k); return p.d >= TODAY && p.d < d; }).reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
   const needBy = (n, d) => open.filter(o => o.ship <= d).reduce((a, o) => a + (needLeft(o)[n] || 0), 0);
   return Object.keys(needLeftTotals(open)).map(n => { const st = ST.roasted[n] || 0;
     const cells = days.map(d => { const need = needBy(n, d), have = st + roastBy(n, d); return { d, need: Math.round(need), have: Math.round(have), v: Math.round(need - have) }; });
