@@ -496,7 +496,7 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .v2card{display:flex!important;flex-direction:column;gap:3px;align-items:stretch!important;padding:8px 12px!important}
 .v2lh{display:flex!important;justify-content:space-between;align-items:center}
 .v2a{display:flex;gap:8px;align-items:center;min-width:0}.v2a .cus{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2a .sc{flex:none}
-.v2b{font-size:12px;color:#78716C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2b{font-size:12px;color:#78716C;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v2c2{display:flex;gap:10px;align-items:center}.v2c2 .rneed{flex:1}
 .v2tl{min-height:64px}.v2s{top:20px;height:24px}.v2w{top:26px}
 </style>
@@ -1405,7 +1405,7 @@ function ganttV2(body) {
     return h("div", { class: "v2r" + (r.g.late ? " late" : ""), onclick: () => { ST.detail = o.id; render(); } },
       h("div", { class: "v2l v2card" },     // 11.12: слева не таблица, а короткая карточка заказа
         h("div", { class: "v2a" }, h("b", { class: "ship" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, fmtD(o.ship)), h("b", { class: "doc" }, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", { class: "cus", title: o.customer }, o.customer), h("span", { class: "sc " + taskChip(o, r.g.late)[0] }, taskChip(o, r.g.late)[1])),
-        h("div", { class: "v2b" }, [o.sostav, (o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, o.deliv].filter(Boolean).join(" · ")),
+        h("div", { class: "v2b", title: ST.role === "boss" ? "Нажмите, чтобы поправить сырьё по этому составу" : "", onclick: e => { if (ST.role === "boss") { e.stopPropagation(); needSheet(o); } } }, [o.sostav, (o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, o.deliv].filter(Boolean).join(" · ")),
         h("div", { class: "v2c2" }, needCell(o), h("span", { class: "rso" }, stDot(o, "label"), stDot(o, "pack"), stDot(o, "ship")))),
       tl(r)); }))));
   body.append(h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, "штриховка — ждёт"), h("span", {}, "│ срок отгрузки"), h("span", {}, "Р · С · О: расклейка, сборка, отгрузка — зелёный готово, жёлтый в работе, серый ждёт")));
