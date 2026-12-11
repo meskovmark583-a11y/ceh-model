@@ -454,9 +454,9 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .pnm{display:flex;flex-direction:column;font-size:14px;min-width:0}.pnm small{font-size:12px;color:#78716C}.pkg{font-size:12px;color:#57534E;text-align:right}
 
 /* вариант 2 */
-.v2in{min-width:1300px}.v2r{display:grid;grid-template-columns:560px minmax(0,1fr);border-top:1px solid #EFE9E0;cursor:pointer}.v2r:hover{background:#F8F5F0}.v2r.late{background:#fdf6ee}
+.v2in{min-width:1300px}.v2r{display:grid;grid-template-columns:720px minmax(0,1fr);border-top:1px solid #EFE9E0;cursor:pointer}.v2r:hover{background:#F8F5F0}.v2r.late{background:#fdf6ee}
 .v2r.v2h{position:sticky;top:0;background:#F3EFE8;z-index:2;cursor:default;border-top:0}
-.v2l{display:grid;grid-template-columns:96px 52px 64px minmax(0,1fr) 44px 58px;gap:6px;align-items:center;padding:6px 10px;position:sticky;left:0;background:inherit;z-index:1;border-right:1px solid #E2DBD0;font-size:13px}
+.v2l{display:grid;grid-template-columns:96px 52px 64px minmax(0,1fr) minmax(0,1fr) 44px 58px;gap:6px;align-items:center;padding:6px 10px;position:sticky;left:0;background:inherit;z-index:1;border-right:1px solid #E2DBD0;font-size:13px}
 .v2h .v2l{font-size:12px;color:#57534E;font-weight:600}
 .v2l .ship{border-radius:6px;padding:2px 6px;justify-self:start}.v2l .ship.late{background:#fde8e8;color:#c53030}.v2l .ship.today{background:#fdf0dd;color:#A55F28}
 .v2l .doc{font-size:12.5px}.v2l .cus{display:flex;flex-direction:column;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2l .cus small{font-size:11px;color:#78716C;overflow:hidden;text-overflow:ellipsis}
@@ -475,6 +475,30 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .v3card{border:0;border-left:3px solid var(--gc);background:#fff;border-radius:8px;padding:5px 7px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(28,25,23,.08);min-width:0}
 .v3card b{font-size:12.5px}.v3card span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v3card small{font-size:11px;color:#78716C}
 .v3card.late{background:#fdf2f2;border-left-color:#c53030}.v3card.bad small{color:#c53030;font-weight:700}
+
+.rneed{display:flex;align-items:center;gap:4px;min-width:0}.rneed .rnt{font-size:12px;color:#44403C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.ned{border:1px solid #E2DBD0;background:#fff;border-radius:7px;width:26px;height:26px;min-height:0;padding:0;cursor:pointer;color:#A55F28;font-size:13px;flex:none}.ned.on{background:#fdf0dd;border-color:#e6b980}
+.v4{display:grid;gap:3px;padding:8px;min-width:min-content}
+.v4o{position:sticky;top:0;z-index:1;border:0;background:#fff;border-radius:10px;padding:8px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;box-shadow:0 0 0 1px #E2DBD0;min-width:0}
+.v4o.late{box-shadow:0 0 0 2px #f3c1c1}.v4o .sc{align-self:flex-start}.v4o b{font-size:14px}.v4o .cl{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v4o small{font-size:11px;color:#78716C}
+.v4d{position:sticky;left:0;z-index:1;background:#F8F5F0;border-radius:10px;padding:8px;display:flex;flex-direction:column;font-size:12px;color:#57534E;justify-content:center}.v4d b{font-size:14px;color:#1C1917}.v4d.t{background:#FBF0E6;color:#A55F28}
+.v4x{background:#FBF9F6;border-radius:8px;min-height:44px;padding:4px;display:flex;flex-direction:column;gap:2px;justify-content:center;position:relative}.v4x.t{background:#FBF0E6}
+.v4x.ship{box-shadow:inset 0 0 0 2px #1C1917}.v4x.ship.late{box-shadow:inset 0 0 0 2px #c53030}.v4x em{font-style:normal;font-size:10px;font-weight:700;position:absolute;right:5px;bottom:2px}
+.v4b{display:block;border-radius:6px;padding:5px 6px;background:var(--gc);color:#fff;font-size:12px;font-weight:700;font-style:normal;text-align:center}.v4b.p{opacity:.45}.v4b.w{background:repeating-linear-gradient(135deg,var(--gc) 0 2px,transparent 2px 6px);opacity:.5;height:22px;padding:0}
+.v5{display:grid;gap:4px;padding:8px;min-width:980px}
+.v5h{font-weight:800;font-size:13px;padding:8px 10px;border-radius:10px;background:#F8F5F0;border-bottom:3px solid var(--gc)}
+.v5d{background:#F8F5F0;border-radius:10px;padding:8px;display:flex;flex-direction:column;font-size:12px;color:#57534E}.v5d b{font-size:14px;color:#1C1917}.v5d.t{background:#FBF0E6;color:#A55F28}.v5d small{font-weight:700}
+.v5x{background:#FBF9F6;border-radius:10px;padding:4px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-height:48px}.v5x.t{background:#FBF0E6}
+.v5o{border:0;border-left:3px solid var(--gc);background:#fff;border-radius:7px;padding:4px 7px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(28,25,23,.08);max-width:180px;min-width:0}
+.v5o b{font-size:12px}.v5o span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v5o small{font-size:11px;color:#78716C}.v5o.late,.v5o.warn{background:#fdf2f2}.v5o.late small,.v5o.warn small{color:#c53030;font-weight:700}
+
+.v2r{grid-template-columns:470px minmax(0,1fr)!important}
+.v2card{display:flex!important;flex-direction:column;gap:3px;align-items:stretch!important;padding:8px 12px!important}
+.v2lh{display:flex!important;justify-content:space-between;align-items:center}
+.v2a{display:flex;gap:8px;align-items:center;min-width:0}.v2a .cus{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2a .sc{flex:none}
+.v2b{font-size:12px;color:#78716C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2c2{display:flex;gap:10px;align-items:center}.v2c2 .rneed{flex:1}
+.v2tl{min-height:64px}.v2s{top:20px;height:24px}.v2w{top:26px}
 </style>
 </head>
 <body>
@@ -1355,22 +1379,34 @@ function ganttTop(body, W0, days, all) {
       h("div", { class: "daynav gnav" }, h("button", { class: "b", "aria-label": "Неделя назад", onclick: shift(-7) }, "‹"), h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[days.length - 1])), h("button", { class: "b", "aria-label": "Неделя вперёд", onclick: shift(7) }, "›")))));
 }
 function stDot(o, code) { const [k, t] = stCell(o, code); return h("i", { class: "sd " + k, title: stageTitle(code) + ": " + t }); }
+const VD = 7, vStart = () => addDays(TODAY, -2 + (ST.vOff || 0));     // варианты: окно неделя (вчера-позавчера … +4 дня)
+function needCell(o) { const n = needOf(o);
+  return h("span", { class: "rneed" }, h("span", { class: "rnt", title: needText(o, 9) || "" }, needText(o, 2) || "—"), ST.role === "boss" ? h("button", { class: "ned" + (n.src === "manual" ? " on" : ""), title: n.src === "manual" ? "Уточнено вручную — изменить" : "Дописать / уточнить сырьё", onclick: e => { e.stopPropagation(); needSheet(o); } }, "✎") : null); }
+function vTop(body, days, all) {
+  const SORT = ST.gSort || "asc", sh = n => () => { ST.vOff = (ST.vOff || 0) + n; render(); };
+  body.append(h("div", { class: "gtop" },
+    chipRow([["", "Все (" + all.length + ")"], ...GSTAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + all.filter(r => r.g.late).length + ")"]], ST.gF || "", k => { ST.gF = k; }),
+    h("div", { class: "row", style: "gap:8px;align-items:center" }, h("button", { class: "chip on", onclick: () => { ST.gSort = SORT === "asc" ? "desc" : "asc"; render(); } }, "Срок отгрузки " + (SORT === "asc" ? "↑" : "↓")),
+      h("div", { class: "daynav gnav" }, h("button", { class: "b", "aria-label": "Раньше", onclick: sh(-3) }, "‹"), h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[days.length - 1])), h("button", { class: "b", "aria-label": "Позже", onclick: sh(3) }, "›")))));
+}
 function ganttV2(body) {
-  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
-  ganttTop(body, W0, days, all);
-  const ti = diffDays(TODAY, W0), wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const W0 = vStart(), GDAYS = VD, days = Array.from({ length: VD }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
+  vTop(body, days, all);
+  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
   const tl = (r) => { const { o, g } = r, tr = h("div", { class: "v2tl" });
     days.forEach((d, i) => tr.append(h("i", { class: "v2c" + (d === TODAY ? " t" : ["вс", "сб"].includes(wd(d)) ? " w" : ""), style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" })));
     g.waits.forEach(w => { const L = Math.max(0, w.a), R = Math.min(GDAYS, w.b); if (R > L) tr.append(h("i", { class: "v2w", style: "--gc:" + (g.late ? "var(--bad)" : GCOL[w.code]) + ";left:" + (L / GDAYS * 100) + "%;width:" + ((R - L) / GDAYS * 100) + "%" })); });
     g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R > L) tr.append(h("i", { class: "v2s " + sg.kind, style: "--gc:" + (g.late && sg.kind !== "d" ? "var(--bad)" : GCOL[sg.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)" }, (R - L) >= 1 ? sg.short : "")); });
     const sd = diffDays(o.ship, W0) + 1; if (sd >= 0 && sd <= GDAYS) tr.append(h("i", { class: "v2d" + (g.late ? " late" : ""), style: "left:" + (sd / GDAYS * 100) + "%" }));
     return tr; };
-  const head = h("div", { class: "v2r v2h" }, h("div", { class: "v2l" }, ["Задача", "Отгрузка", "№ заказа", "Клиент", "Пакеты", "Р · С · О"].map(t => h("span", {}, t))),
+  const head = h("div", { class: "v2r v2h" }, h("div", { class: "v2l v2lh" }, h("span", {}, "Заказ"), h("span", { class: "mut" }, "Р · С · О — расклейка, сборка, отгрузка")),
     h("div", { class: "v2tl v2days" }, days.map((d, i) => h("span", { class: d === TODAY ? "t" : "", style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" }, wd(d), h("b", {}, fmtD(d).slice(0, 2))))));
   body.append(h("div", { class: "gtw" }, h("div", { class: "v2in" }, head, rows.map(r => { const o = r.o;
     return h("div", { class: "v2r" + (r.g.late ? " late" : ""), onclick: () => { ST.detail = o.id; render(); } },
-      h("div", { class: "v2l" }, h("span", { class: "sc " + taskChip(o, r.g.late)[0] }, taskChip(o, r.g.late)[1]), h("b", { class: "ship" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, fmtD(o.ship)), h("b", { class: "doc" }, o.doc.replace(/^[^-]*-0*/, "№ ")),
-        h("span", { class: "cus", title: o.customer + " · " + (o.sostav || "") }, o.customer, h("small", {}, o.sostav || "")), h("span", { class: "pk" }, (o.f.label || {}).packs || ""), h("span", { class: "rso" }, stDot(o, "label"), stDot(o, "pack"), stDot(o, "ship"))),
+      h("div", { class: "v2l v2card" },     // 11.12: слева не таблица, а короткая карточка заказа
+        h("div", { class: "v2a" }, h("b", { class: "ship" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, fmtD(o.ship)), h("b", { class: "doc" }, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", { class: "cus", title: o.customer }, o.customer), h("span", { class: "sc " + taskChip(o, r.g.late)[0] }, taskChip(o, r.g.late)[1])),
+        h("div", { class: "v2b" }, [o.sostav, (o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, o.deliv].filter(Boolean).join(" · ")),
+        h("div", { class: "v2c2" }, needCell(o), h("span", { class: "rso" }, stDot(o, "label"), stDot(o, "pack"), stDot(o, "ship")))),
       tl(r)); }))));
   body.append(h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, "штриховка — ждёт"), h("span", {}, "│ срок отгрузки"), h("span", {}, "Р · С · О: расклейка, сборка, отгрузка — зелёный готово, жёлтый в работе, серый ждёт")));
 }
@@ -1390,8 +1426,41 @@ function ganttV3(body) {
           h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", {}, o.customer), h("small", {}, [(o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, r.g.late ? "просрочен" : "", o.problem ? "проблема" : ""].filter(Boolean).join(" · "))); })))]).flat())));
   body.append(h("div", { class: "mut", style: "margin-top:6px" }, "Строка — этап, столбец — день отгрузки. Видно, сколько заказов на каком этапе к какому дню. Просроченные — в первом столбце, красные."));
 }
+
+// Вариант 4: перевёрнутый Гант. Заказы — столбцы сверху, дни — строки слева (дней мало: неделя)
+function dayStage(g, k) { const sg = g.segs.find(x => x.a <= k && x.b > k); if (sg) return { code: sg.code, kind: sg.kind, t: sg.short }; const w = g.waits.find(x => x.a <= k && x.b > k); return w ? { code: w.code, kind: "w", t: "ждёт" } : null; }
+function ganttV4(body) {
+  const W0 = vStart(), days = Array.from({ length: VD }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
+  vTop(body, days, all);
+  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const g = h("div", { class: "v4", style: "grid-template-columns:86px repeat(" + rows.length + ",minmax(118px,1fr))" });
+  g.append(h("span", { class: "v4c" }, ""), ...rows.map(r => { const o = r.o, tc = taskChip(o, r.g.late);
+    return h("button", { class: "v4o" + (r.g.late ? " late" : ""), onclick: () => { ST.detail = o.id; render(); } }, h("span", { class: "sc " + tc[0] }, tc[1]), h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", { class: "cl" }, o.customer),
+      h("small", {}, ((o.f.label || {}).packs ? (o.f.label || {}).packs + " пак. · " : "") + (o.base || "")), needCell(o)); }));
+  days.forEach((d, k) => { g.append(h("span", { class: "v4d" + (d === TODAY ? " t" : "") }, h("b", {}, wd(d)), fmtD(d)));
+    rows.forEach(r => { const st = dayStage(r.g, k), ship = r.o.ship === d;
+      g.append(h("span", { class: "v4x" + (d === TODAY ? " t" : "") + (ship ? " ship" + (r.g.late ? " late" : "") : "") },
+        st ? h("i", { class: "v4b " + st.kind, style: "--gc:" + (r.g.late && st.kind !== "d" ? "var(--bad)" : GCOL[st.code]) }, st.kind === "w" ? "" : st.t) : null, ship ? h("em", {}, "срок") : null)); }); });
+  body.append(h("div", { class: "gtw" }, g), h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, "штриховка — ждёт · рамка «срок» — день отгрузки")));
+}
+// Вариант 5: календарь недели. Дни — строки, столбцы — этапы; в клетке заказы, которые в этот день на этом этапе
+function ganttV5(body) {
+  const W0 = vStart(), days = Array.from({ length: VD }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
+  vTop(body, days, all);
+  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const cols = [...STAGES.map(x => [x.code, x.title]), ["out", "Уезжают в этот день"]];
+  const g = h("div", { class: "v5", style: "grid-template-columns:96px repeat(" + cols.length + ",minmax(0,1fr))" });
+  g.append(h("span", {}), ...cols.map(([c, t]) => h("span", { class: "v5h", style: "--gc:" + (GCOL[c] || "#1C1917") }, t)));
+  days.forEach((d, k) => { g.append(h("span", { class: "v5d" + (d === TODAY ? " t" : "") }, h("b", {}, wd(d)), fmtD(d), d === TODAY ? h("small", {}, "сегодня") : null));
+    cols.forEach(([c]) => { const L = c === "out" ? rows.filter(r => r.o.ship === d) : rows.filter(r => { const st = dayStage(r.g, k); return st && st.code === c && st.kind !== "w"; });
+      g.append(h("div", { class: "v5x" + (d === TODAY ? " t" : "") }, L.map(r => { const o = r.o;
+        return h("button", { class: "v5o" + (r.g.late ? " late" : "") + (c === "out" && o.stage !== "done" && d <= TODAY ? " warn" : ""), style: "--gc:" + (GCOL[c] || GCOL[o.stage] || "#78716C"), onclick: () => { ST.detail = o.id; render(); } },
+          h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", {}, o.customer), c === "out" ? h("small", {}, o.stage === "done" ? "уехал" : "сейчас: " + stageTitle(o.stage)) : null); }))); }); });
+  body.append(h("div", { class: "gtw" }, g));
+}
 // Варианты «График» для выбора владельцем (11.12). По умолчанию — прежний график, пока владелец не выберет.
-function ganttView(body) { const v = ST.gv || ""; return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : ganttOld(body); }
+function ganttView(body) { const v = ST.gv || "2";   // владелец 11.12: выбран вариант 2 (заказы слева, дни справа)
+  return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : v === "4" ? ganttV4(body) : v === "5" ? ganttV5(body) : ganttOld(body); }
 
 const VIEWS = {
   order: VIEWS_ORDER,
