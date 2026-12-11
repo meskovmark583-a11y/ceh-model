@@ -538,6 +538,8 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .cl-orders{display:flex;flex-wrap:wrap;gap:6px}.cl-o{border:1px solid #E2DBD0;background:#fff;border-radius:10px;padding:6px 10px;display:flex;gap:8px;align-items:center;font:inherit;font-size:13px;cursor:pointer}
 .rc-sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#57534E}.rc-sum b{color:#1C1917}
 .fcol .fio{font-size:11.5px;color:#57534E;text-align:center;white-space:nowrap;margin-top:2px}.fcol .fio span{color:#6b8f3a}.fcol .fio b{color:#8a4b22}
+.pbar6{background:#EEF4FB;border:1px solid #cfe0f3;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}.pbar6 b{font-size:13px;color:#1d4f86}.pbar6t{height:8px;background:#fff;border-radius:4px;overflow:hidden}.pbar6t i{display:block;height:100%;background:#3b7dd8;border-radius:4px}
+.shipf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.desk .body .shipf{grid-column:1/-1}body:not(.desk) .shipf .seg2 button{font-size:12.5px;padding:6px 4px}
 </style>
 </head>
 <body>
@@ -577,7 +579,7 @@ const STAGES = [
   { code: "pack", title: "Сборка", role: "packer", fields: [{ code: "boxes", title: "Коробок" }, { code: "pcs", title: "Фактически собрано, шт" }] },
   { code: "ship", title: "Отгрузка", role: "loader", fields: [] }
 ];
-const ROLES = [["roaster", "Обжарщик"], ["keeper", "Кладовщик"], ["labeler", "Расклейщица"], ["packer", "Фасовщик (старший смены)"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
+const ROLES = [["roaster", "Обжарщик"], ["assistant", "Ассистент обжарщика"], ["keeper", "Кладовщик"], ["labeler", "Расклейщица"], ["packer", "Фасовщик (старший смены)"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
 const ADMIT = { go: ["Грузим", "ok"], nopay: ["Грузим без оплаты", "ok"], noship: ["Сборка без отгрузки", "warn"], stop: ["Не грузим", "bad"] };
 // «Не грузим»: цех не собирает и не отгружает; «Сборка без отгрузки»: собирают, но грузчику не отдают; «Грузим без оплаты»: как «Грузим», менеджер и директор видят пометку
 function lockedFor(o, code) { return (o.admit === "stop" && (code === "pack" || code === "ship")) || (o.admit === "noship" && code === "ship"); }
@@ -608,7 +610,9 @@ const STAFF0 = () => [
   { id: "s7", name: "Алексей Громов", roles: ["boss"], contact: "+7 900 000-11-22", bound: true, pin: true },
   { id: "s8", name: "Игорь Белов", roles: ["roaster"], contact: "+7 900 210-10-10", bound: true, pin: true },
   { id: "s9", name: "Андрей Сомов", roles: ["roaster"], contact: "@a_somov", bound: true, pin: true },
-  { id: "s12", name: "Ольга Зуева", roles: ["keeper"], contact: "+7 900 210-30-30", bound: true, pin: true }
+  { id: "s12", name: "Ольга Зуева", roles: ["keeper"], contact: "+7 900 210-30-30", bound: true, pin: true },
+  { id: "s13", name: "Денис Ершов", roles: ["assistant"], contact: "+7 900 210-40-40", bound: true, pin: true },     // 11.12: два основных ассистента обжарщика
+  { id: "s14", name: "Кирилл Лебедев", roles: ["assistant"], contact: "@k_lebedev", bound: true, pin: true }
 ];
 const CREWS0 = () => ({ labeler: ["s1"], packer: ["s2", "s3"], loader: ["s5"] });
 const hasRole = (x, r) => (x.roles || []).includes(r);
@@ -807,7 +811,7 @@ function orderCard(o, opts) {
     h("div", { class: "row", style: "justify-content:flex-end;max-width:55%" }, h("span", { class: "mut" + (o.mgr === "move" || o.moved ? " hl" : "") }, "к " + fmtD(o.ship)), o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null, o.mgr === "ok" ? h("span", { class: "pill ok" }, "ОК") : null,
       late ? h("span", { class: "pill bad" }, "перенос +" + late + " дн.") : null, o.moved ? h("span", { class: "pill blue" }, "перенесён") : null,
       o.hold ? h("span", { class: "pill warn" }, "допроверка") : null,
-      o.lines0 ? h("span", { class: "pill blue" }, o.stage === "label" ? "частично расклеен" : "частично собран") : null,
+      o.lines0 ? partPill(o) : null,
       V.admit && isMgr() && o.admit !== "go" ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null,
       V.cz && o.cz ? h("span", { class: "pill ok", title: "Честный знак" }, "ЧЗ ✓") : null,
       isMgr() ? lockPill(o) : null,
@@ -1045,6 +1049,13 @@ function shortSheet(o) {
 }
 // Владелец 11.12: частичная сдача на расклейке и на сборке. Заказ остаётся на своём этапе, в проблемы не уходит
 // и на следующий этап не переходит, пока не сдан целиком. Каждая часть сохраняется: какие виды и сколько.
+// 11.12: частичная сборка видна сразу — «собрано 100 из 400 кг» и полоска
+function partProg(o) { if (!o.lines0) return null; const all = planKg({ lines: o.lines0 }), rest = planKg(o), pa = o.lines0.reduce((a, l) => a + (+l[1] || 0), 0), pr = planPcs(o);
+  return all != null && rest != null ? { done: Math.round((all - rest) * 10) / 10, total: Math.round(all * 10) / 10, unit: "кг" } : { done: pa - pr, total: pa, unit: "шт" }; }
+function partPill(o) { const p = partProg(o); return h("span", { class: "pill blue" }, (o.stage === "label" ? "расклеено " : "собрано ") + fmtNum(p.done) + " из " + fmtNum(p.total) + " " + p.unit); }
+function partBar(o) { const p = partProg(o), i = h("i", {}); i.style.width = Math.min(100, 100 * p.done / (p.total || 1)) + "%";
+  return h("div", { class: "pbar6" }, h("div", { class: "row sp" }, h("b", {}, (o.stage === "label" ? "Расклеено частично: " : "Собрано частично: ") + fmtNum(p.done) + " из " + fmtNum(p.total) + " " + p.unit), h("span", { class: "mut" }, "осталось " + fmtNum(Math.round((p.total - p.done) * 10) / 10) + " " + p.unit)), h("div", { class: "pbar6t" }, i),
+    h("div", { class: "mut", style: "font-size:12px" }, "Заказ остаётся на этапе «" + stageTitle(o.stage) + "», пока не собран целиком")); }
 function partCommit(o, sel, bx) {
   const code = o.stage, lines = sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]]), pcs = lines.reduce((a, l) => a + l[1], 0);
   const kgs = lines.map(l => wOf(l[0]) ? l[1] * wOf(l[0]) : null), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
@@ -1099,6 +1110,7 @@ const VIEWS_ORDER = function (body) {
     body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.open = null; render(); } }, "‹ Назад к заказам"));
     body.append(h("div", { class: "ph2" }, st.title + " № " + o.doc), h("div", { class: "mut" }, o.customer + " · к " + fmtD(o.ship) + " · " + o.base));
     if (o.reqs) body.append(h("details", { class: "reqbox" }, h("summary", {}, "Требования клиента (" + o.reqs.length + ")"), h("ul", {}, o.reqs.map(r => h("li", {}, r)))));
+    if (o.lines0) body.append(partBar(o));
     if (!isPack && o.lparts && o.lparts.length && o.lines0) body.append(h("div", { class: "reqbox" }, h("b", {}, "Уже расклеено"), ...o.lparts.map(pt => h("div", {}, fmtD(pt.date) + ": " + pt.lines.map(l => l[0] + " — " + l[1] + " " + l[2]).join("; ")))));
     if (isPack && o.parts && o.parts.length && o.lines0) body.append(h("div", { class: "reqbox" }, h("b", {}, "Уже собрано в прошлые смены"), ...o.parts.map(pt => h("div", {}, fmtD(pt.date) + ": " + pt.lines.map(l => l[0] + " — " + l[1] + " " + l[2]).join("; ") + " · смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", ")))));
     const wreq = isPack && o.reqs ? o.reqs.filter(r => /вес пачки|пакет|короб|палл/i.test(r)) : [];
@@ -1637,11 +1649,16 @@ const VIEWS = {
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
     if (isMgr()) body.append(chipRow([["", "Все этапы"], ...STAGES.map(x => [x.code, x.title])], ST.stageF || "", k => { ST.stageF = k; }));
+    { const SF = ST.shipF || "", BS = ST.bSort || "asc", tm = addDays(D, 1);     // 11.12: отбор и сортировка по дате отгрузки — у всех, кто видит лист
+      body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Отгрузка:"), h("div", { class: "seg2" }, [["", "Все"], ["late", "Просрочено"], ["today", "Сегодня"], ["tom", "Завтра · " + fmtD(tm)], ["later", "Позже"]].map(([k, t]) =>
+        h("button", { class: SF === k ? "on" : "", "aria-pressed": String(SF === k), onclick: () => { ST.shipF = k; render(); } }, t))),
+        h("button", { class: "chip", onclick: () => { ST.bSort = BS === "asc" ? "desc" : "asc"; render(); } }, BS === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))); }
     if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     const cols = h("div", { class: "cols" });
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
-      const list = active.filter(o => stageOn(o, D) === s.code && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY)).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
+      const SF = ST.shipF || "", inF = o => { const sd = shipOn(o, D); return !SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)); };
+      const list = active.filter(o => stageOn(o, D) === s.code && inF(o) && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY)).sort((a, b) => (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
       const nxt = si + 1 < STAGES.length ? STAGES[si + 1].title : "Готово";
       col.append(h("div", { class: "blk " + s.code }, h("span", {}, s.title), h("i", {}, list.length)));
       if (!list.length) col.append(h("div", { class: "mut" }, "Нет заказов"));
@@ -1658,7 +1675,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          o.lines0 && !past ? h("div", { class: "pill blue", style: "align-self:flex-start" }, (o.stage === "label" ? "частично расклеен" : "частично собран") + ": остаток после прошлой части") : null,
+          o.lines0 && !past ? partBar(o) : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
@@ -1880,6 +1897,7 @@ function pinSheet() {
 }
 // Люди, 10.12: группы ролей плитками со значком роли, у человека — кружок с инициалами
 const RICON = {
+  assistant: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/><path d="M17 20h4M19 18v4"/>',
   roaster: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>',
   keeper: '<path d="M3 8l9-5 9 5v10l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v10"/>',
   labeler: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
@@ -1887,7 +1905,7 @@ const RICON = {
   loader: '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
   manager: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
   boss: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>' };
-const RTONE = { roaster: "#F0D5C0", keeper: "#E3DCCF", labeler: "#ECE4F7", packer: "#D6EEE4", loader: "#F5E6C8", manager: "#DCE7F5", boss: "#1C1917" };
+const RTONE = { assistant: "#F6E3D3", roaster: "#F0D5C0", keeper: "#E3DCCF", labeler: "#ECE4F7", packer: "#D6EEE4", loader: "#F5E6C8", manager: "#DCE7F5", boss: "#1C1917" };
 function roleIcon(rk) { const sp = h("span", { class: "ricon", style: "--rt:" + (RTONE[rk] || "#E7E5E4") + (rk === "boss" ? ";color:#F6C99E" : "") }); sp.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (RICON[rk] || "") + "</svg>"; return sp; }
 const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 VIEWS.staff = function (body) {
@@ -1970,7 +1988,7 @@ function render() {
 }
 function renderPult() {
   const p = document.getElementById("pult");
-  const roles = h("div", { class: "roles" }, ROLES.map(([k, t]) => h("button", { "aria-pressed": String(ST.role === k), onclick: () => { ST.role = k; ST.open = null; ST.detail = null; ST.empl = null; ST.tab = tabsFor(k)[0][0]; render(); } }, t)));
+  const roles = h("div", { class: "roles" }, ROLES.filter(([k]) => k !== "assistant").map(([k, t]) => h("button", { "aria-pressed": String(ST.role === k), onclick: () => { ST.role = k; ST.open = null; ST.detail = null; ST.empl = null; ST.tab = tabsFor(k)[0][0]; render(); } }, t)));
   const toggle = (key, text) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: RV(key), onchange: e => { (ST.view.roles[ST.role] = ST.view.roles[ST.role] || { ...ALLON })[key] = e.target.checked; touch(); render(); } }), text);
   const size = h("div", { class: "seg" }, [["normal", "Обычные"], ["big", "Крупные"], ["huge", "Для перчаток"]].map(([k, t]) => h("button", { "aria-pressed": String(ST.view.big === k), onclick: () => { ST.view.big = k; touch(); render(); } }, t)));
   p.replaceChildren(
@@ -2022,7 +2040,7 @@ const weekCells = W => Object.keys(ST.plan).filter(k => { const p = kparts(k); r
 const cellOrder = k => { const s = slotById(kparts(k).s); return s ? (tmin(s.a) - 360 + 1440) % 1440 : 2000 + +kparts(k).s.slice(1); };
 function planLeft(prod) { const W = mondayOf(TODAY); return weekCells(W).filter(k => ST.plan[k].prod === prod && kparts(k).d >= TODAY).reduce((a, k) => a + leftKg(k), 0); }
 // ассистент — просто имя (владелец 04.12): рядом число смен в этом месяце по сегодняшний день; смена = день × дневная/ночная
-function asstNames() { const set = new Set(ST.asstNames || []); Object.values(ST.plan).forEach(c => { if (c.asst) set.add(c.asst); }); return [...set].sort((a, b) => a.localeCompare(b)); }
+function asstNames() { const set = new Set([...(ST.asstNames || []), ...ST.staff.filter(x => hasRole(x, "assistant")).map(x => x.name)]); Object.values(ST.plan).forEach(c => { if (c.asst) set.add(c.asst); }); return [...set].sort((a, b) => a.localeCompare(b)); }
 function asstShifts(name) { const m0 = TODAY.slice(0, 8) + "01", seen = new Set(); Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k], s = slotById(p.s); if (c.prod && c.asst === name && s && p.d >= m0 && p.d <= TODAY) seen.add(p.d + slotShift(s)); }); return seen.size; }
 const shiftMates = k => { const p = kparts(k), s = slotById(p.s); if (!s) return []; return ST.slots.filter(x => x.id !== p.s && slotShift(x) === slotShift(s)).map(x => ckey(p.m, p.d, x.id)); };
 const gkey = g => g.owner ? g.name + " · давальческое (" + g.owner + ")" : g.name;
@@ -2033,11 +2051,11 @@ function ROASTSEED() {
   const W = mondayOf(TODAY), PW = addDays(W, -7), plan = {}, ago = m => nowTs() - m * 60000;
   const put = (week, m, di, s, prod, r, a) => { plan[ckey(m, addDays(week, di), s)] = { prod, roaster: r || null, asst: a || null }; };
   // день (a, b, c) — Игорь (s8) с ассистентом; ночь (d, e) — Андрей (s9) с Кириллом; Пробат — позиции по батчам, без людей
-  const THIS = [["Беска", 0, "a", "Бразилия Сантос", "s8", "Денис"], ["Беска", 0, "b", "Колумбия Супремо", "s8", "Денис"], ["Беска", 0, "c", "Смесь №4", "s8", "Денис"], ["Беска", 0, "d", "Робуста", "s9", "Кирилл"],
-    ["Беска", 1, "a", "Бразилия Сантос", "s8", "Аристарх"], ["Беска", 1, "b", "Бразилия Сантос", "s8", "Аристарх"], ["Беска", 1, "c", "Смесь №2", "s8", "Аристарх"], ["Беска", 1, "d", "Колумбия Супремо", "s9", "Кирилл"], ["Беска", 1, "e", "Робуста", "s9", "Кирилл"],
-    ["Беска", 2, "a", "Робуста", "s8", "Денис"], ["Беска", 2, "b", "Смесь №4", "s8", "Денис"], ["Беска", 2, "d", "Колумбия Супремо", "s9", "Сергей"],
+  const THIS = [["Беска", 0, "a", "Бразилия Сантос", "s8", "Денис Ершов"], ["Беска", 0, "b", "Колумбия Супремо", "s8", "Денис Ершов"], ["Беска", 0, "c", "Смесь №4", "s8", "Денис Ершов"], ["Беска", 0, "d", "Робуста", "s9", "Кирилл Лебедев"],
+    ["Беска", 1, "a", "Бразилия Сантос", "s8", "Аристарх"], ["Беска", 1, "b", "Бразилия Сантос", "s8", "Аристарх"], ["Беска", 1, "c", "Смесь №2", "s8", "Аристарх"], ["Беска", 1, "d", "Колумбия Супремо", "s9", "Кирилл Лебедев"], ["Беска", 1, "e", "Робуста", "s9", "Кирилл Лебедев"],
+    ["Беска", 2, "a", "Робуста", "s8", "Денис Ершов"], ["Беска", 2, "b", "Смесь №4", "s8", "Денис Ершов"], ["Беска", 2, "d", "Колумбия Супремо", "s9", "Сергей"],
     ["Беска", 3, "a", "Бразилия Сантос", "s8", "Аристарх"], ["Беска", 3, "b", "Кения АА", "s8", "Аристарх"],
-    ["Беска", 4, "a", "Смесь №2", "s8", "Денис"], ["Беска", 4, "b", "Бразилия Сантос", "s8", "Денис"],
+    ["Беска", 4, "a", "Смесь №2", "s8", "Денис Ершов"], ["Беска", 4, "b", "Бразилия Сантос", "s8", "Денис Ершов"],
     ["Беска", 5, "a", "Колумбия Супремо", null, null]];
   const POS = [[0, "p1", "Малабар", 3, 24], [0, "p2", "Декаф", 2, 20], [2, "p1", "Декаф", 2, 20], [4, "p1", "Мексика Чьяпас", 3, 20], [4, "p2", "Малабар", 2, 24]];
   const putPos = (week, di, s, prod, n, kg) => { plan[ckey("Пробат", addDays(week, di), s)] = { prod, batches: n, batchKg: kg }; };
