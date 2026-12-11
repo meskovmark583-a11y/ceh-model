@@ -537,6 +537,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .rc-th{font-size:11px;color:#78716C;font-weight:600}.rc-rows .n{text-align:right}.rc-n{display:flex;gap:6px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-n i{width:9px;height:9px;border-radius:3px;flex:none}
 .cl-orders{display:flex;flex-wrap:wrap;gap:6px}.cl-o{border:1px solid #E2DBD0;background:#fff;border-radius:10px;padding:6px 10px;display:flex;gap:8px;align-items:center;font:inherit;font-size:13px;cursor:pointer}
 .rc-sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#57534E}.rc-sum b{color:#1C1917}
+.fcol .fio{font-size:11.5px;color:#57534E;text-align:center;white-space:nowrap;margin-top:2px}.fcol .fio span{color:#6b8f3a}.fcol .fio b{color:#8a4b22}
 </style>
 </head>
 <body>
@@ -2336,8 +2337,10 @@ function forecastHeat(W) {
     h("span", { class: "hn" }, h("b", {}, "Всего")), days.map(([, d]) => h("span", { class: "hc tt" }, h("b", {}, tot(d) ? fmtNum(Math.round(tot(d))) : ""))), h("span", { class: "hc n tt" }, h("b", {}, fmtNum(Math.round(days.reduce((a, [, d]) => a + tot(d), 0)))))));
 }
 function forecastBars(W) {
-  const days = weekDays(W), byDay = {};
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; (byDay[c.prod] = byDay[c.prod] || {})[d] = ((byDay[c.prod] || {})[d] || 0) + cellKg(k); });
+  const days = weekDays(W), byDay = {}, gin = {};
+  // 11.12: вход (зелёное) → выход (готовое) по дню. Внесён факт — по факту, иначе по плану через выход обжарки
+  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d, out = cellKg(k); (byDay[c.prod] = byDay[c.prod] || {})[d] = ((byDay[c.prod] || {})[d] || 0) + out;
+    gin[d] = (gin[d] || 0) + (c.fact && !isPos(kparts(k).s) ? c.fact.inKg : isPos(kparts(k).s) ? posGreen(c) : out / (NORM_YIELD / 100)); });
   const prods = ST.raw.map(r => r.name).filter(n => byDay[n]).concat(Object.keys(byDay).filter(n => !rawPos(n)));
   if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
   // дизайн 10.12 (как в программе): столбик — день, цвет — сорт, на цвете — кг этого сорта, сверху — всего за день
@@ -2346,12 +2349,12 @@ function forecastBars(W) {
     h("div", { class: "ftot" }, tot[i] ? fmtNum(Math.round(tot[i])) : ""),
     h("div", { class: "fbar" }, prods.map(n => { const v = (byDay[n] || {})[d] || 0; if (!v) return null;
       return h("i", { title: n + ": " + fmtNum(Math.round(v)) + " кг", style: "height:" + (100 * v / max) + "%;background:" + pcol(n) }, 200 * v / max >= 20 ? fmtNum(Math.round(v)) : ""); })),
-    h("div", { class: "fday" }, t + " " + fmtD(d))));
-  const all = prods.reduce((a, n) => a + Object.values(byDay[n] || {}).reduce((x, v) => x + v, 0), 0);
-  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "Столбик — один день, цвет — сорт, на цвете — сколько кг этого сорта. Сверху — всего за день."),
+    h("div", { class: "fday" }, t + " " + fmtD(d)), tot[i] ? h("div", { class: "fio" }, h("span", {}, fmtNum(Math.round(gin[d] || 0))), " → ", h("b", {}, fmtNum(Math.round(tot[i])))) : h("div", { class: "fio" }, "")));
+  const all = prods.reduce((a, n) => a + Object.values(byDay[n] || {}).reduce((x, v) => x + v, 0), 0), allIn = Object.values(gin).reduce((a, v) => a + v, 0);
+  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "Столбик — один день, цвет — сорт, на цвете — кг этого сорта. Сверху — готового за день, под днём — зелёное на входе → готовое на выходе."),
     h("div", { class: "fbars" }, bars),
     h("div", { class: "fleg" }, prods.map(n => h("span", {}, h("i", { style: "background:" + pcol(n) }), n + " ", h("b", {}, fmtNum(Math.round(Object.values(byDay[n] || {}).reduce((a, v) => a + v, 0))) + " кг"))),
-      h("span", { class: "ftotal" }, "Всего за неделю: ", h("b", {}, fmtNum(Math.round(all)) + " кг"))));
+      h("span", { class: "ftotal" }, "Неделя: зелёного ", h("b", {}, fmtNum(Math.round(allIn)) + " кг"), " → готового ", h("b", {}, fmtNum(Math.round(all)) + " кг"), allIn ? " · выход " + Math.round(all / allIn * 100) + " %" : "")));
 }
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
