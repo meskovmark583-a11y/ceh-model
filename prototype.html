@@ -2170,7 +2170,10 @@ function planSheet(k) {
   if (c.fact) return warn("По слоту уже внесён факт: план не меняется");
   const night = slotShift(s) === "night", mate = c.prod ? null : shiftMates(k).map(x => ST.plan[x]).find(x => x && x.prod), who = c.prod ? c : (mate || {});
   const opt = (v, t, sel) => h("option", { value: v, selected: sel }, t);
-  const prod = h("select", { "aria-label": "Что жарим" }, opt("", "— слот свободен", !c.prod), ST.raw.map(r => opt(r.name, r.name, c.prod === r.name)), c.prod && !rawPos(c.prod) ? opt(c.prod, c.prod + " (нет в списке)", true) : null);
+  // 11.12: в пустой слот сорт подставляется сам — тот, которого больше всего не хватает на заказы; весь слот под него, «+ сорт» — по желанию
+  const sugg = c.prod ? null : (() => { const need = needLeftTotals(toPack()); let best = null, bv = 0; Object.keys(need).forEach(n => { if (!rawPos(n)) return; const v = need[n] - (ST.roasted[n] || 0) - planLeft(n); if (v > bv) { bv = v; best = n; } }); return best ? { n: best, v: Math.round(bv) } : null; })();
+  const pick = c.prod || (sugg && sugg.n) || "";
+  const prod = h("select", { "aria-label": "Что жарим" }, opt("", "— слот свободен", !pick), ST.raw.map(r => opt(r.name, r.name, pick === r.name)), c.prod && !rawPos(c.prod) ? opt(c.prod, c.prod + " (нет в списке)", true) : null);
   const r1 = h("select", { "aria-label": "Обжарщик" }, opt("", "—", !who.roaster), roasters().map(x => opt(x.id, x.name + (busyElsewhere(k, x.id) ? " (занят на другой машине)" : ""), who.roaster === x.id)), who.roaster && !roasters().some(x => x.id === who.roaster) ? opt(who.roaster, sname(who.roaster) + " (нет роли обжарщика)", true) : null);
   const as = asstPicker(who.asst || "");
   const cap = slotCap(s), extra = (c.extra || []).map(x => ({ ...x })), exBox = h("div", { class: "exbox" }), capLine = h("div", { class: "reqbox" });
@@ -2183,7 +2186,7 @@ function planSheet(k) {
       h("button", { class: "b s", onclick: () => { extra.push({ prod: "", n: 1 }); drawEx(); } }, "+ сорт в этот слот")); };
   prod.addEventListener("change", drawEx); drawEx();
   sheet(cellTitle(k), [effects("plan"), h("div", { class: "mut" }, (night ? "Ночная" : "Дневная") + " смена · " + slotLabel(s)),
-    h("label", {}, "Основной сорт"), prod, capLine, exBox, h("label", {}, "Обжарщик — на всю " + (night ? "ночную" : "дневную") + " смену"), r1, h("label", {}, "Ассистент (число — смен в этом месяце)"), ...as.nodes,
+    h("label", {}, "Основной сорт"), prod, sugg ? h("div", { class: "pill blue", style: "align-self:flex-start" }, "Подставлено само: «" + sugg.n + "» не хватает на заказы ≈ " + fmtNum(sugg.v) + " кг") : "", capLine, exBox, h("label", {}, "Обжарщик — на всю " + (night ? "ночную" : "дневную") + " смену"), r1, h("label", {}, "Ассистент (число — смен в этом месяце)"), ...as.nodes,
     h("div", { class: "mut" }, "Обжарщик и ассистент поменяются во всех слотах этой смены на этой машине за этот день."),
     roasters().length ? null : h("div", { class: "pill warn" }, "Нет сотрудников с ролью «Обжарщик»: добавьте на экране «Люди»")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
