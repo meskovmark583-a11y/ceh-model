@@ -520,6 +520,22 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .stp6.bad{color:#b42318}.stp6.bad i{background:#c53030;box-shadow:0 0 0 3px #fde1e1}.stp6.none{color:#C9C2B8;font-weight:500}
 .r6 .rneed{min-width:0}
 body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:not(.desk) .r6 .p6,body:not(.desk) .r6 .rneed{grid-column:2}body:not(.desk) .r6.h6{display:none}
+
+.cl-wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}.desk .body .cl-wrap{grid-column:1/-1}
+.cl-list{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:8px;position:sticky;top:0}
+.cl-list .osearch{margin-bottom:6px}
+.cl-item{border:0;background:none;border-radius:10px;padding:8px 10px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;color:inherit}
+.cl-item b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl-item small{font-size:12px;color:#78716C}.cl-item:hover{background:#F6F2EC}.cl-item.on{background:#3A332E;color:#fff}.cl-item.on small{color:#D6D3D1}
+.cl-prof{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cl-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:14px 16px}
+.cl-name{font:800 22px/1.2 Manrope,"Segoe UI",sans-serif}
+.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.rc{background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.rc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.rc-h b{font-size:14px}.rc-h .mut{white-space:nowrap;font-size:12px}
+.rc-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.rc-bar i{display:block;height:100%}
+.rc-rows{display:grid;grid-template-columns:minmax(0,1fr) 40px 62px 58px;gap:4px 6px;font-size:13px;align-items:center}
+.rc-th{font-size:11px;color:#78716C;font-weight:600}.rc-rows .n{text-align:right}.rc-n{display:flex;gap:6px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-n i{width:9px;height:9px;border-radius:3px;flex:none}
+.cl-orders{display:flex;flex-wrap:wrap;gap:6px}.cl-o{border:1px solid #E2DBD0;background:#fff;border-radius:10px;padding:6px 10px;display:flex;gap:8px;align-items:center;font:inherit;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -703,7 +719,7 @@ function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
 function roleOfStage(code) { return (STAGES.find(s => s.code === code) || {}).role; }
 // 10.12: значки меню — линейные SVG вместо символов
-const TICON = { sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+const TICON = { clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', orders: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', mine: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   rplan: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>', rlog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',
   store: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-7h8v7"/>', prob: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>', staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21.5 19"/>',
@@ -713,7 +729,7 @@ function tabsFor(role) {
   if (role === "roaster") return [["rplan", "▦", "График"], ["rlog", "◐", "Журнал"], ["store", "▤", "Склад"]];
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"]];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
   const t = [["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   if (role === "loader") t.push(["zone", "▣", "Зона отгрузки"]);
   return t;
@@ -1505,7 +1521,42 @@ function ganttV6(body) {
 function ganttView(body) { const v = ST.gv || "6";   // владелец 11.12: выбран вариант 2 (заказы слева, дни справа)
   return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : v === "4" ? ganttV4(body) : v === "5" ? ganttV5(body) : v === "6" ? ganttV6(body) : ganttOld(body); }
 
+// Владелец 11.12: профили клиентов. Слева компании, справа профиль: реквизиты, требования, рецептура каждого товара (обжаренное и зелёное на 1 кг), заказы
+// Пример для показа (в платформе придёт из 1С): смеси клиента из двух-трёх сортов
+const DEMO_BLEND = { "Смесь №4": { "Бразилия Сантос": .8, "Робуста": .2 }, "Смесь №2": { "Колумбия Супремо": .6, "Бразилия Сантос": .4 }, "Натурал": { "Бразилия Сантос": .7, "Робуста": .3 }, "Интенсив": { "Робуста": .5, "Бразилия Сантос": .5 } };
+function recipeOf(name) { const w = wOf(name); if (!w) return null; let m = autoNeed({ lines: [[name, 1, "шт"]] }).m; const b = Object.keys(m).length === 1 && DEMO_BLEND[Object.keys(m)[0]]; if (b) { const v = Object.values(m)[0]; m = {}; Object.entries(b).forEach(([n, k]) => { m[n] = v * k; }); }
+  const tot = Object.values(m).reduce((a, v) => a + v, 0); if (!tot) return null;
+  return { w, rows: Object.entries(m).sort((a, b) => b[1] - a[1]).map(([n, v]) => ({ n, share: v / tot, g: Math.round(v / w * 1000), green: Math.round(v / w * 1000 / (NORM_YIELD / 100)) })) }; }
+function clientsView(body) {
+  const all = {}; ST.orders.forEach(o => { const c = all[o.customer] = all[o.customer] || { name: o.customer, orders: [], items: new Set() }; c.orders.push(o); o.lines.forEach(l => c.items.add(l[0])); });
+  const Q = (ST.cq2 || "").trim().toLowerCase(), list = Object.values(all).filter(c => !Q || c.name.toLowerCase().includes(Q)).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  const cur = all[ST.client] || (ST.device === "desk" ? list[0] : null);
+  const q = h("input", { class: "inl osearch", type: "search", placeholder: "Поиск компании", oninput: e => { ST.cq2 = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const i = document.querySelector("#screen input.osearch"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } }); q.value = ST.cq2 || "";
+  const side = h("div", { class: "cl-list" }, q, list.map(c => h("button", { class: "cl-item" + (cur && c.name === cur.name ? " on" : ""), onclick: () => { ST.client = c.name; render(); } },
+    h("b", {}, c.name), h("small", {}, c.orders.length + " зак. · товаров " + c.items.size))));
+  body.append(h("div", { class: "ph2" }, "Клиенты"));
+  if (!cur) { body.append(side); return; }
+  const last = [...cur.orders].sort((a, b) => b.ship.localeCompare(a.ship))[0];
+  const prof = h("div", { class: "cl-prof" },
+    ST.device === "desk" ? null : h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { ST.client = null; render(); } }, "‹ Все клиенты"),
+    h("div", { class: "cl-head" }, h("div", {}, h("div", { class: "cl-name" }, cur.name), h("div", { class: "mut" }, [last.base && "база " + last.base, last.deliv, last.addr && last.addr !== "—" ? last.addr : ""].filter(Boolean).join(" · "))),
+      h("span", { class: "pill" }, "из 1С · пример")),
+    last.reqs && last.reqs.length ? h("details", { class: "reqbox" }, h("summary", {}, "Требования клиента (" + last.reqs.length + ")"), h("ul", {}, last.reqs.map(r => h("li", {}, r)))) : null,
+    h("div", { class: "ph3" }, "Рецептуры товаров"),
+    h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Сколько обжаренного и зелёного зерна идёт на 1 кг готового товара. Зелёное — через выход обжарки " + NORM_YIELD + " %."),
+    h("div", { class: "rc-grid" }, [...cur.items].sort().map(n => { const r = recipeOf(n);
+      return h("div", { class: "rc" }, h("div", { class: "rc-h" }, h("b", {}, n), r ? h("span", { class: "mut" }, "пачка " + fmtKg(r.w)) : h("span", { class: "pill warn" }, "рецептура не задана")),
+        r ? [h("div", { class: "rc-bar" }, r.rows.map(x => { const i = h("i", { title: x.n + " " + Math.round(x.share * 100) + " %" }); i.style.width = (x.share * 100) + "%"; i.style.background = pcol(x.n); return i; })),
+          h("div", { class: "rc-rows" }, h("span", { class: "rc-th" }, "Сорт"), h("span", { class: "rc-th n" }, "доля"), h("span", { class: "rc-th n" }, "обжар., г"), h("span", { class: "rc-th n" }, "зелён., г"),
+            r.rows.map(x => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(x.n) }), x.n), h("span", { class: "n" }, Math.round(x.share * 100) + " %"), h("span", { class: "n" }, String(x.g)), h("span", { class: "n" }, String(x.green))]).flat())]
+          : h("div", { class: "mut" }, "Добавки, ароматизаторы или вес пачки не задан — рецептуру подтянем из 1С."),
+        ST.role === "boss" ? h("button", { class: "link", style: "padding:0;align-self:flex-start", onclick: () => say("В демо рецептура только для просмотра: в платформе её загрузим из 1С") }, "Изменить рецептуру ›") : null); })),
+    h("div", { class: "ph3" }, "Заказы клиента"),
+    h("div", { class: "cl-orders" }, [...cur.orders].sort((a, b) => b.ship.localeCompare(a.ship)).map(o => h("button", { class: "cl-o", onclick: () => { ST.detail = o.id; render(); } }, h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", {}, "отгрузка " + fmtD(o.ship)), h("span", { class: "sc " + (o.stage === "done" ? "ok" : "st-" + o.stage) }, stageTitle(o.stage))))));
+  body.append(ST.device === "desk" ? h("div", { class: "cl-wrap" }, side, prof) : prof);
+};
 const VIEWS = {
+  clients: (body) => clientsView(body),
   order: VIEWS_ORDER,
   cat(body) {
     const F = ST.cfilter || "all", Q = (ST.cq || "").toLowerCase();
