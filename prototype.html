@@ -452,6 +452,29 @@ body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) 
 .prow{display:grid;grid-template-columns:22px minmax(0,1fr) 76px 64px;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid #EFE9E0}
 .prow input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0}.prow input[type=number]{min-height:38px;padding:4px 8px;text-align:right}
 .pnm{display:flex;flex-direction:column;font-size:14px;min-width:0}.pnm small{font-size:12px;color:#78716C}.pkg{font-size:12px;color:#57534E;text-align:right}
+
+/* вариант 2 */
+.v2in{min-width:1300px}.v2r{display:grid;grid-template-columns:560px minmax(0,1fr);border-top:1px solid #EFE9E0;cursor:pointer}.v2r:hover{background:#F8F5F0}.v2r.late{background:#fdf6ee}
+.v2r.v2h{position:sticky;top:0;background:#F3EFE8;z-index:2;cursor:default;border-top:0}
+.v2l{display:grid;grid-template-columns:96px 52px 64px minmax(0,1fr) 44px 58px;gap:6px;align-items:center;padding:6px 10px;position:sticky;left:0;background:inherit;z-index:1;border-right:1px solid #E2DBD0;font-size:13px}
+.v2h .v2l{font-size:12px;color:#57534E;font-weight:600}
+.v2l .ship{border-radius:6px;padding:2px 6px;justify-self:start}.v2l .ship.late{background:#fde8e8;color:#c53030}.v2l .ship.today{background:#fdf0dd;color:#A55F28}
+.v2l .doc{font-size:12.5px}.v2l .cus{display:flex;flex-direction:column;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2l .cus small{font-size:11px;color:#78716C;overflow:hidden;text-overflow:ellipsis}
+.v2l .pk{text-align:right;font-weight:600}.v2l .rso{display:flex;gap:5px}
+.sd{width:12px;height:12px;border-radius:50%;display:inline-block;background:#E7E2DA}.sd.ok{background:#2f855a}.sd.work{background:#d9a21b}.sd.wait{background:#C9C2B8}.sd.bad{background:#c53030}.sd.none{background:#F1EDE7;box-shadow:inset 0 0 0 1px #E2DBD0}
+.v2tl{position:relative;min-height:38px}.v2tl>i{position:absolute}.v2c{top:0;bottom:0;border-left:1px solid #F1EDE7}.v2c.w{background:#FAF8F5}.v2c.t{background:#FBF0E6}
+.v2s{top:9px;height:20px;border-radius:5px;background:var(--gc);color:#fff;font-size:11px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}.v2s.p{opacity:.45}
+.v2w{top:13px;height:12px;background:repeating-linear-gradient(135deg,var(--gc) 0 2px,transparent 2px 5px);opacity:.55;border-radius:3px}
+.v2d{top:3px;bottom:3px;width:2px;background:#1C1917}.v2d.late{background:#c53030}
+.v2days span{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#78716C}.v2days span b{font-size:13px;color:#1C1917}.v2days span.t b,.v2days span.t{color:#A55F28}
+/* вариант 3 */
+.v3{display:grid;gap:4px;padding:8px;min-width:1100px}
+.v3h{font-size:12px;color:#57534E;font-weight:700;padding:6px;text-align:center;display:flex;flex-direction:column}.v3h small{font-weight:500;color:#A8A29E}.v3h.t{color:#A55F28}.v3h:first-child{text-align:left}
+.v3lane{font-weight:800;font-size:14px;padding:10px;border-radius:10px;background:#F8F5F0;border-left:4px solid var(--gc);display:flex;flex-direction:column;justify-content:center}.v3lane small{font-weight:500;font-size:12px;color:#78716C}
+.v3cell{background:#FBF9F6;border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px;min-height:56px}.v3cell.t{background:#FBF0E6}
+.v3card{border:0;border-left:3px solid var(--gc);background:#fff;border-radius:8px;padding:5px 7px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(28,25,23,.08);min-width:0}
+.v3card b{font-size:12.5px}.v3card span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v3card small{font-size:11px;color:#78716C}
+.v3card.late{background:#fdf2f2;border-left-color:#c53030}.v3card.bad small{color:#c53030;font-weight:700}
 </style>
 </head>
 <body>
@@ -1247,7 +1270,7 @@ function stCell(o, code) {
 function taskChip(o, late) {
   return o.problem ? ["bad", "Проблема"] : late ? ["late", "Просрочен"] : o.admit === "stop" ? ["none", "Не грузим"] : o.moved ? ["moved", "Перенос +" + o.moved] : o.stage === "done" ? ["ok", "Готово"] : ["st-" + o.stage, stageTitle(o.stage)];
 }
-function ganttView(body) {
+function ganttV1(body) {
   const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), F = ST.gF || "", SORT = ST.gSort || "asc";
   const shift = n => () => { ST.gOff = (ST.gOff == null ? -5 : ST.gOff) + n; render(); };
   const all = ST.orders.filter(o => o.stage !== "new" && !(o.stage === "done" && o.docs)).map(o => ({ o, g: ganttSegs(o, W0), kg: planKg(o) }));
@@ -1279,6 +1302,96 @@ function ganttView(body) {
   body.append(h("div", { class: "gtw" }, h("div", { class: "gtin" }, head, ...list)),
     h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, h("i", { style: "background:var(--bad)" }), "срыв срока"), h("span", {}, "│ срок отгрузки · оранжевая линия — сегодня"), h("span", { class: "mut" }, "Строк: " + rows.length + " · просрочено: " + rows.filter(r => r.g.late).length)));
 }
+
+function ganttOld(body) {
+  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), F = ST.gF || "";
+  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const shift = n => () => { ST.gOff = (ST.gOff == null ? -5 : ST.gOff) + n; render(); };
+  body.append(h("div", { class: "daynav" }, h("button", { class: "b", "aria-label": "Неделя назад", onclick: shift(-7) }, "‹"),
+    h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[GDAYS - 1])), h("button", { class: "b", "aria-label": "Неделя вперёд", onclick: shift(7) }, "›"),
+    ST.gOff != null && ST.gOff !== -5 ? h("button", { class: "b s", onclick: () => { ST.gOff = -5; render(); } }, "Сегодня") : null));
+  const all = ST.orders.filter(o => o.stage !== "new" && !(o.stage === "done" && o.docs)).map(o => ({ o, g: ganttSegs(o, W0), kg: planKg(o) }));
+  const lateN = all.filter(r => r.g.late).length;
+  body.append(chipRow([["", "Все (" + all.length + ")"], ...GSTAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + lateN + ")"]], F, k => { ST.gF = k; }));
+  body.append(h("details", { class: "reqbox", style: "margin-top:8px" }, h("summary", {}, "Как читать график"),
+    h("div", {}, "Строка — заказ, столбец — день. Полоса этапа длится, пока заказ на этапе: штрихованная часть — заказ ждёт (очередь, нет зерна, ждёт дня отгрузки), сплошной блок — день, когда этап сделали. Расклейка и сборка обычно занимают 1 день, отгрузка — в день отгрузки, документы — после неё. Бледное — сделано, с рамкой — сегодня, пунктирная рамка — план. Красным — срок отгрузки прошёл, а заказ не отгружен. Вертикальная черта — срок отгрузки. В шапке дня — сколько заказов в этот день на расклейке, сборке и отгрузке."),
+  ),
+    h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, h("i", { class: "lw" }), "ждёт (штриховка цвета этапа)"), h("span", {}, h("i", { style: "background:var(--bad)" }), "срыв срока"), h("span", {}, "▏ срок отгрузки")));
+  const rows = all.filter(r => !F || (F === "late" ? r.g.late : r.g.cur === F)).sort((a, b) => a.o.ship.localeCompare(b.o.ship) || a.o.doc.localeCompare(b.o.doc));
+  if (!rows.length) { body.append(h("div", { class: "empty" }, "Нет заказов для этого отбора")); return; }
+  const work = days.map((d, k) => ["label", "pack", "ship"].map(c => all.filter(r => r.g.segs.some(sg => sg.code === c && sg.kind !== "d" && sg.a < k + 1 && sg.b > k)).length));
+  const col = (x, i) => h("div", { class: "gday" + (days[i] === TODAY ? " t" : ["вс", "сб"].includes(wd(days[i])) ? " w" : ""), style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" }, x);
+  const head = h("div", { class: "grow gh" }, h("div", { class: "glab", style: "cursor:default" }, h("b", {}, "Заказ"), h("span", {}, "отгрузка · вес")),
+    h("div", { class: "gtr", style: "min-height:64px" }, days.map((d, i) => col([wd(d) + " " + fmtD(d), days[i] >= TODAY ? work[i].map((n, j) => n ? h("small", { class: n > 6 ? "over" : null }, ["раскл. ", "сбор. ", "отгр. "][j] + n) : null) : null], i))));
+  const list = rows.map(({ o, g, kg }) => {
+    const tr = h("div", { class: "gtr" }, days.map((d, i) => col("", i)));
+    g.waits.forEach(w => { const L = Math.max(0, w.a), R = Math.min(GDAYS, w.b); if (R <= L) return; const red = g.late && w.kind !== undefined, why = w.kind === "c" ? (o.grainWait ? "ждёт зерно" : o.problem ? "проблема" : o.admit === "stop" ? "не грузим" : w.code === "ship" ? "собран, ждёт дня отгрузки" : "ждёт") : w.kind === "p" ? "ждёт дня отгрузки" : "ждал";
+      tr.append(h("div", { class: "gwait" + (w.kind === "p" ? " p" : ""), style: "--gc:" + (red ? "var(--bad)" : GCOL[w.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)", title: GSTAGES.find(x => x.code === w.code).title + ": " + why }, (R - L) >= 1.6 ? why : "")); });
+    g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R <= L) return; const red = g.late && sg.kind !== "d";
+      tr.append(h("div", { class: "gbar " + sg.kind + (red ? " late" : ""), style: "--gc:" + (red ? "var(--bad)" : GCOL[sg.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)",
+        title: sg.title + (sg.kind === "d" ? " · сделано" : sg.kind === "c" ? " · сейчас" : " · по плану") }, (R - L) >= 0.8 ? sg.short : "")); });
+    const sd = diffDays(o.ship, W0) + 1;
+    if (sd >= 0 && sd <= GDAYS) tr.append(h("div", { class: "gdl" + (g.late ? " late" : ""), style: "left:" + (sd / GDAYS * 100) + "%", title: "Срок отгрузки " + fmtD(o.ship) }));
+    const flags = [g.late ? "просрочен" : "", o.problem ? "проблема" : "", o.admit !== "go" ? ADMIT[o.admit][0] : "", o.moved ? "перенос" : ""].filter(Boolean).join(" · ");
+    return h("div", { class: "grow" + (g.late ? " glate" : "") }, h("button", { class: "glab", onclick: () => { ST.detail = o.id; render(); } }, h("b", {}, "№ " + o.doc.replace(/^[^-]*-0*/, "") + " · " + o.customer),
+      h("span", {}, "отгр. " + fmtD(o.ship) + " · " + (kg != null ? fmtKg(kg) : orderPcs(o) + " шт")), flags ? h("span", { class: "gfl" }, flags) : null), tr); });
+  body.append(h("div", { class: "gwrap" }, h("div", { class: "gin" }, head, ...list)));
+  body.append(h("div", { class: "mut", style: "margin-top:6px" }, "На графике: " + rows.length + " · просрочено: " + rows.filter(r => r.g.late).length + ". Заказ уходит с графика, когда менеджер отметит «Документы изменены в 1С»."));
+}
+
+
+// Вариант 2: Гант с таблицей слева. Слева закреплены колонки из их таблицы, справа — полосы этапов по дням
+function ganttRows(W0) {
+  const F = ST.gF || "", SORT = ST.gSort || "asc", Q = (ST.q || "").trim().toLowerCase();
+  const all = ST.orders.filter(o => o.stage !== "new" && !(o.stage === "done" && o.docs)).map(o => ({ o, g: ganttSegs(o, W0), kg: planKg(o) }));
+  const rows = all.filter(r => (!F || (F === "late" ? r.g.late : r.g.cur === F)) && (!Q || (r.o.doc + " " + r.o.customer).toLowerCase().includes(Q))).sort((a, b) => (SORT === "asc" ? 1 : -1) * (a.o.ship.localeCompare(b.o.ship) || a.o.doc.localeCompare(b.o.doc)));
+  return { all, rows };
+}
+function ganttTop(body, W0, days, all) {
+  const shift = n => () => { ST.gOff = (ST.gOff == null ? -5 : ST.gOff) + n; render(); }, SORT = ST.gSort || "asc";
+  body.append(h("div", { class: "gtop" },
+    chipRow([["", "Все (" + all.length + ")"], ...GSTAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + all.filter(r => r.g.late).length + ")"]], ST.gF || "", k => { ST.gF = k; }),
+    h("div", { class: "row", style: "gap:8px;align-items:center" }, h("button", { class: "chip on", onclick: () => { ST.gSort = SORT === "asc" ? "desc" : "asc"; render(); } }, "Срок отгрузки " + (SORT === "asc" ? "↑ сначала ранние" : "↓ сначала поздние")),
+      h("div", { class: "daynav gnav" }, h("button", { class: "b", "aria-label": "Неделя назад", onclick: shift(-7) }, "‹"), h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[days.length - 1])), h("button", { class: "b", "aria-label": "Неделя вперёд", onclick: shift(7) }, "›")))));
+}
+function stDot(o, code) { const [k, t] = stCell(o, code); return h("i", { class: "sd " + k, title: stageTitle(code) + ": " + t }); }
+function ganttV2(body) {
+  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
+  ganttTop(body, W0, days, all);
+  const ti = diffDays(TODAY, W0), wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const tl = (r) => { const { o, g } = r, tr = h("div", { class: "v2tl" });
+    days.forEach((d, i) => tr.append(h("i", { class: "v2c" + (d === TODAY ? " t" : ["вс", "сб"].includes(wd(d)) ? " w" : ""), style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" })));
+    g.waits.forEach(w => { const L = Math.max(0, w.a), R = Math.min(GDAYS, w.b); if (R > L) tr.append(h("i", { class: "v2w", style: "--gc:" + (g.late ? "var(--bad)" : GCOL[w.code]) + ";left:" + (L / GDAYS * 100) + "%;width:" + ((R - L) / GDAYS * 100) + "%" })); });
+    g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R > L) tr.append(h("i", { class: "v2s " + sg.kind, style: "--gc:" + (g.late && sg.kind !== "d" ? "var(--bad)" : GCOL[sg.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)" }, (R - L) >= 1 ? sg.short : "")); });
+    const sd = diffDays(o.ship, W0) + 1; if (sd >= 0 && sd <= GDAYS) tr.append(h("i", { class: "v2d" + (g.late ? " late" : ""), style: "left:" + (sd / GDAYS * 100) + "%" }));
+    return tr; };
+  const head = h("div", { class: "v2r v2h" }, h("div", { class: "v2l" }, ["Задача", "Отгрузка", "№ заказа", "Клиент", "Пакеты", "Р · С · О"].map(t => h("span", {}, t))),
+    h("div", { class: "v2tl v2days" }, days.map((d, i) => h("span", { class: d === TODAY ? "t" : "", style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" }, wd(d), h("b", {}, fmtD(d).slice(0, 2))))));
+  body.append(h("div", { class: "gtw" }, h("div", { class: "v2in" }, head, rows.map(r => { const o = r.o;
+    return h("div", { class: "v2r" + (r.g.late ? " late" : ""), onclick: () => { ST.detail = o.id; render(); } },
+      h("div", { class: "v2l" }, h("span", { class: "sc " + taskChip(o, r.g.late)[0] }, taskChip(o, r.g.late)[1]), h("b", { class: "ship" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, fmtD(o.ship)), h("b", { class: "doc" }, o.doc.replace(/^[^-]*-0*/, "№ ")),
+        h("span", { class: "cus", title: o.customer + " · " + (o.sostav || "") }, o.customer, h("small", {}, o.sostav || "")), h("span", { class: "pk" }, (o.f.label || {}).packs || ""), h("span", { class: "rso" }, stDot(o, "label"), stDot(o, "pack"), stDot(o, "ship"))),
+      tl(r)); }))));
+  body.append(h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, "штриховка — ждёт"), h("span", {}, "│ срок отгрузки"), h("span", {}, "Р · С · О: расклейка, сборка, отгрузка — зелёный готово, жёлтый в работе, серый ждёт")));
+}
+// Вариант 3: дорожки по этапам. По горизонтали дни отгрузки, заказ — плашка в своём дне на дорожке своего этапа
+function ganttV3(body) {
+  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), { all, rows } = ganttRows(W0);
+  ganttTop(body, W0, days, all);
+  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const vis = days.slice(Math.max(0, diffDays(TODAY, W0) - 2), Math.max(0, diffDays(TODAY, W0) - 2) + 8);
+  const lanes = [...STAGES.map(x => [x.code, x.title]), ["done", "Готово"]];
+  const cols = "140px repeat(" + vis.length + ",minmax(0,1fr))";
+  body.append(h("div", { class: "gtw" }, h("div", { class: "v3", style: "grid-template-columns:" + cols },
+    h("span", { class: "v3h" }, "Этап \\ отгрузка"), vis.map(d => { const n = rows.filter(r => r.o.ship === d).length; return h("span", { class: "v3h" + (d === TODAY ? " t" : "") }, wd(d) + " " + fmtD(d), h("small", {}, n ? n + " зак." : "")); }),
+    lanes.map(([code, title]) => [h("span", { class: "v3lane", style: "--gc:" + (GCOL[code] || "#78716C") }, title, h("small", {}, rows.filter(r => r.o.stage === code).length + " зак.")),
+      vis.map((d, i) => h("div", { class: "v3cell" + (d === TODAY ? " t" : ""), }, rows.filter(r => r.o.stage === code && (r.o.ship === d || (i === 0 && r.o.ship < d))).map(r => { const o = r.o;
+        return h("button", { class: "v3card" + (r.g.late ? " late" : "") + (o.problem ? " bad" : ""), style: "--gc:" + (GCOL[code] || "#78716C"), onclick: () => { ST.detail = o.id; render(); } },
+          h("b", {}, o.doc.replace(/^[^-]*-0*/, "№ ")), h("span", {}, o.customer), h("small", {}, [(o.f.label || {}).packs ? (o.f.label || {}).packs + " пак." : "", o.base, r.g.late ? "просрочен" : "", o.problem ? "проблема" : ""].filter(Boolean).join(" · "))); })))]).flat())));
+  body.append(h("div", { class: "mut", style: "margin-top:6px" }, "Строка — этап, столбец — день отгрузки. Видно, сколько заказов на каком этапе к какому дню. Просроченные — в первом столбце, красные."));
+}
+// Варианты «График» для выбора владельцем (11.12). По умолчанию — прежний график, пока владелец не выберет.
+function ganttView(body) { const v = ST.gv || ""; return v === "1" ? ganttV1(body) : v === "2" ? ganttV2(body) : v === "3" ? ganttV3(body) : ganttOld(body); }
 
 const VIEWS = {
   order: VIEWS_ORDER,
