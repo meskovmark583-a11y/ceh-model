@@ -414,6 +414,44 @@ body.menu-c.desk .tabbar button{flex-direction:row;justify-content:flex-start;ga
 body.menu-c.desk .tabbar button[aria-selected="true"]{background:linear-gradient(90deg,#3A332E,transparent);color:#F6C99E}
 body.menu-c.desk .tabbar button[aria-selected="true"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:#C8793A}
 body.menu-c.desk .tabbar .badge{margin-left:auto}
+
+.fsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.fsum>div{background:#F8F5F0;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}.fsum b{font:800 20px Manrope,"Segoe UI",sans-serif}.fsum span{font-size:12px;color:#57534E}
+.fsum .bad b{color:#c53030}.fsum .ok b{color:#2f855a}
+.fsr{display:grid;grid-template-columns:minmax(130px,1.1fr) minmax(0,3fr) 90px 160px;gap:12px;align-items:center;padding:5px 4px;border-top:1px solid #EFE9E0;font-size:13px}
+.fsr.fsh{border-top:0;font-size:12px;color:#78716C;font-weight:600}.fsr.bad{background:#fdf2f2}
+.fsn{display:flex;gap:7px;align-items:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsn i{width:9px;height:9px;border-radius:3px;flex:none}
+.fdays{display:grid;gap:3px}.fdays i{font-style:normal;text-align:center;border-radius:6px;padding:3px 0;font-size:12px;color:#A8A29E}
+.fsr:not(.fsh) .fdays i[style]{background:color-mix(in srgb,var(--c) calc(var(--a)*70%),#fff);color:#1C1917;font-weight:600}
+.fsr:not(.fsh) .fdays i.t[style]{box-shadow:inset 0 0 0 2px #C8793A}.fsr:not(.fsh) .fdays i.t:not([style]){background:#FBF0E6}.fsr.fsh .fdays i.t{color:#A55F28}
+.fsr:not(.fsh) .fdays i.p[style]{opacity:.55}
+.fsr .n{text-align:right;white-space:nowrap}.fok{color:#2f855a;font-size:12px;font-weight:600}
+body:not(.desk) .fsr{grid-template-columns:1fr auto;gap:4px 8px}body:not(.desk) .fsr .fdays{grid-column:1/-1;order:3}body:not(.desk) .fsr>.n:nth-of-type(3){display:none}body:not(.desk) .fsum{grid-template-columns:1fr}
+
+/* график-таблица (10.12) */
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.gtop .chips{margin:0}.gnav{margin:0}
+.gtw{overflow-x:auto;background:#fff;border:1px solid #E2DBD0;border-radius:14px}
+.desk .body .gtw,.desk .body .gtop{grid-column:1/-1}
+.gtin{min-width:1290px}
+.gtr2{display:grid;grid-template-columns:100px 44px 66px 106px minmax(90px,1fr) minmax(130px,1.2fr) 22px 84px 84px 84px 50px 50px 96px 210px;gap:6px;align-items:center;padding:5px 10px;border-top:1px solid #EFE9E0;font-size:13px;cursor:pointer}
+.gtr2:hover{background:#F8F5F0}.gtr2.late{background:#fdf6ee}
+.gtr2.gth{position:sticky;top:0;background:#F3EFE8;font-size:12px;color:#57534E;font-weight:600;cursor:default;border-top:0;z-index:1}
+.gsort{border:0;background:#fff;border-radius:8px;padding:3px 6px;font:inherit;font-weight:700;color:#A55F28;cursor:pointer;box-shadow:0 0 0 1px #E2DBD0}
+.gtr2 .dt{color:#57534E;white-space:nowrap}.gtr2 .ship{font-weight:700;color:#1C1917;border-radius:6px;padding:2px 6px;justify-self:start}.gtr2 .ship.late{background:#fde8e8;color:#c53030}.gtr2 .ship.today{background:#fdf0dd;color:#A55F28}
+.gtr2 .doc{font-size:12.5px;white-space:nowrap}.gtr2 .cmp,.gtr2 .cus,.gtr2 .dl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gtr2 .cmp,.gtr2 .dl{color:#57534E}
+.gtr2 .cz{color:#2f855a;font-weight:800;text-align:center}.gtr2 .pk{text-align:right;font-weight:600}
+.sc{display:inline-block;border-radius:7px;padding:3px 7px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:100%}
+.sc.ok{background:#dcf1e4;color:#22663f}.sc.work{background:#fdf0cf;color:#8a5a12}.sc.wait{background:#EFE9E0;color:#57534E}.sc.bad{background:#fde1e1;color:#b42318}.sc.none{color:#c0b8ad;background:none;padding-left:0}
+.sc.late{background:#fde1e1;color:#b42318}.sc.moved{background:#fdf0cf;color:#8a5a12}
+.sc.st-label{background:#ECE4F7;color:#4c3d8f}.sc.st-pack{background:#D6EEE4;color:#1d6b52}.sc.st-ship{background:#F5E6C8;color:#7a4e10}
+.gp{position:relative;height:16px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/14 - 1px),#EFE9E0 calc(100%/14 - 1px) calc(100%/14))}
+.gp i{position:absolute;top:3px;height:10px;border-radius:3px}.gp .gps{background:var(--gc)}.gp .gps.p{opacity:.45}.gp .gpw{background:repeating-linear-gradient(135deg,var(--gc) 0 2px,transparent 2px 5px);opacity:.6}
+.gp .gpt{top:-5px;height:26px;width:2px;background:#C8793A;border-radius:0}.gp .gpd{top:0;height:16px;width:2px;background:#1C1917;border-radius:0}.gp .gpd.late{background:#c53030}
+.gpdays{display:grid}.gpdays i{font-style:normal;text-align:center;font-size:10px;color:#A8A29E}.gpdays i.t{color:#A55F28;font-weight:800}
+.plist2{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto}
+.prow{display:grid;grid-template-columns:22px minmax(0,1fr) 76px 64px;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid #EFE9E0}
+.prow input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0}.prow input[type=number]{min-height:38px;padding:4px 8px;text-align:right}
+.pnm{display:flex;flex-direction:column;font-size:14px;min-width:0}.pnm small{font-size:12px;color:#78716C}.pkg{font-size:12px;color:#57534E;text-align:right}
 </style>
 </head>
 <body>
@@ -683,7 +721,7 @@ function orderCard(o, opts) {
     h("div", { class: "row", style: "justify-content:flex-end;max-width:55%" }, h("span", { class: "mut" + (o.mgr === "move" || o.moved ? " hl" : "") }, "к " + fmtD(o.ship)), o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null, o.mgr === "ok" ? h("span", { class: "pill ok" }, "ОК") : null,
       late ? h("span", { class: "pill bad" }, "перенос +" + late + " дн.") : null, o.moved ? h("span", { class: "pill blue" }, "перенесён") : null,
       o.hold ? h("span", { class: "pill warn" }, "допроверка") : null,
-      o.lines0 ? h("span", { class: "pill blue" }, "частично собран") : null,
+      o.lines0 ? h("span", { class: "pill blue" }, o.stage === "label" ? "частично расклеен" : "частично собран") : null,
       V.admit && isMgr() && o.admit !== "go" ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null,
       V.cz && o.cz ? h("span", { class: "pill ok", title: "Честный знак" }, "ЧЗ ✓") : null,
       isMgr() ? lockPill(o) : null,
@@ -716,6 +754,7 @@ function markDone(o, extraF) {
   const code = o.stage;
   const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
   if (shift) o.packLast = shift;
+  if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
   if (code === "pack") settleUsed(o, "На фасовку");
@@ -735,7 +774,7 @@ function doneSheet(o) {
   const docsChk = h("input", { type: "checkbox", checked: !!o.docs, style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const ins = st.fields.map(f => ({ f, el: h("input", { type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "0", value: (o.f[st.code] || {})[f.code] || "" }) }));
   sheet("№ " + o.doc + " · " + st.title, [effects(st.code === "pack" ? "pack" : "label", o), h("div", { class: "mut" }, o.customer + " · " + o.lines.map(lineText).join("; ")), h("div", { class: "reqbox" }, "После подтверждения заказ уйдёт на этап «" + nxt + "». Проверьте цифры."), ...ins.flatMap(x => [h("label", {}, x.f.title), x.el]), ...(st.code === "pack" ? [h("label", { class: "row" }, docsChk, " Отгрузочные документы сделаны")] : []), h("label", {}, "Заметка (необязательно)"), h("textarea", { placeholder: "Если что-то не так — напишите" })],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
       if (st.code === "pack") o.docs = docsChk.checked;
@@ -831,7 +870,8 @@ function diffSheet(o, v, plan, fact, nxt) {
   const d = Math.round((fact - plan) * 100) / 100;
   sheet("Количество не сходится", [h("div", { class: "reqbox" }, h("div", {}, "По заказу: " + plan + " шт"), h("div", {}, "Вы ввели: " + fact + " шт"), h("b", {}, (d > 0 ? "Лишнее: +" : "Не хватает: ") + Math.abs(d) + " шт")), h("div", {}, "Передать на «" + nxt + "» с этой разницей или сообщить менеджеру о проблеме?")],
     close => [h("div", { class: "stack", style: "width:100%" },
-      h("button", { class: "b g", onclick: () => { o.diff = d; markDone(o, v); close(); say("Передано с разницей " + (d > 0 ? "+" : "−") + Math.abs(d) + " шт"); } }, "Передать как есть"),
+      d < 0 ? h("button", { class: "b g", onclick: () => { close(); partialSheet(o); } }, "Собрано частично — оставить на этапе")     // 11.12: неполный заказ дальше не уходит
+        : h("button", { class: "b g", onclick: () => { o.diff = d; markDone(o, v); close(); say("Передано с разницей +" + d + " шт"); } }, "Передать как есть"),
       h("button", { class: "b", onclick: () => { close(); askSheet(o, { reason: "Частичная отгрузка", text: "Собрано " + fact + " шт" + " из " + plan + " шт" }); } }, "Сообщить о проблеме"),
       h("button", { class: "b", onclick: () => { close(); doneSheet(o); } }, "Исправить цифры"))]);
 }
@@ -917,24 +957,54 @@ function shortSheet(o) {
   sheet("Не хватило позиций", [h("div", { class: "reqbox" }, sh.map(x => h("div", {}, shortText(x)))), h("div", {}, "Менеджер решит, что делать: отгрузить то, что есть, а остаток в недовоз, или ждать. Пока он не решит, заказ у вас пропадёт из списка."), h("label", {}, "Фото заказа (необязательно)"), file, prev],
     close => [h("button", { class: "b", onclick: close }, "Назад"), h("button", { class: "b g", onclick: () => { o.hold = true; o.taker = null; o.resolution = null; o.problem = { reason: "Частичная отгрузка", line: "", text: "Не хватило: " + sh.map(shortText).join("; "), from: o.stage, by: roleName(ST.role), shortLines: sh, photo }; ST.open = null; close(); say("Заказ ушёл менеджеру и директору"); } }, "Отправить менеджеру")]);
 }
-function partSheet(o) {
+// Владелец 11.12: частичная сдача на расклейке и на сборке. Заказ остаётся на своём этапе, в проблемы не уходит
+// и на следующий этап не переходит, пока не сдан целиком. Каждая часть сохраняется: какие виды и сколько.
+function partCommit(o, sel, bx) {
+  const code = o.stage, lines = sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]]), pcs = lines.reduce((a, l) => a + l[1], 0);
+  const kgs = lines.map(l => wOf(l[0]) ? l[1] * wOf(l[0]) : null), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
+  o.lines0 = o.lines0 || o.lines.map(l => l.slice());
+  if (code === "pack") {
+    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
+    if (!o.need) takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");
+    o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
+  } else {
+    (o.lparts = o.lparts || []).push({ date: TODAY, crew: crewFor("label"), lines, pcs });
+    o.lacc = (o.lacc || 0) + pcs;
+  }
+  const take = {}; sel.forEach(x => { take[x.i] = x.qty; });
+  const rem = []; o.lines.forEach((l, i) => { const r = l[1] - (take[i] || 0); if (r > 0) { const c = l.slice(); c[1] = r; rem.push(c); } });
+  o.lines = rem; o.pk = o.pk || {}; o.pk[code] = {}; o.f[code] = {}; o.kgManual = false; o.packsManual = false; o.taker = null;
+  return { pcs, kg };
+}
+function partSheet(o) {      // с экрана заказа: части — отмеченные галочкой позиции
   const IX = idxs(o), done = IX.filter(i => pkGet(o, i).ok);
   if (!done.length || done.length >= IX.length) return;
-  const lines = done.map(i => [o.lines[i][0], qtyOf(o, i), o.lines[i][2]]), pcs = lines.reduce((a, l) => a + l[1], 0);
-  const kgs = done.map(i => lineKg(o, i)), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
-  const boxes = h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "0", value: (o.f.pack || {}).boxes || "" });
-  sheet("Завершить частично", [effects("part", o), h("div", { class: "reqbox" }, lines.map(l => h("div", {}, l[0] + " — " + l[1] + " " + l[2]))),
-    h("div", { class: "mut" }, "Всего " + pcs + " шт" + (kg != null ? " (≈ " + fmtKg(kg) + ")" : "") + ". Заказ не уходит на отгрузку: остальные позиции остаются на сборке, их доделает следующая смена. Выработка записывается тем, кто сегодня в смене."),
-    h("label", {}, "Коробок за эту смену"), boxes],
+  partialSheet(o, done.map(i => ({ i, qty: qtyOf(o, i) })));
+}
+function partialSheet(o, preset) {
+  const code = o.stage, isPack = code === "pack", IX = idxs(o), pre = {}; (preset || []).forEach(x => { pre[x.i] = x.qty; });
+  const rows = IX.map(i => { const l = o.lines[i], w = wOf(l[0]);
+    const chk = h("input", { type: "checkbox", checked: preset ? pre[i] != null : false, "aria-label": "Собрано: " + l[0] });
+    const q = h("input", { type: "number", inputmode: "numeric", min: "0", max: String(l[1]), value: String(pre[i] != null ? pre[i] : l[1]), "aria-label": "Сколько " + l[2] });
+    const kgEl = h("small", { class: "pkg" }); const upd = () => { const v = Math.min(l[1], Math.max(0, parseFloat(String(q.value).replace(",", ".")) || 0)); kgEl.textContent = isPack && w ? "≈ " + fmtKg(v * w) : ""; sum(); };
+    q.addEventListener("input", () => { chk.checked = true; upd(); }); chk.addEventListener("change", sum);
+    const el = h("div", { class: "prow" }, chk, h("span", { class: "pnm" }, l[0], h("small", {}, "по заказу " + l[1] + " " + l[2])), q, kgEl);
+    return { i, l, w, chk, q, el, upd }; });
+  const total = h("div", { class: "reqbox" });
+  function sum() { const s = rows.filter(r => r.chk.checked).map(r => ({ r, v: Math.min(r.l[1], Math.max(0, parseFloat(String(r.q.value).replace(",", ".")) || 0)) })).filter(x => x.v > 0);
+    const pcs = s.reduce((a, x) => a + x.v, 0), kg = s.every(x => x.r.w) ? s.reduce((a, x) => a + x.v * x.r.w, 0) : null;
+    total.replaceChildren(h("b", {}, s.length ? "В эту часть: " + s.length + " вид(а) · " + pcs + " шт" + (isPack && kg != null ? " · ≈ " + fmtKg(kg) : "") : "Отметьте, какие виды собраны и сколько")); }
+  rows.forEach(r => r.upd());
+  const boxes = h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "0" });
+  sheet("№ " + o.doc + " · " + (isPack ? "собрано частично" : "расклеено частично"), [
+    h("div", { class: "mut" }, "Отметьте виды, которые готовы, и сколько штук. Заказ останется на этапе «" + stageTitle(code) + "»: на следующий этап он перейдёт только целиком. В проблемы не уходит — если чего-то не хватает, нажмите «Проблема по заказу»."),
+    h("div", { class: "plist2" }, rows.map(r => r.el)), total, ...(isPack ? [h("label", {}, "Коробок в этой части"), boxes] : [])],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      const bx = Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0);
-      o.lines0 = o.lines0 || o.lines.map(l => l.slice());
-      (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
-      if (!o.need) takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");
-      o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
-      const rem = []; o.lines.forEach((l, i) => { if (pkGet(o, i).ok) { const r = l[1] - qtyOf(o, i); if (r > 0) { const c = l.slice(); c[1] = r; rem.push(c); } } else rem.push(l.slice()); });
-      o.lines = rem; o.pk = o.pk || {}; o.pk.pack = {}; o.f.pack = {}; o.kgManual = false; o.taker = null;
-      close(); ST.open = null; say("Записано: " + pcs + " шт. Заказ остаётся на сборке, остаток ждёт следующую смену"); } }, "Завершить частично")]);
+      const sel = rows.filter(r => r.chk.checked).map(r => ({ i: r.i, qty: Math.min(r.l[1], Math.max(0, Math.round(parseFloat(String(r.q.value).replace(",", ".")) || 0))) })).filter(x => x.qty > 0);
+      if (!sel.length) { say("Отметьте хотя бы один вид"); return; }
+      if (IX.every(i => (sel.find(x => x.i === i) || {}).qty === o.lines[i][1])) { close(); say("Отмечено всё: это полная сдача"); IX.forEach(i => { const pp = pk(o, i); pp.ok = true; pp.qty = o.lines[i][1]; }); recalcTotals(o); return doneSheet(o); }
+      const r = partCommit(o, sel, Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0));
+      close(); ST.open = null; say("Часть сохранена: " + r.pcs + " шт. Заказ остаётся на этапе «" + stageTitle(code) + "»"); } }, "Сохранить часть")]);
 }
 function okLine(o, i, v) { const pp = pk(o, i); pp.ok = v; recalcTotals(o); }
 
@@ -943,6 +1013,7 @@ const VIEWS_ORDER = function (body) {
     body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.open = null; render(); } }, "‹ Назад к заказам"));
     body.append(h("div", { class: "ph2" }, st.title + " № " + o.doc), h("div", { class: "mut" }, o.customer + " · к " + fmtD(o.ship) + " · " + o.base));
     if (o.reqs) body.append(h("details", { class: "reqbox" }, h("summary", {}, "Требования клиента (" + o.reqs.length + ")"), h("ul", {}, o.reqs.map(r => h("li", {}, r)))));
+    if (!isPack && o.lparts && o.lparts.length && o.lines0) body.append(h("div", { class: "reqbox" }, h("b", {}, "Уже расклеено"), ...o.lparts.map(pt => h("div", {}, fmtD(pt.date) + ": " + pt.lines.map(l => l[0] + " — " + l[1] + " " + l[2]).join("; ")))));
     if (isPack && o.parts && o.parts.length && o.lines0) body.append(h("div", { class: "reqbox" }, h("b", {}, "Уже собрано в прошлые смены"), ...o.parts.map(pt => h("div", {}, fmtD(pt.date) + ": " + pt.lines.map(l => l[0] + " — " + l[1] + " " + l[2]).join("; ") + " · смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", ")))));
     const wreq = isPack && o.reqs ? o.reqs.filter(r => /вес пачки|пакет|короб|палл/i.test(r)) : [];
     if (wreq.length) body.append(h("div", { class: "reqbox" }, h("b", {}, "Из листа заказа"), wreq.map(r => h("div", {}, "• " + r))));
@@ -970,7 +1041,7 @@ const VIEWS_ORDER = function (body) {
     const sh = shortagesOf(o), all = ticked === IX.length;
     body.append(h("div", { class: "stack", style: "margin-top:12px" },
       h("button", { class: "b g", disabled: !all, onclick: () => (sh.length ? shortSheet(o) : doneSheet(o)) }, !all ? "Отметьте все позиции" : sh.length ? "Передать с недовозом…" : "Передать дальше →"),
-      ...(isPack && !all ? [h("button", { class: "b", disabled: !ticked, onclick: () => partSheet(o) }, ticked ? "Завершить частично, остаток следующей смене" : "Не успели всё: сначала отметьте готовые позиции")] : []),
+      ...(!all ? [h("button", { class: "b", onclick: () => ticked ? partSheet(o) : partialSheet(o) }, ticked ? "Сохранить отмеченное как часть" : "Сделано частично…")] : []),
       h("button", { class: "b", onclick: () => askSheet(o) }, "Проблема по заказу")));
 };
 const VIEWS_DETAIL = function (body) {
@@ -1165,40 +1236,48 @@ function ganttSegs(o, W0) {
   Object.values(byDay).forEach(L => { if (L.length < 2) return; L.forEach((b, i) => { const d = b.a; b.a = d + i / L.length; b.b = d + (i + 1) / L.length; }); });
   return { segs: blocks, waits, late, cur };
 }
+// 10.12 (директор): «График» = таблица как в их Google-таблице + полоска пути заказа по дням справа; сортировка по сроку отгрузки
+function stCell(o, code) {
+  const si = stageIdx(code), cur = o.stage === "done" ? 99 : stageIdx(o.stage);
+  if (code === "ship" && o.stage === "done") return ["ok", "Уехал"];
+  if (cur > si) return ["ok", "Готово"];
+  if (cur === si) return o.problem ? ["bad", "Проблема"] : o.grainWait ? ["wait", "Ждёт зерно"] : o.taker ? ["work", "В работе"] : ["wait", "Ждёт"];
+  return ["none", "—"];
+}
+function taskChip(o, late) {
+  return o.problem ? ["bad", "Проблема"] : late ? ["late", "Просрочен"] : o.admit === "stop" ? ["none", "Не грузим"] : o.moved ? ["moved", "Перенос +" + o.moved] : o.stage === "done" ? ["ok", "Готово"] : ["st-" + o.stage, stageTitle(o.stage)];
+}
 function ganttView(body) {
-  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), F = ST.gF || "";
-  const wd = d => ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const W0 = gStart(), days = Array.from({ length: GDAYS }, (_, i) => addDays(W0, i)), F = ST.gF || "", SORT = ST.gSort || "asc";
   const shift = n => () => { ST.gOff = (ST.gOff == null ? -5 : ST.gOff) + n; render(); };
-  body.append(h("div", { class: "daynav" }, h("button", { class: "b", "aria-label": "Неделя назад", onclick: shift(-7) }, "‹"),
-    h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[GDAYS - 1])), h("button", { class: "b", "aria-label": "Неделя вперёд", onclick: shift(7) }, "›"),
-    ST.gOff != null && ST.gOff !== -5 ? h("button", { class: "b s", onclick: () => { ST.gOff = -5; render(); } }, "Сегодня") : null));
   const all = ST.orders.filter(o => o.stage !== "new" && !(o.stage === "done" && o.docs)).map(o => ({ o, g: ganttSegs(o, W0), kg: planKg(o) }));
-  const lateN = all.filter(r => r.g.late).length;
-  body.append(chipRow([["", "Все (" + all.length + ")"], ...GSTAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + lateN + ")"]], F, k => { ST.gF = k; }));
-  body.append(h("details", { class: "reqbox", style: "margin-top:8px" }, h("summary", {}, "Как читать график"),
-    h("div", {}, "Строка — заказ, столбец — день. Полоса этапа длится, пока заказ на этапе: штрихованная часть — заказ ждёт (очередь, нет зерна, ждёт дня отгрузки), сплошной блок — день, когда этап сделали. Расклейка и сборка обычно занимают 1 день, отгрузка — в день отгрузки, документы — после неё. Бледное — сделано, с рамкой — сегодня, пунктирная рамка — план. Красным — срок отгрузки прошёл, а заказ не отгружен. Вертикальная черта — срок отгрузки. В шапке дня — сколько заказов в этот день на расклейке, сборке и отгрузке."),
-  ),
-    h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, h("i", { class: "lw" }), "ждёт (штриховка цвета этапа)"), h("span", {}, h("i", { style: "background:var(--bad)" }), "срыв срока"), h("span", {}, "▏ срок отгрузки")));
-  const rows = all.filter(r => !F || (F === "late" ? r.g.late : r.g.cur === F)).sort((a, b) => a.o.ship.localeCompare(b.o.ship) || a.o.doc.localeCompare(b.o.doc));
+  const lateN = all.filter(r => r.g.late).length, Q = (ST.q || "").trim().toLowerCase();
+  body.append(h("div", { class: "gtop" },
+    chipRow([["", "Все (" + all.length + ")"], ...GSTAGES.map(x => [x.code, x.title + " (" + all.filter(r => r.g.cur === x.code).length + ")"]), ["late", "Просрочено (" + lateN + ")"]], F, k => { ST.gF = k; }),
+    h("div", { class: "daynav gnav" }, h("button", { class: "b", "aria-label": "Неделя назад", onclick: shift(-7) }, "‹"), h("div", { class: "cur" }, fmtD(days[0]) + " – " + fmtD(days[GDAYS - 1])), h("button", { class: "b", "aria-label": "Неделя вперёд", onclick: shift(7) }, "›"),
+      ST.gOff != null && ST.gOff !== -5 ? h("button", { class: "b s", onclick: () => { ST.gOff = -5; render(); } }, "Сегодня") : null)));
+  const rows = all.filter(r => (!F || (F === "late" ? r.g.late : r.g.cur === F)) && (!Q || (r.o.doc + " " + r.o.customer).toLowerCase().includes(Q)))
+    .sort((a, b) => (SORT === "asc" ? 1 : -1) * (a.o.ship.localeCompare(b.o.ship) || a.o.doc.localeCompare(b.o.doc)));
   if (!rows.length) { body.append(h("div", { class: "empty" }, "Нет заказов для этого отбора")); return; }
-  const work = days.map((d, k) => ["label", "pack", "ship"].map(c => all.filter(r => r.g.segs.some(sg => sg.code === c && sg.kind !== "d" && sg.a < k + 1 && sg.b > k)).length));
-  const col = (x, i) => h("div", { class: "gday" + (days[i] === TODAY ? " t" : ["вс", "сб"].includes(wd(days[i])) ? " w" : ""), style: "left:" + (i / GDAYS * 100) + "%;width:" + (100 / GDAYS) + "%" }, x);
-  const head = h("div", { class: "grow gh" }, h("div", { class: "glab", style: "cursor:default" }, h("b", {}, "Заказ"), h("span", {}, "отгрузка · вес")),
-    h("div", { class: "gtr", style: "min-height:64px" }, days.map((d, i) => col([wd(d) + " " + fmtD(d), days[i] >= TODAY ? work[i].map((n, j) => n ? h("small", { class: n > 6 ? "over" : null }, ["раскл. ", "сбор. ", "отгр. "][j] + n) : null) : null], i))));
-  const list = rows.map(({ o, g, kg }) => {
-    const tr = h("div", { class: "gtr" }, days.map((d, i) => col("", i)));
-    g.waits.forEach(w => { const L = Math.max(0, w.a), R = Math.min(GDAYS, w.b); if (R <= L) return; const red = g.late && w.kind !== undefined, why = w.kind === "c" ? (o.grainWait ? "ждёт зерно" : o.problem ? "проблема" : o.admit === "stop" ? "не грузим" : w.code === "ship" ? "собран, ждёт дня отгрузки" : "ждёт") : w.kind === "p" ? "ждёт дня отгрузки" : "ждал";
-      tr.append(h("div", { class: "gwait" + (w.kind === "p" ? " p" : ""), style: "--gc:" + (red ? "var(--bad)" : GCOL[w.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)", title: GSTAGES.find(x => x.code === w.code).title + ": " + why }, (R - L) >= 1.6 ? why : "")); });
-    g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R <= L) return; const red = g.late && sg.kind !== "d";
-      tr.append(h("div", { class: "gbar " + sg.kind + (red ? " late" : ""), style: "--gc:" + (red ? "var(--bad)" : GCOL[sg.code]) + ";left:calc(" + (L / GDAYS * 100) + "% + 1px);width:calc(" + ((R - L) / GDAYS * 100) + "% - 2px)",
-        title: sg.title + (sg.kind === "d" ? " · сделано" : sg.kind === "c" ? " · сейчас" : " · по плану") }, (R - L) >= 0.8 ? sg.short : "")); });
-    const sd = diffDays(o.ship, W0) + 1;
-    if (sd >= 0 && sd <= GDAYS) tr.append(h("div", { class: "gdl" + (g.late ? " late" : ""), style: "left:" + (sd / GDAYS * 100) + "%", title: "Срок отгрузки " + fmtD(o.ship) }));
-    const flags = [g.late ? "просрочен" : "", o.problem ? "проблема" : "", o.admit !== "go" ? ADMIT[o.admit][0] : "", o.moved ? "перенос" : ""].filter(Boolean).join(" · ");
-    return h("div", { class: "grow" + (g.late ? " glate" : "") }, h("button", { class: "glab", onclick: () => { ST.detail = o.id; render(); } }, h("b", {}, "№ " + o.doc.replace(/^[^-]*-0*/, "") + " · " + o.customer),
-      h("span", {}, "отгр. " + fmtD(o.ship) + " · " + (kg != null ? fmtKg(kg) : orderPcs(o) + " шт")), flags ? h("span", { class: "gfl" }, flags) : null), tr); });
-  body.append(h("div", { class: "gwrap" }, h("div", { class: "gin" }, head, ...list)));
-  body.append(h("div", { class: "mut", style: "margin-top:6px" }, "На графике: " + rows.length + " · просрочено: " + rows.filter(r => r.g.late).length + ". Заказ уходит с графика, когда менеджер отметит «Документы изменены в 1С»."));
+  const ti = diffDays(TODAY, W0);
+  const path = ({ o, g }) => { const tr = h("div", { class: "gp" });
+    if (ti >= 0 && ti < GDAYS) tr.append(h("i", { class: "gpt", style: "left:" + ((ti + .5) / GDAYS * 100) + "%" }));
+    g.waits.forEach(w => { const L = Math.max(0, w.a), R = Math.min(GDAYS, w.b); if (R > L) tr.append(h("i", { class: "gpw", style: "--gc:" + (g.late ? "var(--bad)" : GCOL[w.code]) + ";left:" + (L / GDAYS * 100) + "%;width:" + ((R - L) / GDAYS * 100) + "%" })); });
+    g.segs.forEach(sg => { const L = Math.max(0, sg.a), R = Math.min(GDAYS, sg.b); if (R > L) tr.append(h("i", { class: "gps " + sg.kind, title: sg.title, style: "--gc:" + (g.late && sg.kind !== "d" ? "var(--bad)" : GCOL[sg.code]) + ";left:" + (L / GDAYS * 100) + "%;width:" + ((R - L) / GDAYS * 100) + "%" })); });
+    const sd = diffDays(o.ship, W0) + 1; if (sd >= 0 && sd <= GDAYS) tr.append(h("i", { class: "gpd" + (g.late ? " late" : ""), style: "left:" + (sd / GDAYS * 100) + "%", title: "Срок отгрузки " + fmtD(o.ship) }));
+    return tr; };
+  const chip = ([k, t]) => h("span", { class: "sc " + k }, t);
+  const COLS = ["Задача", "Создан", "Отгрузка", "№ заказа", "Состав", "Клиент", "ЧЗ", "Расклейка", "Сборка", "Отгрузка", "Пакеты", "База", "Доставка", "Путь заказа"];
+  const head = h("div", { class: "gtr2 gth" }, COLS.map((c, i) => i === 2 ? h("button", { class: "gsort", onclick: () => { ST.gSort = SORT === "asc" ? "desc" : "asc"; render(); }, title: "Сортировать по сроку отгрузки" }, "Отгрузка " + (SORT === "asc" ? "↑" : "↓"))
+    : i === 13 ? h("span", { class: "gpdays", style: "grid-template-columns:repeat(" + GDAYS + ",1fr)" }, days.map(d => h("i", { class: d === TODAY ? "t" : "" }, fmtD(d).slice(0, 2)))) : h("span", {}, c)));
+  const list = rows.map(r => { const o = r.o, packs = (o.f && o.f.label && o.f.label.packs) || "";
+    return h("div", { class: "gtr2" + (r.g.late ? " late" : ""), onclick: () => { ST.detail = o.id; render(); } },
+      chip(taskChip(o, r.g.late)), h("span", { class: "dt" }, fmtD(o.created)), h("span", { class: "dt ship" + (r.g.late ? " late" : o.ship === TODAY ? " today" : "") }, fmtD(o.ship)),
+      h("b", { class: "doc" }, o.doc), h("span", { class: "cmp", title: o.sostav || "" }, o.sostav || "—"), h("span", { class: "cus", title: o.customer }, o.customer),
+      h("span", { class: "cz" }, o.cz ? "✓" : ""), chip(stCell(o, "label")), chip(stCell(o, "pack")), chip(stCell(o, "ship")),
+      h("span", { class: "pk" }, packs ? String(packs) : ""), h("span", { class: "bs" }, o.base || ""), h("span", { class: "dl", title: o.addr || "" }, o.deliv || ""), path(r)); });
+  body.append(h("div", { class: "gtw" }, h("div", { class: "gtin" }, head, ...list)),
+    h("div", { class: "gleg" }, GSTAGES.map(x => h("span", {}, h("i", { style: "background:" + GCOL[x.code] }), x.title)), h("span", {}, h("i", { style: "background:var(--bad)" }), "срыв срока"), h("span", {}, "│ срок отгрузки · оранжевая линия — сегодня"), h("span", { class: "mut" }, "Строк: " + rows.length + " · просрочено: " + rows.filter(r => r.g.late).length)));
 }
 
 const VIEWS = {
@@ -1278,10 +1357,11 @@ const VIEWS = {
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
     if (isMgr()) body.append(chipRow([["", "Все этапы"], ...STAGES.map(x => [x.code, x.title])], ST.stageF || "", k => { ST.stageF = k; }));
+    if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     const cols = h("div", { class: "cols" });
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
-      const list = active.filter(o => stageOn(o, D) === s.code).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
+      const list = active.filter(o => stageOn(o, D) === s.code && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY)).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
       const nxt = si + 1 < STAGES.length ? STAGES[si + 1].title : "Готово";
       col.append(h("div", { class: "blk " + s.code }, h("span", {}, s.title), h("i", {}, list.length)));
       if (!list.length) col.append(h("div", { class: "mut" }, "Нет заказов"));
@@ -1298,7 +1378,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          o.lines0 && !past ? h("div", { class: "pill blue", style: "align-self:flex-start" }, "частично собран: остаток после прошлой смены") : null,
+          o.lines0 && !past ? h("div", { class: "pill blue", style: "align-self:flex-start" }, (o.stage === "label" ? "частично расклеен" : "частично собран") + ": остаток после прошлой части") : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
@@ -1344,7 +1424,7 @@ const VIEWS = {
     const fin = ST.orders.filter(o => stageOn(o, D) === "done" && (o.hist.filter(e => e[1] === "done")[0] || [])[0] === D);
     body.append(h("div", { class: "mut" }, "В работе: " + active.length + " · перенесено: " + active.filter(o => shipOn(o, D) < D).length + " · на допроверке: " + active.filter(o => o.hold && !past).length + " · выполнено: " + fin.length));
     STAGES.forEach(s => {
-      const list = active.filter(o => stageOn(o, D) === s.code).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
+      const list = active.filter(o => stageOn(o, D) === s.code && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY)).sort((a, b) => shipOn(a, D).localeCompare(shipOn(b, D)));
       body.append(h("div", { class: "blk " + s.code }, h("span", {}, s.title), h("i", {}, list.length)));
       if (!list.length) body.append(h("div", { class: "mut", style: "margin-bottom:6px" }, "Нет заказов"));
       list.forEach(o => body.append(orderCard(o, { day: D, extra: !past && (ST.role === "manager" || ST.role === "boss") ? [h("div", { class: "row" },
@@ -1373,16 +1453,19 @@ const VIEWS = {
     const fin = ST.orders.filter(o => o.stage === "done" && o.done === TODAY), late = A.filter(o => o.ship < TODAY);
     const num = v => parseFloat(String(v || "").replace(",", ".")) || 0;
     const kg = ST.orders.filter(o => o.stage === "done" || o.stage === "ship").reduce((a, o) => a + num(Object.assign({}, ...Object.values(o.f)).pcs), 0);
-    const go = (t, f) => () => { if (t === "orders") t = "list"; ST.tab = t; if (t === "list") { ST.filter = f || "work"; ST.q = ""; } else if (f) ST.filter = f; render(); };
+    const go = (t, f) => () => { if (t === "orders") t = "list"; ST.tab = t; ST.detail = null;
+      if (t === "list") { ST.q = ""; ST.stageF = ""; ST.gF = ""; ST.tF = ""; ST.lateF = false;
+        if (f === "late") { ST.filter = "work"; ST.gF = "late"; ST.lateF = true; } else ST.filter = f || "work"; }   // 10.12: каждая плитка ведёт в свой отбор, в любом виде (плитки, график, таблица)
+      else if (f) ST.filter = f; render(); };
     const tile = (n, t, cls, to, f) => h("button", { class: "tile " + (cls || ""), onclick: go(to, f) }, h("b", {}, n), h("span", {}, t));
     body.append(h("div", { class: "ph2" }, "Сводка · " + fmtD(TODAY) + ".2026"),
-      h("div", { class: "tiles" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
+      h("div", { class: "tiles" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list", "late"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
     body.append(h("div", { class: "blk done wide" }, h("span", {}, "По этапам"), h("i", {}, A.length)));
     // 10.12: путь заказа вместо полосок-«загрузки»: этапы по порядку, в каждом — сколько заказов сейчас и кто взял
     const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
     body.append(h("div", { class: "pipe" }, STAGES.map((s, i) => { const l = A.filter(o => o.stage === s.code), who = [...new Set(l.filter(o => o.taker).map(o => roleName(o.taker)))], late = l.filter(o => o.ship < TODAY).length;
       return [i ? h("span", { class: "parr", "aria-hidden": "true" }, "→") : null,
-        h("button", { class: "pst", style: "--sc:" + (SC[s.code] || "#E7E5E4"), onclick: () => { ST.stageF = s.code; ST.tab = "list"; ST.filter = "work"; ST.q = ""; render(); } },
+        h("button", { class: "pst", style: "--sc:" + (SC[s.code] || "#E7E5E4"), onclick: () => { ST.tab = "list"; ST.filter = "work"; ST.q = ""; ST.detail = null; ST.lateF = false; ST.stageF = s.code; ST.gF = s.code; ST.tF = s.code; render(); } },
           h("span", { class: "pt" }, s.title), h("b", {}, String(l.length)), h("span", { class: "ptd" }, "на сегодня: ", h("b", {}, String(l.filter(o => o.ship === TODAY).length))), h("span", { class: "pw" }, l.length ? (who.length ? "в работе: " + who.join(", ") : "ещё не взяли") : "пусто"),
           late ? h("span", { class: "pill warn" }, "просрочено " + late) : null)]; }).flat()));
     { const RM = ST.rawMode || "week", open = RM === "today" ? toPack().filter(o => o.ship <= TODAY) : toPack();   // 10.12: «на сегодня» — только заказы с отгрузкой сегодня и просроченные, против готового сейчас (обжаренное сегодня идёт на завтра)
@@ -1397,7 +1480,7 @@ const VIEWS = {
           h("div", { class: "row" }, h("button", { class: "b s", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rweek = 0; render(); } }, "График обжарки ›"), h("button", { class: "b s", onclick: () => rawListSheet() }, "Сорта сырья"))) : h("div", { class: "mut" }, RM === "today" ? "На сегодня несобранных заказов с сырьём нет" : "Нет заказов с сырьём из списка")); }
     body.append(h("div", { class: "blk done" }, h("span", {}, "Требует внимания"), h("i", {}, P.length)));
     if (!P.length) body.append(h("div", { class: "mut" }, "Проблем нет"));
-    P.forEach(o => body.append(h("button", { class: "ocard lnk", onclick: go("prob") }, h("div", { class: "row sp" }, h("span", { class: "num" }, "№ " + o.doc), h("span", { class: "mut" }, o.customer)), h("div", { class: "row" }, problemsOf(o).map(([k, t]) => h("span", { class: "pill " + k }, t))), o.problem && o.problem.text ? h("div", { class: "mut" }, o.problem.text) : null)));
+    P.forEach(o => body.append(h("button", { class: "ocard lnk", onclick: () => { ST.detail = o.id; render(); } }, h("div", { class: "row sp" }, h("span", { class: "num" }, "№ " + o.doc), h("span", { class: "mut" }, o.customer)), h("div", { class: "row" }, problemsOf(o).map(([k, t]) => h("span", { class: "pill " + k }, t))), o.problem && o.problem.text ? h("div", { class: "mut" }, o.problem.text) : null)));
     { const gw = ST.orders.filter(o => o.grainWait && o.stage !== "done"); body.append(h("div", { class: "blk label" }, h("span", {}, "Ждут зерно"), h("i", {}, gw.length))); if (!gw.length) body.append(h("div", { class: "mut" }, "Нет")); gw.forEach(o => body.append(h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("span", { class: "num" }, "№ " + o.doc), h("span", { class: "mut" }, o.customer)), h("div", { class: "mut" }, (o.grainWait.text || "Не хватило зерна") + " · " + o.grainWait.by + ", " + fmtD(o.grainWait.date))))); }
     const G = ST.grain;
     body.append(h("div", { class: "blk done" }, h("span", {}, "Остаток зерна"), h("i", {}, G.length ? fmtD(G[0].day) : "нет")),
@@ -1925,7 +2008,31 @@ function posCol(M, d) {
     tot ? h("small", { class: "mut", style: "font-size:11px;padding:0 4px" }, "всего на вход " + fmtKg(tot)) : null);
 }
 // Варианты показа «Сколько обжарим» (для выбора владельцем, 10.12): A — столбики по сортам, B — хватит ли (готово против нужно), C — тепловая таблица
-function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecastCover() : v === "C" ? forecastHeat(W) : forecastBars(W); }
+function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecastCover() : v === "C" ? forecastHeat(W) : v === "D" ? forecastSorts(W) : forecastBars(W); }
+// D (владелец 10.12): «по полувзгляду» — по каждому сорту строка: сколько пожарим по дням, сколько уже пожарено, хватит ли на заказы
+function forecastSorts(W) {
+  const days = weekDays(W), by = {}, done = {};
+  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; if (!c.prod) return; (by[c.prod] = by[c.prod] || {})[d] = ((by[c.prod] || {})[d] || 0) + cellKg(k); if (c.fact) done[c.prod] = (done[c.prod] || 0) + c.fact.outKg; });
+  const need = needLeftTotals(toPack()), names = [...new Set([...Object.keys(by), ...Object.keys(need)])];
+  const rows = names.map(n => { const wk = Object.values(by[n] || {}).reduce((a, v) => a + v, 0), nd = Math.round(need[n] || 0), have = Math.round((ST.roasted[n] || 0) + planLeft(n)); return { n, wk, nd, bal: have - nd, done: done[n] || 0 }; })
+    .sort((a, b) => (a.bal < 0) - (b.bal < 0) ? (b.bal < 0) - (a.bal < 0) : a.bal - b.bal || b.wk - a.wk);
+  rows.sort((a, b) => (b.bal < 0) - (a.bal < 0) || b.wk - a.wk);
+  const short = rows.filter(r => r.bal < 0), mx = Math.max(1, ...rows.flatMap(r => Object.values(by[r.n] || {})));
+  const todayAll = Object.values(by).reduce((a, x) => a + (x[TODAY] || 0), 0), weekAll = rows.reduce((a, r) => a + r.wk, 0);
+  const todayDone = weekCells(W).filter(k => kparts(k).d === TODAY && ST.plan[k].fact).reduce((a, k) => a + ST.plan[k].fact.outKg, 0);
+  return h("div", { class: "fchart fsorts" },
+    h("div", { class: "fsum" },
+      h("div", {}, h("b", {}, fmtNum(Math.round(todayDone)) + " / " + fmtNum(Math.round(todayAll)) + " кг"), h("span", {}, "пожарено сегодня из плана")),
+      h("div", {}, h("b", {}, fmtNum(Math.round(weekAll)) + " кг"), h("span", {}, "пожарим за неделю")),
+      h("div", { class: short.length ? "bad" : "ok" }, h("b", {}, short.length ? "−" + fmtNum(-short.reduce((a, r) => a + r.bal, 0)) + " кг" : "хватает"), h("span", {}, short.length ? "не хватает на заказы · сортов: " + short.length : "на все заказы недели"))),
+    h("div", { class: "fsr fsh" }, h("span", {}, "Сорт"), h("span", { class: "fdays", style: "grid-template-columns:repeat(" + days.length + ",1fr)" }, days.map(([t, d]) => h("i", { class: d === TODAY ? "t" : "" }, t))), h("span", { class: "n" }, "За неделю"), h("span", { class: "n" }, "На заказы")),
+    rows.map(r => h("div", { class: "fsr" + (r.bal < 0 ? " bad" : "") },
+      h("span", { class: "fsn" }, h("i", { style: "background:" + pcol(r.n) }), r.n),
+      h("span", { class: "fdays", style: "grid-template-columns:repeat(" + days.length + ",1fr)" }, days.map(([, d]) => { const v = (by[r.n] || {})[d] || 0;
+        return h("i", { class: (d === TODAY ? "t " : "") + (d < TODAY ? "p" : ""), style: v ? "--a:" + (0.25 + 0.75 * v / mx) + ";--c:" + pcol(r.n) : "" }, v ? fmtNum(Math.round(v)) : "·"); })),
+      h("span", { class: "n" }, h("b", {}, r.wk ? fmtNum(Math.round(r.wk)) : "—")),
+      h("span", { class: "n" }, r.bal < 0 ? h("span", { class: "pill bad" }, "не хватает " + fmtNum(-r.bal) + " кг") : h("span", { class: "fok" }, r.nd ? "хватит, +" + fmtNum(r.bal) : "—")))));
+}
 function forecastCover() {
   const rows = coverByDay(); if (!rows.length) return h("div", { class: "mut" }, "Заказов, которым ещё нужен кофе, нет.");
   const days = rows[0].cells.map(c => c.d), sum = (i, f) => rows.reduce((a, r) => a + r.cells[i][f], 0);
