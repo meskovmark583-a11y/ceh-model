@@ -146,6 +146,8 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 .ttc{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttp{display:flex;gap:3px}.ttp i{flex:1;height:6px;border-radius:3px;background:#eee6da}.ttp i.d{background:#bfb3a3}.ttp i.on{background:var(--sc)}
 .ttw{font-size:12px;color:#b03a2e;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttw.ok{color:#3d6aa8}
+.srow{width:100%;background:none;border:0;border-bottom:1px solid #f0ebe3;font:inherit;text-align:left;cursor:pointer;color:inherit}.srow:hover{background:#faf6f0}.plr.pok{opacity:.6}
+.plr.mixr{background:#eef7f1;margin:0 -12px;padding:8px 12px}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
 .plr .plc{flex:1;min-width:140px;font-weight:600}.plr .late{color:#c0392b;font-weight:700}.plr .b.s{margin-left:auto}.plr .pill.ok{margin-left:auto}
 .mixc{border-left:5px solid #2b8a63;display:flex;flex-direction:column;gap:6px}
@@ -746,7 +748,7 @@ function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
 function roleOfStage(code) { return (STAGES.find(s => s.code === code) || {}).role; }
 // 10.12: значки меню — линейные SVG вместо символов
-const TICON = { plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+const TICON = { bysort: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', orders: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', mine: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   rplan: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>', rlog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',
   store: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-7h8v7"/>', prob: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>', staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21.5 19"/>',
@@ -757,7 +759,7 @@ function tabsFor(role) {
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"]];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
   if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
-  const t = [...(role === "packer" ? [["plan", "★", "План смены"]] : []), ["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
+  const t = [...(role === "packer" ? [["plan", "★", "План смены"], ["bysort", "◎", "По сортам"]] : []), ["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   if (role === "loader") t.push(["zone", "▣", "Зона отгрузки"]);
   return t;
 }
@@ -1719,7 +1721,54 @@ function planView(body) {
   body.append(P.wait.length ? h("div", { class: "ocard plist2" }, P.wait.map(x => h("div", { class: "plr" }, h("b", {}, "№ " + x.o.doc.slice(-4)), h("span", { class: "plc" }, x.o.customer),
     h("span", { class: x.o.ship < TODAY ? "late" : "mut" }, fmtD(x.o.ship)), h("span", { class: "late" }, "не хватает: " + x.miss.map(([n, v]) => n + " " + fmtKg(v)).join(", "))))) : h("div", { class: "mut" }, "Зерна хватает на все заказы на сборке."));
 }
+/* ---- «По сортам» (владелец 12.12, гипотеза): фасовщик собирает не по заказам, а по сорту — нажал «Бразилия»,
+   видит все заказы, где она есть, сколько штук и кг в каждом; один человек собирает Бразилию, другой — другой сорт.
+   Отметка «собрано» ставится на позицию заказа — та же, что в «Моих заказах». Сначала уезжает сегодня, потом завтра, потом позже. */
+function sortLines() {
+  const G = {};
+  ST.orders.filter(o => o.stage === "pack" && !o.problem).sort((a, b) => a.ship.localeCompare(b.ship)).forEach(o => o.lines.forEach((l, i) => {
+    const n = Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0];
+    (G[n] = G[n] || []).push({ o, i, l, kg: lineKg(o, i) || 0, ship: o.ship }); }));
+  // владелец 12.12: если сорт нужен в смесь на сегодня — эта смесь выше заказов на послезавтра. Строка «в смесь» по дате самого раннего её заказа
+  const P = shiftPlan();
+  Object.entries(P.mixes).forEach(([b, m]) => { const byDay = {}; m.orders.forEach(o => { (byDay[o.ship] = byDay[o.ship] || []).push(o); });
+    const tot = m.orders.reduce((t, o) => t + needLeft(o)[b], 0);
+    Object.entries(byDay).forEach(([d, os]) => { const share = os.reduce((t, o) => t + needLeft(o)[b], 0) / tot;
+      mixParts(b, m.kg * share).forEach(([c, kg]) => { (G[c] = G[c] || []).push({ mix: b, orders: os, kg: r2(kg), ship: d }); }); }); });
+  Object.values(G).forEach(L => L.sort((a, b) => a.ship.localeCompare(b.ship) || (b.mix ? 1 : 0) - (a.mix ? 1 : 0)));
+  return G;
+}
+function bySortView(body) {
+  const G = sortLines(), P0 = shiftPlan(), BAG = 20, tm = addDays(TODAY, 1), when = d => d < TODAY ? "просрочено" : d === TODAY ? "сегодня" : d === tm ? "завтра" : fmtD(d);
+  if (ST.sortSel && G[ST.sortSel]) {
+    const n = ST.sortSel, L = G[n], kg = r2(L.reduce((t, x) => t + x.kg, 0)), isOk = x => x.mix ? false : pkGet(x.o, x.i).ok, left = r2(L.filter(x => !isOk(x)).reduce((t, x) => t + x.kg, 0)), st = ST.roasted[n] || 0;
+    let run = st;                                            // склад делим по очереди строк: что не помещается — «не хватит», ниже по приоритету
+    const waitO = new Set(P0.wait.map(w => w.o));         // заказ, который целиком не собрать (не хватает другого сорта), зерно не занимает
+    const cover = L.map(x => { if (isOk(x)) return true; if (!x.mix && waitO.has(x.o)) return "wait"; run = r2(run - x.kg); return run >= -0.001; });
+    body.append(h("div", { class: "fullw" }, h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { ST.sortSel = null; render(); } }, "‹ Все сорта"),
+      h("div", { class: "ph2" }, n), h("div", { class: "row" }, h("span", { class: "pill blue" }, "всего " + fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."), h("span", { class: "pill" }, "осталось собрать " + fmtKg(left)),
+        h("span", { class: "pill " + (st >= left ? "ok" : "bad") }, "на складе " + fmtKg(st) + (st >= left ? " — хватает" : " — не хватает " + fmtKg(r2(left - st))))),
+      h("div", { class: "ocard plist2" }, L.map((x, j) => { if (x.mix) return h("div", { class: "plr mixr" }, h("b", {}, "В смесь"), h("span", { class: "plc" }, "«" + x.mix + "» для " + x.orders.map(o => "№ " + o.doc.slice(-4)).join(", ")),
+          h("span", { class: x.ship < TODAY ? "late" : x.ship === TODAY ? "late" : "mut" }, when(x.ship)), h("b", {}, fmtKg(x.kg)), cover[j] ? null : h("span", { class: "late" }, "не хватит зерна"),
+          h("button", { class: "b s", onclick: () => mixSheet(x.mix, P0.mixes[x.mix].kg, P0.mixes[x.mix].orders) }, "Смешать…"));
+        const ok = pkGet(x.o, x.i).ok;
+        return h("label", { class: "plr" + (ok ? " pok" : ""), style: "cursor:pointer" }, h("input", { type: "checkbox", checked: ok, onchange: e => { okLine(x.o, x.i, e.target.checked); render(); } }),
+          h("b", {}, "№ " + x.o.doc.slice(-4)), h("span", { class: "plc" }, x.o.customer), h("span", { class: x.o.ship < TODAY ? "late" : "mut" }, when(x.o.ship)),
+          h("span", {}, x.l[0].replace(/^[^,]*,\s*/, "")), h("b", {}, x.l[1] + " " + x.l[2]), h("span", { class: "mut" }, fmtKg(x.kg)), cover[j] === "wait" ? h("span", { class: "pill warn" }, "ждёт: " + P0.wait.find(w => w.o === x.o).miss.map(([m, v]) => m + " " + fmtKg(v)).join(", ")) : cover[j] ? null : h("span", { class: "late" }, "не хватит зерна — сначала то, что выше")); })),
+      L.some(x => !x.mix && !pkGet(x.o, x.i).ok) ? h("button", { class: "b g", style: "align-self:flex-start", onclick: () => { L.filter((x, j) => !x.mix && cover[j] === true).forEach(x => okLine(x.o, x.i, true)); say(n + ": отмечено собранным во всех заказах"); } }, "Собрал всё, на что хватает зерна — отметить") : h("div", { class: "pill ok", style: "align-self:flex-start" }, "Сорт собран во всех заказах ✓"),
+      h("div", { class: "mut" }, "Отметка — та же, что в заказе: когда в заказе собраны все сорта, его передают дальше в «Моих заказах».")));
+    return;
+  }
+  body.append(h("div", { class: "fullw" }, h("div", { class: "ph2" }, "По сортам · " + fmtD(TODAY)), h("div", { class: "mut" }, "Нажмите на сорт — увидите все заказы, где он нужен, и сколько. Сначала то, что уезжает сегодня."),
+    h("div", { class: "ocard plist2" }, Object.entries(G).sort((a, b) => (a[1][0].ship.localeCompare(b[1][0].ship)) || b[1].length - a[1].length).map(([n, L]) => {
+      const R = L.filter(x => !x.mix), kg = r2(L.reduce((t, x) => t + x.kg, 0)), done = R.filter(x => pkGet(x.o, x.i).ok).length, today = L.filter(x => x.ship <= TODAY).length, ords = new Set(R.map(x => x.o.id)).size, mx = L.filter(x => x.mix).length;
+      return h("button", { class: "plr srow", onclick: () => { ST.sortSel = n; render(); } }, h("b", { class: "plc" }, n), h("span", {}, ords + " " + (ords === 1 ? "заказ" : ords < 5 ? "заказа" : "заказов") + (mx ? " + в смесь" : "")),
+        today ? h("span", { class: "late" }, "сегодня: " + today) : h("span", { class: "mut" }, "ближайший " + when(L[0].ship)), h("span", {}, fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."),
+        h("span", { class: "pill " + (done === L.length ? "ok" : "") }, "собрано " + done + " из " + R.length), h("span", { class: "mut" }, "›")); }))));
+}
+
 const VIEWS = {
+  bysort(body) { bySortView(body); },
   plan(body) { planView(body); },
   clients: (body) => clientsView(body),
   order: VIEWS_ORDER,
