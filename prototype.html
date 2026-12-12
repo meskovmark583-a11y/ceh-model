@@ -154,6 +154,8 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{min-height:128px;padding:8px 10px}body:not(.desk) .stt .stk{font-size:20px}body:not(.desk) .stt b{font-size:13.5px}
 @media (max-width:520px){.stg{grid-template-columns:1fr 1fr;gap:8px}.stt{min-height:128px;padding:8px 10px}.stt .stk{font-size:20px}}
 .plr.mixr{background:#eef7f1;margin:0 -12px;padding:8px 12px}
+.cpb{background:#faf6f0;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;gap:4px}.cpb b{font-size:13px}.cpbar{height:8px;border-radius:4px;background:#eee6da;overflow:hidden}.cpbar i{display:block;height:100%;background:#3d8bd0}
+.cpb.full{background:#e6f4ec}.cpb.full .cpbar i{background:#2b8a63}.cpb.none b{color:#8a7d6b;font-weight:500}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
 .plr .plc{flex:1;min-width:140px;font-weight:600}.plr .late{color:#c0392b;font-weight:700}.plr .b.s{margin-left:auto}.plr .pill.ok{margin-left:auto}
 .mixc{border-left:5px solid #2b8a63;display:flex;flex-direction:column;gap:6px}
@@ -812,7 +814,7 @@ async function initStore() {
 function mgrTiles(body, active, D) {
   const G = ST.tg || "ship", SF = ST.shipF || "";
   const inF = o => { const sd = shipOn(o, D); return (!SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)))
-    && (!ST.stageF || stageOn(o, D) === ST.stageF) && (!ST.lateF || sd < TODAY); };
+    && (!ST.stageF || stageOn(o, D) === ST.stageF) && (!ST.lateF || sd < TODAY) && cFilt(o); };
   const L = active.filter(inF).sort((a, b) => (!!b.problem - !!a.problem) || (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
   body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Группировать:"), h("div", { class: "seg2" }, [["ship", "По дате отгрузки"], ["stage", "По этапам"], ["client", "По клиентам"]].map(([k, t]) =>
     h("button", { class: G === k ? "on" : "", "aria-pressed": String(G === k), onclick: () => { ST.tg = k; render(); } }, t)))));
@@ -835,7 +837,7 @@ function mgrTiles(body, active, D) {
         h("div", { class: "ttc" }, o.customer),
         h("div", { class: "ttp" }, STAGES.map((x, i) => h("i", { class: i < si ? "d" : i === si ? "on" : "" }))),
         h("div", { class: "tt1" }, h("span", {}, STAGES[si] ? STAGES[si].title : ""), h("span", { class: "mut" }, (planKg(o) ? fmtKg(planKg(o)) : "") + (o.taker ? " · " + roleName(o.taker).split(" ")[0] : " · не взяли"))),
-        o.problem ? h("div", { class: "ttw" }, "⚠ " + o.problem.reason) : idxs(o).some(i => pkGet(o, i).ok) && st === "pack" ? h("div", { class: "ttw ok" }, "собрано позиций " + idxs(o).filter(i => pkGet(o, i).ok).length + " из " + idxs(o).length) : o.lines0 ? h("div", { class: "ttw ok" }, "частично: " + partProg(o).done + " из " + partProg(o).total + " " + partProg(o).unit) : null);
+        o.problem ? h("div", { class: "ttw" }, "⚠ " + o.problem.reason) : ["label", "pack"].includes(st) && collectProg(o).state !== "none" ? h("div", { class: "ttw ok" }, (collectProg(o).state === "full" ? (st === "label" ? "расклеено" : "собрано") + " полностью ✓" : (st === "label" ? "расклеено " : "собрано ") + Math.round(collectProg(o).done / collectProg(o).total * 100) + " %")) : o.lines0 ? h("div", { class: "ttw ok" }, "частично: " + partProg(o).done + " из " + partProg(o).total + " " + partProg(o).unit) : null);
     })));
   });
 }
@@ -846,6 +848,18 @@ function steps(o, D) {
 function isKraft(n) { return /крафт|мешо?к/i.test(n); }
 // Владелец 12.12: отметили сорт в заказе (в «По сортам» или в сборке) — в «Листе» и плитках видно «собрано позиций 1 из 5».
 // Склад при отметке не меняется: зерно списывается, когда заказ или часть передают дальше («Передать» / «Сохранить отмеченное как часть»).
+// Владелец 12.12: «загрузка» сборки в «Листе» — сколько кг заказа уже собрано: сданные части + отмеченные позиции (в т. ч. из «По сортам»)
+function collectProg(o) { const kgOf = ls => ls.reduce((t, l) => t + (wOf(l[0]) || 0) * (+l[1] || 0), 0);
+  const total = kgOf(o.lines0 || o.lines), passed = o.lines0 ? Math.max(0, total - kgOf(o.lines)) : 0, IX = idxs(o), tk = IX.filter(i => pkGet(o, i).ok);
+  const ticked = tk.reduce((t, i) => t + (lineKg(o, i) || 0), 0), done = Math.min(total, passed + ticked);
+  return { total: r2(total), done: r2(done), state: done <= 0.001 ? "none" : done >= total - 0.01 ? "full" : "part", tk: tk.length, n: IX.length, names: tk.map(i => o.lines[i][0].split(",")[0]) }; }
+function progBar(o) { if (!["label", "pack"].includes(o.stage)) return null; const c = collectProg(o); if (!c.total) return null;
+  const w = o.stage === "label" ? "Расклеено" : "Собрано", pc = Math.round(c.done / c.total * 100);
+  return h("div", { class: "cpb " + c.state }, h("div", { class: "row sp" }, h("b", {}, c.state === "full" ? w + " полностью ✓" : c.state === "none" ? "Ещё не начали" : w + " " + fmtKg(c.done) + " из " + fmtKg(c.total)), h("span", { class: "mut" }, pc + " %")),
+    h("div", { class: "cpbar" }, h("i", { style: "width:" + pc + "%" })), c.names.length && c.state !== "full" ? h("small", { class: "mut" }, "отмечено: " + c.names.join(", ")) : null); }
+const cFilt = o => { const F = ST.cF || ""; return !F || !["label", "pack"].includes(o.stage) ? !F : collectProg(o).state === F; };
+function cFiltBar() { const F = ST.cF || ""; return h("div", { class: "shipf" }, h("span", { class: "mut" }, "Готовность:"), h("div", { class: "seg2" }, [["", "Все"], ["none", "Не начаты"], ["part", "Частично"], ["full", "Собраны полностью"]].map(([k, t]) =>
+  h("button", { class: F === k ? "on" : "", "aria-pressed": String(F === k), onclick: () => { ST.cF = k; render(); } }, t)))); }
 function tickPill(o) { if (!["label", "pack"].includes(o.stage)) return null; const IX = idxs(o), t = IX.filter(i => pkGet(o, i).ok);
   if (!t.length || t.length === IX.length && !o.lines0) return t.length === IX.length ? h("span", { class: "pill ok", style: "align-self:flex-start" }, "все позиции отмечены — можно передавать") : null;
   return h("span", { class: "pill blue", style: "align-self:flex-start;white-space:normal" }, "собрано позиций " + t.length + " из " + IX.length + ": " + t.map(i => o.lines[i][0].split(",")[0]).join(", ")); }
@@ -1863,6 +1877,7 @@ const VIEWS = {
       body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Отгрузка:"), h("div", { class: "seg2" }, [["", "Все"], ["late", "Просрочено"], ["today", "Сегодня"], ["tom", "Завтра · " + fmtD(tm)], ["later", "Позже"]].map(([k, t]) =>
         h("button", { class: SF === k ? "on" : "", "aria-pressed": String(SF === k), onclick: () => { ST.shipF = k; render(); } }, t))),
         h("button", { class: "chip", onclick: () => { ST.bSort = BS === "asc" ? "desc" : "asc"; render(); } }, BS === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))); }
+    if (!past) body.append(cFiltBar());
     if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     if (isMgr()) { mgrTiles(body, active, D); return; }      // владелец 12.12: у директора и менеджера — компактные плитки с группировкой
@@ -1870,7 +1885,7 @@ const VIEWS = {
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
       const SF = ST.shipF || "", inF = o => { const sd = shipOn(o, D); return !SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)); };
       // владелец 12.12: заказ, взятый в работу, уходит из «Листа» — сдают его только в «Мои заказы» (там и частичная сдача), без второго пути
-      const list = active.filter(o => stageOn(o, D) === s.code && inF(o) && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY) && (isMgr() || past || !o.taker)).sort((a, b) => (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
+      const list = active.filter(o => stageOn(o, D) === s.code && inF(o) && (past || cFilt(o)) && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY) && (isMgr() || past || !o.taker)).sort((a, b) => (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
       const nxt = si + 1 < STAGES.length ? STAGES[si + 1].title : "Готово";
       col.append(h("div", { class: "blk " + s.code }, h("span", {}, s.title), h("i", {}, list.length)));
       const taken = !isMgr() && !past ? active.filter(o => stageOn(o, D) === s.code && o.taker && inF(o)) : [];
@@ -1890,7 +1905,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          o.lines0 && !past ? partBar(o) : null, !past ? tickPill(o) : null,
+          !past ? progBar(o) : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
