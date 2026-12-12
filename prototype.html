@@ -176,7 +176,7 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .rept{width:100%;border-collapse:collapse;font-size:13px}.rept th{position:sticky;top:0;background:#2b1f18;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
 .rept td{padding:6px 10px;border-bottom:1px solid #f0ebe3;white-space:nowrap}.rept td.r{text-align:right}.rept tbody tr:nth-child(even){background:#faf6f0}.rept tfoot td{font-weight:700;background:#efe6d8;border-top:2px solid #c8793a;position:sticky;bottom:0}
 .cvwrap{background:#fff;border:1px solid #e2dbd0;border-radius:14px;overflow:auto;grid-column:1/-1;width:max-content;max-width:100%}
-.cvt2{border-collapse:collapse;font-size:14px;table-layout:fixed}.cvt2 col.cn{width:150px}.cvt2 col.cs{width:76px}.cvt2 col.cd{width:96px}.cvt2 th{font-weight:600;color:#7a6657;padding:10px 8px 8px;text-align:right;border-bottom:1px solid #e2dbd0;white-space:nowrap}.cvt2 th small{display:block;font-weight:400;font-size:11px;color:#a08f80}
+.cvt2{border-collapse:collapse;font-size:14px;table-layout:fixed}.cvt2 col.cn{width:150px}.cvt2 col.cs{width:76px}.cvt2 col.cd{width:96px}.cvt2 col.cw{width:120px}.cvt2 .wk{background:#f4efe6;border-left:2px solid #e2dbd0}.cvt2 th{font-weight:600;color:#7a6657;padding:10px 8px 8px;text-align:right;border-bottom:1px solid #e2dbd0;white-space:nowrap}.cvt2 th small{display:block;font-weight:400;font-size:11px;color:#a08f80}
 .cvt2 th.l,.cvt2 td.l{text-align:left}.cvt2 td{padding:5px 10px;text-align:right;border-bottom:1px solid #f3eee6;height:40px}.cvt2 tr:hover td{background:#fbf8f3}
 .cvt2 td.l{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvbar{display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:8px;vertical-align:-3px}
 .cvt2 .td{background:#fbf6ee}.cvt2 th.td{color:#2b1f18}.cvt2 td.bad{background:#fdeeec}.cvc{display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px}.cvc b{font-size:19px;font-weight:800;line-height:1.1}
@@ -851,11 +851,10 @@ async function initStore() {
 // Владелец 12.12: плитки директора — одного размера, только главное (номер, клиент, отгрузка, этап, кг, кто взял, проблема).
 // Всё остальное — по нажатию в карточке заказа. Группировка: по этапам, по дате отгрузки, по клиентам; проблемные — первыми в группе.
 function mgrTiles(body, active, D) {
-  const G = ST.tg || "ship", SF = ST.shipF || "";
-  const inF = o => { const sd = shipOn(o, D); return (!SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)))
-    && (!ST.stageF || stageOn(o, D) === ST.stageF) && (!ST.lateF || sd < TODAY) && cFilt(o); };
+  const G = ST.tg === "stage" ? "stage" : "ship";
+  const inF = o => !ST.lateF || shipOn(o, D) < TODAY;
   const L = active.filter(inF).sort((a, b) => (!!b.problem - !!a.problem) || (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
-  body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Группировать:"), h("div", { class: "seg2" }, [["ship", "По дате отгрузки"], ["stage", "По этапам"], ["client", "По клиентам"]].map(([k, t]) =>
+  body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Группировать:"), h("div", { class: "seg2" }, [["ship", "По дате отгрузки"], ["stage", "По этапам"]].map(([k, t]) =>
     h("button", { class: G === k ? "on" : "", "aria-pressed": String(G === k), onclick: () => { ST.tg = k; render(); } }, t)))));
   const tm = addDays(D, 1), shipGrp = o => { const sd = shipOn(o, D); return sd < D ? "Просрочено" : sd === D ? "Сегодня · " + fmtD(D) : sd === tm ? "Завтра · " + fmtD(tm) : "Позже"; };
   const key = G === "stage" ? o => STAGES.find(x => x.code === stageOn(o, D)).title : G === "client" ? o => o.customer : shipGrp;
@@ -2069,12 +2068,12 @@ const VIEWS = {
     const fin = ST.orders.filter(o => stageOn(o, D) === "done" && (o.hist.filter(e => e[1] === "done")[0] || [])[0] === D);
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
-    if (isMgr()) body.append(chipRow([["", "Все этапы"], ...STAGES.map(x => [x.code, x.title])], ST.stageF || "", k => { ST.stageF = k; }));
-    { const SF = ST.shipF || "", BS = ST.bSort || "asc", tm = addDays(D, 1);     // 11.12: отбор и сортировка по дате отгрузки — у всех, кто видит лист
+    /* владелец 12.12: у директора в плитках — только «Группировать» (по дате отгрузки / по этапам); строки этапов, отгрузки и готовности убраны */
+    if (!isMgr()) { const SF = ST.shipF || "", BS = ST.bSort || "asc", tm = addDays(D, 1);     // 11.12: отбор и сортировка по дате отгрузки — у всех, кто видит лист
       body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Отгрузка:"), h("div", { class: "seg2" }, [["", "Все"], ["late", "Просрочено"], ["today", "Сегодня"], ["tom", "Завтра · " + fmtD(tm)], ["later", "Позже"]].map(([k, t]) =>
         h("button", { class: SF === k ? "on" : "", "aria-pressed": String(SF === k), onclick: () => { ST.shipF = k; render(); } }, t))),
         h("button", { class: "chip", onclick: () => { ST.bSort = BS === "asc" ? "desc" : "asc"; render(); } }, BS === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))); }
-    if (!past) body.append(cFiltBar());
+    if (!past && !isMgr()) body.append(cFiltBar());
     if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     if (isMgr()) { mgrTiles(body, active, D); return; }      // владелец 12.12: у директора и менеджера — компактные плитки с группировкой
@@ -2785,7 +2784,7 @@ function posCol(M, d) {
     tot ? h("small", { class: "mut", style: "font-size:11px;padding:0 4px" }, "всего на вход " + fmtKg(tot)) : null);
 }
 // Варианты показа «Сколько обжарим» (для выбора владельцем, 10.12): A — столбики по сортам, B — хватит ли (готово против нужно), C — тепловая таблица
-function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecastCover() : v === "C" ? forecastHeat(W) : v === "D" ? forecastSorts(W) : v === "E" ? forecastBars(W) : forecastSortIO(W); }
+function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecastCover() : v === "C" ? forecastHeat(W) : v === "D" ? forecastSorts(W) : v === "E" ? forecastSortIO(W) : forecastBars(W); }   /* 12.12: директору нравится диаграмма — она по умолчанию */
 // Владелец 12.12: работа идёт по сортам — у каждого сорта по дням «зелёное → готовое», без общих сумм за день
 function forecastSortIO(W) {
   const days = weekDays(W), by = {};
@@ -2852,22 +2851,24 @@ function forecastHeat(W) {
 function forecastBars(W) {
   const days = weekDays(W), byDay = {}, gin = {};
   // 11.12: вход (зелёное) → выход (готовое) по дню. Внесён факт — по факту, иначе по плану через выход обжарки
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d, out = cellKg(k); cellParts(k).forEach(x => { (byDay[x.prod] = byDay[x.prod] || {})[d] = ((byDay[x.prod] || {})[d] || 0) + x.kg; });
+  const ginS = {};   // 12.12: зелёное → готовое по каждому сорту за неделю (не общими суммами)
+  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d, out = cellKg(k), pos = isPos(kparts(k).s); cellParts(k).forEach(x => { (byDay[x.prod] = byDay[x.prod] || {})[d] = ((byDay[x.prod] || {})[d] || 0) + x.kg;
+      ginS[x.prod] = (ginS[x.prod] || 0) + (c.fact && !pos ? (c.fact.parts ? ((c.fact.parts.find(y => y.prod === x.prod) || {}).inKg || 0) : c.fact.inKg) : pos ? posGreen(c) : (x.n ? x.n * BATCH_KG : x.kg / (NORM_YIELD / 100))); });
     gin[d] = (gin[d] || 0) + (c.fact && !isPos(kparts(k).s) ? c.fact.inKg : isPos(kparts(k).s) ? posGreen(c) : slotGreen(k)); });
   const prods = ST.raw.map(r => r.name).filter(n => byDay[n]).concat(Object.keys(byDay).filter(n => !rawPos(n)));
   if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
   // дизайн 10.12 (как в программе): столбик — день, цвет — сорт, на цвете — кг этого сорта, сверху — всего за день
   const tot = days.map(([, d]) => prods.reduce((a, n) => a + ((byDay[n] || {})[d] || 0), 0)), max = Math.max(...tot, 1);
   const bars = days.map(([t, d], i) => h("div", { class: "fcol" + (d === TODAY ? " t" : "") },
-    h("div", { class: "ftot" }, tot[i] ? fmtNum(Math.round(tot[i])) : ""),
+    h("div", { class: "ftot" }, ""),
     h("div", { class: "fbar" }, prods.map(n => { const v = (byDay[n] || {})[d] || 0; if (!v) return null;
       return h("i", { title: n + ": " + fmtNum(Math.round(v)) + " кг", style: "height:" + (100 * v / max) + "%;background:" + pcol(n) }, 200 * v / max >= 20 ? fmtNum(Math.round(v)) : ""); })),
-    h("div", { class: "fday" }, t + " " + fmtD(d)), tot[i] ? h("div", { class: "fio" }, h("span", {}, fmtNum(Math.round(gin[d] || 0))), " → ", h("b", {}, fmtNum(Math.round(tot[i])))) : h("div", { class: "fio" }, "")));
+    h("div", { class: "fday" }, t + " " + fmtD(d))));
   const all = prods.reduce((a, n) => a + Object.values(byDay[n] || {}).reduce((x, v) => x + v, 0), 0), allIn = Object.values(gin).reduce((a, v) => a + v, 0);
-  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "Столбик — один день, цвет — сорт, на цвете — кг этого сорта. Сверху — готового за день, под днём — зелёное на входе → готовое на выходе."),
+  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "Столбик — один день, цвет — сорт, на цвете — кг готового этого сорта. Внизу по каждому сорту за неделю: зелёное → готовое."),
     h("div", { class: "fbars" }, bars),
-    h("div", { class: "fleg" }, prods.map(n => h("span", {}, h("i", { style: "background:" + pcol(n) }), n + " ", h("b", {}, fmtNum(Math.round(Object.values(byDay[n] || {}).reduce((a, v) => a + v, 0))) + " кг"))),
-      h("span", { class: "ftotal" }, "Неделя: зелёного ", h("b", {}, fmtNum(Math.round(allIn)) + " кг"), " → готового ", h("b", {}, fmtNum(Math.round(all)) + " кг"), allIn ? " · выход " + Math.round(all / allIn * 100) + " %" : "")));
+    h("div", { class: "fleg" }, prods.map(n => h("span", {}, h("i", { style: "background:" + pcol(n) }), n + " ", h("span", { class: "mut" }, fmtNum(Math.round(ginS[n] || 0)) + " → "), h("b", {}, fmtNum(Math.round(Object.values(byDay[n] || {}).reduce((a, v) => a + v, 0))) + " кг"))),
+      null));
 }
 // Владелец 12.12: обжарка идёт к отгрузке дня Д, только если кончилась до ST.cutoff (по умолчанию 20:00) этого дня — пока работают сборщики.
 // Ночной слот «01:00–06:00» плана дня Д — это уже утро Д+1: он не спасает отгрузки дня Д.
@@ -2900,14 +2901,17 @@ function coverTable() {
   const cellB = c => h("div", { class: "cvc" }, c.arr > 0 ? h("span", { class: "cvarr" }, "↑ +" + c.arr) : null, c.day ? h("b", {}, c.day) : h("span", { class: "cv0" }, "·"),
     (c.day || c.arr) ? h("span", { class: c.bal < 0 ? "cvbal neg" : "cvbal" }, c.bal < 0 ? "−" + (-c.bal) : "ост. " + c.bal) : null);
   const V = ST.cvv || "b";
-  const tbl = h("table", { class: "cvt2" }, h("colgroup", {}, h("col", { class: "cn" }), h("col", { class: "cs" }), days.map(() => h("col", { class: "cd" })), h("col", { class: "cd" })),
+  const tbl = h("table", { class: "cvt2" }, h("colgroup", {}, h("col", { class: "cn" }), h("col", { class: "cs" }), days.map(() => h("col", { class: "cd" })), h("col", { class: "cw" }), h("col", { class: "cd" })),
     h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Сорт"), h("th", {}, "Есть", h("small", {}, "сейчас, кг")),
-      days.map((d, i) => h("th", { class: i === 0 ? "td" : "" }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, i === 0 ? fmtD(d) + " + просроч." : fmtD(d)))), h("th", {}, "Позже", h("small", {}, "кг")))),
+      days.map((d, i) => h("th", { class: i === 0 ? "td" : "" }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, i === 0 ? fmtD(d) + " + просроч." : fmtD(d)))), h("th", { class: "wk" }, "Неделя", h("small", {}, "нужно · обжарим · итог")), h("th", {}, "Позже", h("small", {}, "кг")))),
     h("tbody", {}, rows.map(r => h("tr", { class: r.firstShort ? "sh" : "" }, h("td", { class: "l" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), r.name, DEMO_BLEND[r.name] ? h("span", { class: "cvtag" }, "смесь") : null),
       h("td", {}, h("span", { class: "cvst" + (r.firstShort ? " low" : "") }, r.stock)),
       r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (V === "b" ? (c.bal < 0 && (c.day || c.arr) ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : "") : (c.day && c.v > 0 ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : "")), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, V === "b" ? cellB(c) : cell(c.day, Math.max(0, c.v), !!DEMO_BLEND[r.name]))),
+      (() => { const nd = r.cells.reduce((a, c) => a + c.day, 0), ar = r.cells.reduce((a, c) => a + (c.arr || 0), 0), end = r.cells[r.cells.length - 1].bal;
+        return h("td", { class: "wk" }, h("div", { class: "cvc" }, h("b", {}, nd), h("span", { class: "cvarr" }, ar ? "↑ +" + ar : ""), h("span", { class: end < 0 ? "cvbal neg" : "cvbal" }, end < 0 ? "−" + (-end) : "ост. " + end))); })(),
       h("td", { class: "mutc" }, r.later || "·")))),
-    h("tfoot", {}, h("tr", {}, h("td", { class: "l" }, "Всего, кг"), h("td", {}, h("b", {}, rows.reduce((a, r) => a + r.stock, 0))), tot.map((t, i) => h("td", { class: (i === 0 ? "td " : "") + (t.day && t.cum ? "bad" : "") }, cell(t.day, t.cum, false))), h("td", {}))));
+    h("tfoot", {}, h("tr", {}, h("td", { class: "l" }, "Всего, кг"), h("td", {}, h("b", {}, rows.reduce((a, r) => a + r.stock, 0))), tot.map((t, i) => h("td", { class: (i === 0 ? "td " : "") + (t.day && t.cum ? "bad" : "") }, cell(t.day, t.cum, false))),
+      h("td", { class: "wk" }, h("b", {}, tot.reduce((a, t) => a + t.day, 0))), h("td", {}))));
   // вариант «Клетки» (владелец 12.12, для сравнения): каждая клетка — цветной квадрат с крупной цифрой
   const tiles = h("div", { class: "cvq", style: "grid-template-columns:150px repeat(" + days.length + ",86px)" }, h("div", {}), days.map((d, i) => h("div", { class: "cvqh" + (i === 0 ? " td" : "") }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, fmtD(d)))),
     rows.flatMap(r => [h("div", { class: "cvqn" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), h("span", {}, r.name), h("small", {}, "есть " + r.stock)),
