@@ -137,7 +137,7 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 .sheet input,.sheet textarea,.sheet select,input.inl,textarea.inl{border:1.5px solid #d8cdbf;border-radius:14px;background:#fff}
 .opt{border-radius:14px;border-width:1.5px}.opt.on{border-color:#2b1f18;background:#f1ebe4}
 .reqbox,.cell{background:#f5efe6;border-radius:12px}
-.b.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.hl{background:#fde58a;border-radius:6px;padding:0 5px}.bigchk{width:28px;height:28px;accent-color:#2b1f18;flex:none}.prow{display:grid;grid-template-columns:1fr 92px;gap:8px 12px;align-items:center}.pchk{display:flex;gap:12px;align-items:center;cursor:pointer}.prow.pok{background:#eef7ef}.prow.pshort{background:#fff1ee}.pq{display:flex;flex-direction:column;gap:2px}.qin{padding:6px 8px;min-height:44px}.sheet .plist,.plist{flex:none}.plist{background:#fff;border:1px solid #e6dfd3;border-radius:12px;overflow:hidden}.pl{display:grid;grid-template-columns:20px 1fr auto 30px;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid #eee7db}.pl:last-child{border-bottom:0}.pl input[type=checkbox]{width:20px;height:20px;accent-color:#2b1f18;margin:0}.pl.pok{background:#f3f9f4}.pl.pbad{background:#fff3ef}.pn{font-size:14px;line-height:1.25;min-width:0}.pn small{display:block;color:#b3261e}.pv{font-size:14px;white-space:nowrap}.dots{width:30px;height:30px;border:1px solid #d8cfc0;border-radius:8px;background:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer}.lt{display:flex;flex-direction:column;gap:2px;font-size:14px}.lr{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:3px 0;border-bottom:1px dashed #e6dfd3}.lr:last-child{border-bottom:0}.ln{min-width:0}.lq{font-weight:700;white-space:nowrap}.lw{color:#6b5f50;white-space:nowrap;min-width:64px;text-align:right}.link{background:none;border:0;color:#2b5d8a;padding:4px 0;font-size:13px;cursor:pointer;align-self:flex-start}.erow{display:grid;grid-template-columns:1fr 70px 30px;gap:6px}.boxbig{font-weight:700;font-size:17px;background:#d3ecd3;border-radius:10px;padding:6px 12px;align-self:flex-start}.stack{display:flex;flex-direction:column;gap:8px}.stack .b{flex:none;width:100%}.stack .row .b{width:auto;flex:0 0 auto;padding:4px 16px}.toast{background:#2b1f18;border-radius:14px}.acts .b.g{flex:2.2;white-space:nowrap}.acts .b.s{padding:4px 12px}
+.lr.lok{opacity:.55}.lr.lok .lq{color:#2b8a63;font-weight:600}.b.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.hl{background:#fde58a;border-radius:6px;padding:0 5px}.bigchk{width:28px;height:28px;accent-color:#2b1f18;flex:none}.prow{display:grid;grid-template-columns:1fr 92px;gap:8px 12px;align-items:center}.pchk{display:flex;gap:12px;align-items:center;cursor:pointer}.prow.pok{background:#eef7ef}.prow.pshort{background:#fff1ee}.pq{display:flex;flex-direction:column;gap:2px}.qin{padding:6px 8px;min-height:44px}.sheet .plist,.plist{flex:none}.plist{background:#fff;border:1px solid #e6dfd3;border-radius:12px;overflow:hidden}.pl{display:grid;grid-template-columns:20px 1fr auto 30px;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid #eee7db}.pl:last-child{border-bottom:0}.pl input[type=checkbox]{width:20px;height:20px;accent-color:#2b1f18;margin:0}.pl.pok{background:#f3f9f4}.pl.pbad{background:#fff3ef}.pn{font-size:14px;line-height:1.25;min-width:0}.pn small{display:block;color:#b3261e}.pv{font-size:14px;white-space:nowrap}.dots{width:30px;height:30px;border:1px solid #d8cfc0;border-radius:8px;background:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer}.lt{display:flex;flex-direction:column;gap:2px;font-size:14px}.lr{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:3px 0;border-bottom:1px dashed #e6dfd3}.lr:last-child{border-bottom:0}.ln{min-width:0}.lq{font-weight:700;white-space:nowrap}.lw{color:#6b5f50;white-space:nowrap;min-width:64px;text-align:right}.link{background:none;border:0;color:#2b5d8a;padding:4px 0;font-size:13px;cursor:pointer;align-self:flex-start}.erow{display:grid;grid-template-columns:1fr 70px 30px;gap:6px}.boxbig{font-weight:700;font-size:17px;background:#d3ecd3;border-radius:10px;padding:6px 12px;align-self:flex-start}.stack{display:flex;flex-direction:column;gap:8px}.stack .b{flex:none;width:100%}.stack .row .b{width:auto;flex:0 0 auto;padding:4px 16px}.toast{background:#2b1f18;border-radius:14px}.acts .b.g{flex:2.2;white-space:nowrap}.acts .b.s{padding:4px 12px}
 
 .cols{display:block}
 .desk .wrap{max-width:1560px}
@@ -796,6 +796,15 @@ function sortVolumes(o) {
 }
 function lineKgText(l) { const w = wOf(l[0]); return w > 0 ? fmtKg(w * (+l[1] || 0)) : "вес не задан"; }
 function linesView(o, max) {
+  // владелец 12.12 (заказ 3381): после частичной сдачи позиция, собранная целиком, пропадала из карточки — «позиций 2, вижу одну».
+  // Теперь показываем весь заказ: собранное — «✓ сдано», остальное — «осталось N из M».
+  if (o.lines0) {
+    const left = {}; o.lines.forEach(l => { left[l[0]] = (left[l[0]] || 0) + l[1]; });
+    const all = ST.role === "labeler" ? o.lines0.filter(l => !isKraft(l[0])) : o.lines0;
+    return h("div", { class: "lt" }, all.slice(0, max || 99).map(l => { const r = Math.min(l[1], left[l[0]] || 0); if (left[l[0]]) left[l[0]] -= r;
+      return h("div", { class: "lr" + (r ? "" : " lok") }, h("span", { class: "ln" }, l[0]), h("span", { class: "lq" }, r ? "осталось " + r + " из " + l[1] + " " + l[2] : "✓ сдано " + l[1] + " " + l[2]), h("span", { class: "lw" }, r ? lineKgText([l[0], r, l[2]]) : "")); }),
+      all.length > (max || 99) ? h("div", { class: "mut" }, "и ещё " + (all.length - (max || 99))) : null);
+  }
   const base = ST.role === "labeler" ? o.lines.filter(l => !isKraft(l[0])) : o.lines;
   const shown = base.slice(0, max || 99);
   return h("div", { class: "lt" }, shown.map(l => h("div", { class: "lr" }, h("span", { class: "ln" }, l[0]), h("span", { class: "lq" }, l[1] + " " + l[2]), h("span", { class: "lw" }, lineKgText(l)))), base.length > shown.length ? h("div", { class: "mut" }, "и ещё " + (base.length - shown.length)) : null);
@@ -1121,7 +1130,8 @@ const VIEWS_ORDER = function (body) {
     const wreq = isPack && o.reqs ? o.reqs.filter(r => /вес пачки|пакет|короб|палл/i.test(r)) : [];
     if (wreq.length) body.append(h("div", { class: "reqbox" }, h("b", {}, "Из листа заказа"), wreq.map(r => h("div", {}, "• " + r))));
     const IX = idxs(o), ticked = IX.filter(i => pkGet(o, i).ok).length;
-    body.append(h("div", { class: "blk pack" }, h("span", {}, "Позиции заказа"), h("i", {}, ticked + " / " + IX.length)));
+    body.append(h("div", { class: "blk pack" }, h("span", {}, o.lines0 ? "Осталось собрать" : "Позиции заказа"), h("i", {}, ticked + " / " + IX.length)));
+    if (o.lines0 && o.lines.length < o.lines0.length) body.append(h("div", { class: "mut", style: "margin-bottom:6px" }, "В заказе позиций " + o.lines0.length + ": " + (o.lines0.length - o.lines.length) + " уже сдано целиком (список выше), здесь — что осталось."));
     if (o.stage === "label" && IX.length < o.lines.length) body.append(h("div", { class: "mut" }, "Мешки в крафте не клеим, их тут нет."));
     if (ticked < IX.length) body.append(h("button", { class: "b", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { IX.forEach(i => { if (!pkGet(o, i).ok) okLine(o, i, true); }); render(); } }, "Отметить все позиции: всё готово"));
     body.append(h("div", { class: "plist" }, IX.map(i => {
@@ -1663,9 +1673,13 @@ const VIEWS = {
     const cols = h("div", { class: "cols" });
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
       const SF = ST.shipF || "", inF = o => { const sd = shipOn(o, D); return !SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)); };
-      const list = active.filter(o => stageOn(o, D) === s.code && inF(o) && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY)).sort((a, b) => (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
+      // владелец 12.12: заказ, взятый в работу, уходит из «Листа» — сдают его только в «Мои заказы» (там и частичная сдача), без второго пути
+      const list = active.filter(o => stageOn(o, D) === s.code && inF(o) && (!isMgr() || !ST.lateF || shipOn(o, D) < TODAY) && (isMgr() || past || !o.taker)).sort((a, b) => (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
       const nxt = si + 1 < STAGES.length ? STAGES[si + 1].title : "Готово";
       col.append(h("div", { class: "blk " + s.code }, h("span", {}, s.title), h("i", {}, list.length)));
+      const taken = !isMgr() && !past ? active.filter(o => stageOn(o, D) === s.code && o.taker && inF(o)) : [];
+      if (taken.length) col.append(h("div", { class: "reqbox", style: "margin-bottom:8px" }, h("b", {}, "Уже в работе: " + taken.length), h("div", { class: "mut" }, taken.map(o => "№ " + o.doc.slice(-4) + " — " + roleName(o.taker)).join(", ")),
+        taken.some(o => o.taker === ST.role) ? h("button", { class: "b s", style: "margin-top:6px", onclick: () => { ST.tab = "orders"; render(); } }, "Мои заказы →") : null));
       if (!list.length) col.append(h("div", { class: "mut" }, "Нет заказов"));
       let sepDone = false;
       list.forEach(o => {
@@ -1692,7 +1706,7 @@ const VIEWS = {
           detailBtn(o),
           !past && ["manager", "boss"].includes(ST.role) ? mgrRow(o) : null,
           !past && ["manager", "boss"].includes(ST.role) && si > 0 ? h("div", { class: "acts" }, h("button", { class: "b s", onclick: () => rollbackSheet(o, STAGES[si - 1].code) }, "Откатить на этап «" + STAGES[si - 1].title + "»")) : null,
-          !past && mine ? (o.taker === ST.role ? h("div", { class: "acts" }, h("button", { class: "b g", onclick: () => doneSheet(o) }, "Передать → " + nxt), h("button", { class: "b s", onclick: () => askSheet(o) }, "Проблема"))
+          !past && mine ? (o.taker === ST.role ? h("div", { class: "acts" }, h("button", { class: "b g", onclick: () => { ST.tab = "orders"; ST.open = o.id; render(); } }, "Открыть в «Мои заказы» →"))
             : !o.taker ? h("div", { class: "acts" }, h("button", { class: "b g", disabled: locked || o.hold, onclick: () => takeOrder(o) }, locked ? "Не грузим — ждём" : o.hold ? "На допроверке" : "Взять в работу")) : null) : null));
       });
       cols.append(col);
