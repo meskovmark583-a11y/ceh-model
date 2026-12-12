@@ -211,6 +211,13 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .wsavg{position:absolute;left:0;right:0;border-top:2px dashed #44403C;opacity:.55;pointer-events:none;z-index:1}
 .wslg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:#57534E;align-items:center}.wslg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}.wslg i.dash{width:16px;height:0;border-top:2px dashed #44403C;border-radius:0}
 .wsfull{max-width:none}body:not(.desk) .wsnum{display:none}body:not(.desk) .wsc2>span{display:none}body:not(.desk) .wsc2:not(.wk) small{display:none}body:not(.desk) .wsc2.wk small{left:2px}body:not(.desk) .wsch2{gap:3px}body:not(.desk) .wscab .cl-head{flex-direction:column;align-items:flex-start;gap:8px}body:not(.desk) .wscab .cl-head>.row{justify-content:flex-start!important}
+.wsduo{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}body:not(.desk) .wsduo{grid-template-columns:1fr}
+.wspk{display:flex;flex-direction:column;gap:6px}.wspk .ph3{margin:0 0 2px}.wspr{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E7E0D6;border-left:4px solid #E0B36A;border-radius:12px;padding:10px 12px}.wspr.ok{border-left-color:#3d9a5b}.wspr.late{border-left-color:#c0392b;background:#FFF6F5}
+.wspd{display:flex;flex-direction:column;align-items:center;min-width:46px}.wspd b{font-size:17px}.wspd span{font-size:12px;color:#78716C}.wspw{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wspw small{line-height:1.35}
+.wsgr{background:#fff;border:1px solid #E7E0D6;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.wsgrh{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.wsgrh b{font-size:16px}
+.wsgt{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(58px,1fr));gap:6px 10px;align-items:center;font-size:14px}.wsgt>span:not(.wsgn){font-size:11.5px;color:#7a6657}.wsgt .wsgc{font-weight:700;color:#44403C!important;font-size:13px!important}.wsgt .n{text-align:right}.wsgt b.n{font-size:15px}
+.wsrc .rc-n{white-space:normal!important;overflow:visible!important}.wspl2 b{white-space:nowrap}.wspl2{display:flex;flex-direction:column;gap:2px;font-size:13px}.wspl2>div{display:flex;justify-content:space-between;gap:10px}.wspl2 span{color:#57534E}.wsgt>span.n{white-space:nowrap}.wsgn{display:flex;align-items:center;gap:7px;min-width:0}.wsgn i{width:9px;height:9px;border-radius:50%;flex:none}
+.wsmixt{display:block;font-size:11px;color:#57534E;font-weight:600}.wsmixt.pay{color:#b45309}.wsmixn{display:block;color:#b45309!important;font-weight:600}
 .wscab{display:flex;flex-direction:column;gap:12px}.wsweek{background:#faf6f0;border-radius:12px;padding:10px 12px}.wsweek b{font-size:17px}.wsgo{align-self:stretch;font-size:16px}
 .wspos{display:grid;grid-template-columns:minmax(150px,2.2fr) repeat(3,minmax(70px,1fr));gap:0;background:#fff;border:1px solid #e8e0d4;border-radius:12px;overflow:hidden}.wsh,.wsl{display:contents}
 .wsh span{font-size:11.5px;color:#7a6657;padding:8px 10px;background:#faf6f0;border-bottom:1px solid #e8e0d4}.wsl span{padding:9px 10px;border-bottom:1px solid #f1ebe2;font-size:14px}.wspos .n{text-align:right}.wsl .wsn{display:flex;align-items:center;gap:6px;font-weight:600}.wsdue{color:#b4541f;font-weight:700}
@@ -1171,6 +1178,7 @@ function shiftSheet() {
     h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Собрано за смену: " + fmtKg(kg)), h("div", { class: "mut" }, "Смена: " + (crew.join(", ") || roleName(ST.role))),
       rows.length || optKg ? h("ul", { class: "lines" }, rows.map(x => h("li", {}, "№ " + x.o.doc.slice(-4) + " " + x.o.customer + " — " + x.what + ", " + fmtKg(x.kg)))) : h("div", { class: "mut" }, "За смену ещё ничего не передано дальше."),
       optKg ? h("div", {}, "Опт: " + [...new Set(R.opt.map(x => x.c))].map(c => c.name + " " + fmtKg(r2(R.opt.filter(x => x.c === c).reduce((t, x) => t + x.kg, 0)))).join(", ")) : null,
+      (m => m ? h("div", { class: "wsmixn" }, "Смешали обжаренное (отдельная оплата): " + fmtKg(m)) : null)(r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0))),
       R.mixes.length ? h("div", {}, "Смеси: " + R.mixes.map(m => m.sort + " " + fmtKg(m.kg)).join(", ")) : null),
     R.ticked.length ? h("div", { class: "reqbox" }, h("b", {}, "Отмечено, но не передано: " + R.ticked.length), h("div", {}, R.ticked.map(o => "№ " + o.doc.slice(-4)).join(", ")),
       h("div", { class: "mut" }, "В итог смены не войдёт. Передайте частью в «Моих заказах», если хотите учесть.")) : null,
@@ -1802,32 +1810,49 @@ function clientHistory(cur) {
 /* ---- «Опт» (владелец 12.12): два крупных клиента с заказом на неделю. Фасовщики каждый день записывают, сколько нафасовали по позициям.
    Запись списывает готовое зерно со склада (как обычная фасовка), отмена своей записи сегодня — возвращает. Остаток плана недели
    идёт в «Хватит ли кофе» и в график нехватки: план недели размазан по Пн–Пт, отставание переносится на сегодня. */
-const WS_YIELD = 82;   // % выхода готового из зелёного — для счёта давальческого
-// владелец 12.12: у оптового клиента заказ на каждую неделю (38-я, 39-я…). Бывает, что идёт 40-я, а собираем ещё 38-ю — «снежный ком».
-// Плана на день нет: пришли и работаем, собираем самый старый недоделанный заказ.
+const WS_YIELD = 82;   // % выхода готового из зелёного (в демо; в платформе — по фактам обжарки)
+const WS_PAL = 600;    // кг на палете — для подсказки «сколько палет»
+// владелец 12.12: у оптового клиента заказ на каждую неделю (10–15 т, 1–3 позиции). Бывает, что идёт 45-я, а собираем ещё 44-ю — «снежный ком».
+// Плана на день нет. Клиент забирает палеты в свои дни (например, в среду и пятницу) — по этим дням и ориентируемся.
+// Зерно у обоих давальческое. Смесь «в зелёном» (мешают до обжарки) — без доплаты; смесь «в обжаренном» — отдельная оплачиваемая операция фасовщика.
 const isoWeek = d => { const t = new Date(d + "T12:00:00Z"), day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day + 3); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - y) / 864e5 - 3 + ((y.getUTCDay() + 6) % 7)) / 7); };
+const wdOf = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;
+const wsRk = (c, n) => n + " · давальческое (" + c.name + ")";          // ключ их зерна на общем складе (как у зелёного давальческого)
+const wsUse = (c, l, kg) => { const u = {}; if (l.mix === "green") u[wsRk(c, l.product)] = kg; else l.parts.forEach(([n, sh]) => { u[wsRk(c, n)] = r2((u[wsRk(c, n)] || 0) + kg * sh); }); return u; };
+const wsGreenSorts = c => [...new Set(c.lines.flatMap(l => l.parts.map(p => p[0])))];
+const wsRoastKeys = c => [...new Set(c.lines.flatMap(l => l.mix === "green" ? [l.product] : l.parts.map(p => p[0])))];
+// сколько зелёного каждого сорта уходит на 1 кг обжаренного этого продукта
+const wsGreenOf = (c, prod) => { const l = c.lines.find(x => x.mix === "green" && x.product === prod); return l ? l.parts.map(([n, sh]) => [n, sh / (WS_YIELD / 100)]) : [[prod, 1 / (WS_YIELD / 100)]]; };
 function WS0() {
   const W = mondayOf(TODAY);
   const cl = [
-    { id: "w1", name: "Сеть кофеен «Утро»", note: "заказ на неделю каждую пятницу · отгрузка ежедневно", toll: null, cap: 0.9,
-      lines: [["Бразилия Сантос · 1 кг", "Бразилия Сантос", 400], ["Бразилия Сантос · 250 г", "Бразилия Сантос", 120], ["Колумбия Супремо · 1 кг", "Колумбия Супремо", 300], ["Колумбия Супремо · 250 г", "Колумбия Супремо", 90],
-        ["Смесь №2 · 1 кг", "Смесь №2", 320], ["Смесь №2 · 250 г", "Смесь №2", 100], ["Смесь №4 · 1 кг", "Смесь №4", 260], ["Смесь №4 · 250 г", "Смесь №4", 80], ["Робуста · 1 кг", "Робуста", 200],
-        ["Кения АА · 250 г", "Кения АА", 60], ["Малабар · 250 г", "Малабар", 40], ["Мексика Чьяпас · 250 г", "Мексика Чьяпас", 30], ["Декаф · 250 г", "Декаф", 30], ["Натурал · 1 кг", "Натурал", 220], ["Интенсив · 1 кг", "Интенсив", 150]] },
-    { id: "w2", name: "ТД «Зерно-Трейд»", note: "давальческое зерно · отгрузка пн, ср, пт", toll: { sort: "Эфиопия Сидамо", given: [["2026-10-12", 1500], ["2026-10-26", 1400], ["2026-10-30", 800]] }, cap: 1.02,
-      lines: [["Эфиопия Сидамо · 1 кг (давальч.)", "Эфиопия Сидамо", 900, true], ["Бразилия Сантос · 250 г", "Бразилия Сантос", 300]] }];
+    { id: "w1", name: "Сеть кофеен «Утро»", note: "давальческое зерно · забирают по средам и пятницам", pick: [2, 4], cap: 0.88, spare: [11000, 9500],
+      lines: [{ item: "Смесь «Утро» 70/30, давальч., 1000 гр", plan: 9000, mix: "green", product: "Смесь «Утро»", parts: [["Бразилия Сантос", 0.7], ["Колумбия Супремо", 0.3]] },
+        { item: "Колумбия Супремо, давальч., 1000 гр", plan: 3000, parts: [["Колумбия Супремо", 1]] }] },
+    { id: "w2", name: "ТД «Зерно-Трейд»", note: "давальческое зерно · забирают по вторникам и четвергам", pick: [1, 3], cap: 0.97, spare: [2400, 6000],
+      lines: [{ item: "Смесь «Трейд» 70/30, давальч., 1000 гр", plan: 8000, mix: "roasted", parts: [["Эфиопия Сидамо", 0.7], ["Бразилия Сантос", 0.3]] },
+        { item: "Эфиопия Сидамо, давальч., 250 гр", plan: 2500, parts: [["Эфиопия Сидамо", 1]] },
+        { item: "Бразилия Сантос, давальч., 1000 гр", plan: 1500, parts: [["Бразилия Сантос", 1]] }] }];
   let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   return cl.map(c => {
-    // названия товаров как в 1С («Бразилия Сантос, СТМ, 1000 гр») — по ним находится рецептура
-    c.lines = c.lines.map(([item, sort, plan, toll], i) => ({ id: c.id + "l" + i, item: sort + (toll ? ", давальч." : ", СТМ") + ", " + (/250 г/.test(item) ? "250" : "1000") + " гр", sort, plan, toll: !!toll }));
-    // заказы по неделям: 4 прошлых + текущая; в демо объём недели чуть гуляет
-    c.weeks = [-4, -3, -2, -1, 0].map(k => { const mon = addDays(W, 7 * k), f = k ? 0.9 + rnd() * 0.2 : 1; return { wk: isoWeek(mon), mon, plan: Object.fromEntries(c.lines.map(l => [l.id, Math.round(l.plan * f / 10) * 10])) }; });
+    c.lines = c.lines.map((l, i) => ({ ...l, id: c.id + "l" + i, sort: l.mix === "green" ? l.product : l.parts[0][0], toll: true }));
+    c.weeks = [-4, -3, -2, -1, 0].map(k => { const mon = addDays(W, 7 * k), f = k ? 0.9 + rnd() * 0.2 : 1, plan = Object.fromEntries(c.lines.map(l => [l.id, Math.round(l.plan * f / 100) * 100]));
+      // отгрузки: в дни клиента, поровну
+      return { wk: isoWeek(mon), mon, plan, picks: c.pick.map(dw => ({ d: addDays(mon, dw), kg: Object.fromEntries(c.lines.map(l => [l.id, plan[l.id] / c.pick.length])) })) }; });
     c.log = [];
-    // прошлое выдумано так: каждый рабочий день смена фасует сколько успела, всегда самый старый недоделанный заказ — отсюда «ком»
-    for (let k = -28; k < 0; k++) { const d = addDays(W, k); if ((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7 > 4) continue;
-      let cap = Math.round(c.lines.reduce((a, l) => a + l.plan, 0) / 5 * c.cap * (0.8 + rnd() * 0.4) / 10) * 10;
+    for (let k = -28; k < 0; k++) { const d = addDays(W, k); if (wdOf(d) > 4) continue;
+      let cap = Math.round(c.lines.reduce((a, l) => a + l.plan, 0) / 5 * c.cap * (0.8 + rnd() * 0.4) / 50) * 50;
       for (const o of c.weeks) { if (o.mon > d || cap <= 0) continue;
         for (const l of c.lines) { const left = r2(o.plan[l.id] - wsDoneW(c, o, l)); if (left <= 0 || cap <= 0) continue; const kg = Math.min(left, cap); cap = r2(cap - kg);
-          c.log.push({ d, wk: o.wk, line: l.id, kg, who: rnd() < 0.5 ? "Ирина" : "Олег", past: true }); } } }
+          c.log.push({ d, wk: o.wk, line: l.id, kg, use: wsUse(c, l, kg), who: rnd() < 0.5 ? "Ирина" : "Олег", past: true }); } } }
+    // учёт их зерна: сколько обжарено (из расфасованного + остаток обжаренного) и сколько зелёного привезли (ушло в обжарку + остаток)
+    const packed = {}; c.log.forEach(e => Object.entries(e.use).forEach(([k, v]) => { packed[k] = r2((packed[k] || 0) + v); }));
+    const gUsed = {}; wsRoastKeys(c).forEach((n, i) => { const k = wsRk(c, n), left = Math.round((400 + rnd() * 700) / 10) * 10; ST.roasted[k] = left;
+      wsGreenOf(c, n).forEach(([s, per]) => { gUsed[s] = (gUsed[s] || 0) + ((packed[k] || 0) + left) * per; }); });
+    ST.green = ST.green.filter(g => g.owner !== c.name); c.given = [];
+    wsGreenSorts(c).forEach((s, i) => { const left = c.spare[i] || 800, tot = Math.round(gUsed[s] + left);
+      [0.45, 0.35, 0.2].forEach((sh, j) => c.given.push({ d: addDays(W, -33 + j * 12 + i), sort: s, kg: Math.round(tot * sh) }));
+      ST.green.push({ name: s, kg: c.given.filter(g => g.sort === s).reduce((a, g) => a + g.kg, 0) - Math.round(gUsed[s]), owner: c.name }); });   // остаток = привезли − ушло в обжарку
     return c; });
 }
 function WS() { return ST.ws || (ST.ws = WS0()); }
@@ -1839,30 +1864,44 @@ const wsCurWk = c => c.weeks.find(o => o.mon === mondayOf(TODAY)) || c.weeks[c.w
 const wsWorking = c => wsOpen(c)[0] || null;   // что сейчас собираем: самый старый недоделанный
 const wsLeftLine = (c, l) => r2(wsOpen(c).reduce((a, o) => a + Math.max(0, o.plan[l.id] - wsDoneW(c, o, l)), 0));
 const wsTot = c => { const O = wsOpen(c); return { left: r2(O.reduce((a, o) => a + wsOrd(c, o).left, 0)), back: O.filter(o => o.mon < mondayOf(TODAY)) }; };
-// для «Хватит ли кофе»: долги прошлых недель нужны сразу, текущий заказ — ровно по оставшимся дням недели (это допущение для счёта зерна, не план смены)
-function wsNeedCum(c, l, d) { const D = wsDays(), cur = wsCurWk(c); let t = 0;
-  wsOpen(c).forEach(o => { const left = Math.max(0, o.plan[l.id] - wsDoneW(c, o, l)); if (o !== cur) t += left; else { const rest = D.filter(x => x >= TODAY), k = rest.filter(x => x <= d).length; t += rest.length ? left * k / rest.length : left; } });
-  return r2(t); }
-function wsNeedDay(n, days, i) { let t = 0; WS().forEach(c => c.lines.filter(l => l.sort === n).forEach(l => { t += wsNeedCum(c, l, days[i]) - (i ? wsNeedCum(c, l, days[i - 1]) : 0); })); return t; }
-function wsLeftTotals(upTo) { const t = {}; WS().forEach(c => c.lines.forEach(l => { const v = upTo ? wsNeedCum(c, l, upTo) : wsLeftLine(c, l); if (v > 0) t[l.sort] = r2((t[l.sort] || 0) + v); })); return t; }
-const wsAvg = c => { const D = []; for (let k = 1; k <= 14 && D.length < 10; k++) { const d = addDays(TODAY, -k); if ((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7 < 5) D.push(d); }
+// зерно оптовых — давальческое: в «Хватит ли кофе» по нашему зерну не входит (их учёт — в кабинете клиента)
+function wsNeedCum() { return 0; }
+function wsNeedDay() { return 0; }
+function wsLeftTotals() { return {}; }
+const wsAvg = c => { const D = []; for (let k = 1; k <= 14 && D.length < 10; k++) { const d = addDays(TODAY, -k); if (wdOf(d) < 5) D.push(d); }
   const v = D.map(d => c.log.filter(e => e.d === d).reduce((a, e) => a + e.kg, 0)).filter(Boolean); return v.length ? Math.round(v.reduce((a, x) => a + x, 0) / v.length) : 0; };
 const wsRange = o => fmtD(o.mon) + "–" + fmtD(addDays(o.mon, 4));
-// давальческое: привезли зелёного − ушло зелёного на нафасованное (готовое / выход). Минус — перебор: докладываем своё зерно
-function wsToll(c) { if (!c.toll) return null; const given = c.toll.given.reduce((a, g) => a + g[1], 0);
-  const packed = c.log.filter(e => c.lines.find(l => l.id === e.line && l.toll)).reduce((a, e) => a + e.kg, 0), used = Math.round(packed / (WS_YIELD / 100));
-  const leftPlan = c.lines.filter(l => l.toll).reduce((a, l) => a + wsLeftLine(c, l), 0), willUse = Math.round(leftPlan / (WS_YIELD / 100));
-  return { given, used, bal: given - used, after: given - used - willUse, willUse }; }
+// отгрузки: собранное заказа сначала идёт в более раннюю отгрузку
+function wsPicks(c) { const out = [];
+  c.weeks.forEach(o => { const got = Object.fromEntries(c.lines.map(l => [l.id, wsDoneW(c, o, l)]));
+    o.picks.forEach(p => { const rows = c.lines.map(l => { const need = p.kg[l.id], ready = Math.min(need, got[l.id]); got[l.id] = r2(got[l.id] - ready); return { l, need, ready }; });
+      const need = rows.reduce((a, r) => a + r.need, 0), ready = rows.reduce((a, r) => a + r.ready, 0);
+      out.push({ o, d: p.d, rows, need, ready, ok: ready >= need - 0.001 }); }); });
+  return out.sort((a, b) => a.d.localeCompare(b.d)); }
+const wsNextPicks = (c, n) => wsPicks(c).filter(p => p.d >= TODAY || !p.ok).slice(0, n || 4);
+// учёт зерна клиента — одни и те же числа с общим складом (раздел «Давальческое»)
+function wsGrain(c) {
+  const packed = {}; c.log.forEach(e => Object.entries(e.use || {}).forEach(([k, v]) => { packed[k] = r2((packed[k] || 0) + v); }));
+  const roast = wsRoastKeys(c).map(n => { const k = wsRk(c, n), left = r2(ST.roasted[k] || 0), pk = packed[k] || 0; return { n, k, left, packed: pk, got: r2(left + pk) }; });
+  const green = wsGreenSorts(c).map(s => { const g = ST.green.find(x => x.owner === c.name && x.name === s), left = g ? r2(g.kg) : 0, inn = c.given.filter(x => x.sort === s).reduce((a, x) => a + x.kg, 0); return { s, left, inn, used: r2(inn - left) }; });
+  // хватит ли их зерна на открытые заказы: недостающее обжаренное переводим в зелёное
+  const needR = {}; c.lines.forEach(l => Object.entries(wsUse(c, l, wsLeftLine(c, l))).forEach(([k, v]) => { needR[k] = (needR[k] || 0) + v; }));
+  const needG = {}; roast.forEach(r => { const d = (needR[r.k] || 0) - r.left; if (d > 0) wsGreenOf(c, r.n).forEach(([s, per]) => { needG[s] = (needG[s] || 0) + d * per; }); });
+  green.forEach(g => { g.need = Math.round(needG[g.s] || 0); g.short = Math.max(0, Math.round(g.need - g.left)); });
+  return { green, roast, short: green.filter(g => g.short > 0) };
+}
 function wsRecordSheet(c) {
   const O = wsOpen(c); if (!O.length) return say("Все заказы этого клиента собраны");
   let o = O[0]; const ins = {}, box = h("div", {});
   const sel = h("select", { "aria-label": "Какой заказ собираем", onchange: () => { o = O.find(x => x.wk === +sel.value); draw(); } }, O.map(x => h("option", { value: x.wk }, "Неделя " + x.wk + " · " + wsRange(x) + " · собрано " + wsOrd(c, x).pct + " %")));
-  const draw = () => box.replaceChildren(h("div", { class: "wsin" }, c.lines.filter(l => o.plan[l.id] - wsDoneW(c, o, l) > 0.001).map(l => { const st = ST.roasted[l.sort] || 0, left = r2(o.plan[l.id] - wsDoneW(c, o, l));
+  const draw = () => box.replaceChildren(h("div", { class: "wsin" }, c.lines.filter(l => o.plan[l.id] - wsDoneW(c, o, l) > 0.001).map(l => { const left = r2(o.plan[l.id] - wsDoneW(c, o, l));
     ins[l.id] = h("input", { class: "inl", type: "number", min: "0", step: "1", inputmode: "decimal", placeholder: "0" });
-    return h("label", { class: "wsr" }, h("span", {}, h("b", {}, l.item), h("small", {}, "осталось по заказу " + fmtNum(Math.round(left)) + " кг · готового на складе " + fmtNum(Math.round(st)) + " кг")), ins[l.id]); })));
+    const st = l.mix === "green" ? "их обжаренной смеси " + fmtNum(Math.round(ST.roasted[wsRk(c, l.product)] || 0)) + " кг" : l.parts.map(([n]) => n + " " + fmtNum(Math.round(ST.roasted[wsRk(c, n)] || 0))).join(", ") + " кг обжаренного";
+    return h("label", { class: "wsr" }, h("span", {}, h("b", {}, l.item), h("small", {}, "осталось по заказу " + fmtNum(Math.round(left)) + " кг · есть " + st),
+      l.mix === "roasted" ? h("small", { class: "wsmixn" }, "мешаем обжаренное 70/30 — отдельная операция, войдёт в итог смены") : null), ins[l.id]); })));
   draw();
   sheet("Записать за сегодня · " + c.name, [
-    h("div", { class: "mut" }, "Сколько нафасовали, кг. Зерно спишется с готового склада. Ошиблись — запись можно отменить сегодня, зерно вернётся."),
+    h("div", { class: "mut" }, "Сколько нафасовали, кг. Спишется их обжаренное зерно со склада. Ошиблись — запись можно отменить сегодня, зерно вернётся."),
     h("label", {}, "Какой заказ собираем"), sel, O.length > 1 ? h("div", { class: "mut" }, "Сначала стоит самый старый недоделанный.") : null, box],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => {
       const m = c.lines.filter(l => ins[l.id] && ins[l.id].isConnected).map(l => [l, parseFloat(String(ins[l.id].value).replace(",", ".")) || 0]).filter(x => x[1] !== 0);
@@ -1870,19 +1909,21 @@ function wsRecordSheet(c) {
       if (m.some(x => !(x[1] > 0) || x[1] > 20000)) return warn("Килограммы — число больше нуля");
       const over = m.filter(([l, v]) => v > r2(o.plan[l.id] - wsDoneW(c, o, l)) + 0.001);
       if (over.length) return warn("Больше, чем осталось по заказу недели " + o.wk + ": " + over.map(([l]) => l.item).join(", ") + ". Остаток запишите в следующий заказ.");
-      const by = {}; m.forEach(([l, v]) => { by[l.sort] = r2((by[l.sort] || 0) + v); });
-      const short = Object.entries(by).filter(([n, v]) => v > (ST.roasted[n] || 0) + 0.001);
-      if (short.length) return warn("Столько готового нет: " + short.map(([n, v]) => n + " — есть " + fmtKg(ST.roasted[n] || 0) + ", вписано " + fmtKg(v)).join("; "));
-      const ts = nowTs(); m.forEach(([l, v]) => { v = r2(v); ST.roasted[l.sort] = r2((ST.roasted[l.sort] || 0) - v); move("roasted", l.sort, -v, "Опт · " + c.name + " · нед. " + o.wk + " · " + l.item);
-        c.log.push({ d: TODAY, ts, wk: o.wk, line: l.id, kg: v, who: roleName(ST.role) }); });
+      const by = {}; m.forEach(([l, v]) => Object.entries(wsUse(c, l, v)).forEach(([k, x]) => { by[k] = r2((by[k] || 0) + x); }));
+      const short = Object.entries(by).filter(([k, v]) => v > (ST.roasted[k] || 0) + 0.001);
+      if (short.length) return warn("Столько их обжаренного нет: " + short.map(([k, v]) => k.replace(/ · давальческое.*/, "") + " — есть " + fmtKg(ST.roasted[k] || 0) + ", нужно " + fmtKg(v)).join("; "));
+      const ts = nowTs(); m.forEach(([l, v]) => { v = r2(v); const u = wsUse(c, l, v);
+        Object.entries(u).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) - x); move("roasted", k, -x, "Опт · " + c.name + " · нед. " + o.wk + " · " + l.item); });
+        c.log.push({ d: TODAY, ts, wk: o.wk, line: l.id, kg: v, use: u, mix: l.mix === "roasted", who: roleName(ST.role) }); });
       close(); say("Записано в заказ недели " + o.wk + ": " + fmtKg(r2(m.reduce((a, x) => a + x[1], 0)))); } }, "Записать")]);
 }
 function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
-  sheet("Отменить запись?", [h("div", {}, "Неделя " + e.wk + " · " + l.item + " — " + fmtKg(e.kg) + ". Зерно вернётся на готовый склад.")],
-    close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { c.log = c.log.filter(x => x !== e); ST.roasted[l.sort] = r2((ST.roasted[l.sort] || 0) + e.kg);
-      move("roasted", l.sort, e.kg, "Отмена записи · Опт · " + c.name + " · нед. " + e.wk + " · " + l.item); close(); say("Отменено, зерно вернулось"); } }, "Отменить запись")]); }
+  sheet("Отменить запись?", [h("div", {}, "Неделя " + e.wk + " · " + l.item + " — " + fmtKg(e.kg) + ". Их обжаренное вернётся на склад.")],
+    close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { c.log = c.log.filter(x => x !== e);
+      Object.entries(e.use || {}).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) + x); move("roasted", k, x, "Отмена записи · Опт · " + c.name + " · нед. " + e.wk + " · " + l.item); });
+      close(); say("Отменено, зерно вернулось"); } }, "Отменить запись")]); }
 function wsBar(p) { return h("div", { class: "wsbar" }, h("i", { style: "width:" + p + "%" })); }
-// динамика: каждая смена — столбик, цвет — заказ какой недели собирали. Видно «ком»: в 44-ю неделю ещё доделывали 43-ю. Пунктир — среднее за смену
+// динамика: каждая смена — столбик, цвет — заказ какой недели собирали. Видно «ком». Пунктир — среднее за смену
 const WSWC = ["#B9A48C", "#8FA9C9", "#9CC3A6", "#E0B36A", "#C8793A"];
 function wsChart(c) {
   const W = mondayOf(TODAY), D = []; for (let w = 3; w >= 0; w--) [0, 1, 2, 3, 4].forEach(k => D.push(addDays(W, -7 * w + k)));
@@ -1892,27 +1933,41 @@ function wsChart(c) {
   return h("div", { class: "wsdyn" },
     h("div", { class: "wsch2" }, avg ? h("div", { class: "wsavg", style: "bottom:" + (22 + avg / mx * 160) + "px" }) : null,
       per.map((x, i) => h("div", { class: "wsc2" + (x.d === TODAY ? " t" : x.d > TODAY ? " f" : "") + (i % 5 === 0 ? " wk" : ""), title: fmtD(x.d) + ": " + fmtNum(x.t) + " кг" },
-        h("span", {}, x.t ? fmtNum(Math.round(x.t)) : ""),
+        h("span", {}, x.t ? fmtNum(Math.round(x.t / 100) / 10) : ""),
         h("div", { class: "wsst", style: "height:" + (x.t / mx * 100) + "%" }, Object.keys(x.by).sort((a, b) => b - a).map(wk => h("i", { style: "flex:" + x.by[wk] + ";background:" + col(+wk) }))),
         h("small", {}, i % 5 === 0 ? "нед. " + isoWeek(x.d) : dayName(x.d))))),
-    h("div", { class: "wslg" }, h("span", {}, "собирали заказ:"), wks.map(wk => h("span", {}, h("i", { style: "background:" + col(wk) }), "нед. " + wk)), avg ? h("span", {}, h("i", { class: "dash" }), "в среднем " + fmtNum(avg) + " кг за смену") : null));
+    h("div", { class: "wslg" }, h("span", {}, "собирали заказ:"), wks.map(wk => h("span", {}, h("i", { style: "background:" + col(wk) }), "нед. " + wk)), avg ? h("span", {}, h("i", { class: "dash" }), "в среднем " + fmtNum(avg) + " кг за смену") : null, h("span", { class: "mut wsnum" }, "числа над столбиками — тонны")));
 }
 function wsPositions(c, o) {
   return h("div", { class: "wspos" }, h("div", { class: "wsh" }, h("span", {}, "Позиция · неделя " + o.wk), h("span", { class: "n wsx" }, "Всего"), h("span", { class: "n" }, "Выполнено"), h("span", { class: "n" }, "Осталось")),
     c.lines.map(l => { const pl = o.plan[l.id], dn = wsDoneW(c, o, l), p = pl ? Math.min(100, Math.floor(dn / pl * 100)) : 100, left = Math.max(0, Math.round(pl - dn));
-      return h("div", { class: "wsl" }, h("span", { class: "wsn" }, h("i", { class: "dot", style: "background:" + pcol(l.sort) }), l.item), h("span", { class: "n wsx" }, fmtNum(pl)),
+      return h("div", { class: "wsl" }, h("span", { class: "wsn" }, h("i", { class: "dot", style: "background:" + pcol(l.sort) }), h("span", {}, l.item, l.mix ? h("small", { class: "wsmixt" + (l.mix === "roasted" ? " pay" : "") }, l.mix === "green" ? "смесь в зелёном" : "смесь в обжаренном") : null)), h("span", { class: "n wsx" }, fmtNum(pl)),
         h("span", { class: "n" }, h("b", {}, fmtNum(Math.round(dn))), h("small", { class: "wsof" }, " из " + fmtNum(pl)), wsBar(p)), h("span", { class: "n" + (left ? " wsdue" : "") }, left ? fmtNum(left) : "✓")); }));
 }
 function wsTodayLog(c, canUndo) { const L = c.log.filter(e => e.d === TODAY);
   return L.length ? h("div", { class: "wslog" }, h("div", { class: "ph3" }, "Записано сегодня"), [...L].reverse().map(e => { const l = c.lines.find(x => x.id === e.line);
     return h("div", { class: "wse" }, h("span", {}, new Date(e.ts).toTimeString().slice(0, 5)), h("span", {}, "нед. " + e.wk + " · " + l.item), h("b", {}, fmtKg(e.kg)), h("span", { class: "mut" }, e.who),
       canUndo && !e.closed ? h("button", { class: "link", onclick: () => wsUndo(c, e) }, "отменить") : null); })) : null; }
-function wsTollBox(c) { const t = wsToll(c); if (!t) return null;
-  return h("div", { class: "wstoll" + (t.bal < 0 ? " bad" : t.after < 0 ? " warn" : "") }, h("div", { class: "ph3" }, "Давальческое зерно · " + c.toll.sort),
-    h("div", { class: "clk" }, [["Привезли зелёного", fmtNum(t.given) + " кг"], ["Ушло на фасовку", "≈ " + fmtNum(t.used) + " кг"], ["Осталось их зерна", (t.bal < 0 ? "−" : "") + fmtNum(Math.abs(t.bal)) + " кг"], ["После всех заказов", (t.after < 0 ? "−" : "") + fmtNum(Math.abs(t.after)) + " кг"]].map(([a, b]) => h("div", {}, h("small", {}, a), h("b", {}, b)))),
-    h("div", { class: "mut" }, t.bal < 0 ? "Перебор: уже докладываем своё зерно — " + fmtNum(-t.bal) + " кг. Сообщить клиенту или выставить в 1С." : t.after < 0 ? "Их зерна не хватит на открытые заказы: перебор будет ≈ " + fmtNum(-t.after) + " кг зелёного. Попросить довезти." : "Их зерна хватает на открытые заказы.",
-      " Расход считаем по выходу " + WS_YIELD + " %; в платформе — по фактам обжарки их зерна."),
-    h("details", {}, h("summary", { class: "mut" }, "Приходы их зерна (" + c.toll.given.length + ")"), h("div", { class: "clhl" }, c.toll.given.map(g => h("div", {}, h("span", {}, fmtD(g[0])), h("b", {}, g[1] + " кг"), h("span", { class: "pill" }, "приход"))))));
+// короткая сводка по их зерну: зелёное и обжаренное по сортам
+const WSGC = ["#C8793A", "#4A7FB5", "#3d9a5b", "#8e6cc2"];
+function wsGrainBox(c) { const G = wsGrain(c), n = v => fmtNum(Math.round(v)), gc = x => WSGC[[...wsGreenSorts(c), ...wsRoastKeys(c).filter(k => !wsGreenSorts(c).includes(k))].indexOf(x) % WSGC.length];
+  return h("div", { class: "wsgr" },
+    h("div", { class: "wsgrh" }, h("b", {}, "Их зерно"), G.short.length ? h("span", { class: "pill warn" }, "не хватит на заказы: " + G.short.map(g => g.s + " " + n(g.short) + " кг").join(", ")) : h("span", { class: "pill ok" }, "хватает на открытые заказы")),
+    h("div", { class: "wsgt" }, h("span", { class: "wsgc" }, "Зелёное"), h("span", { class: "n" }, "пришло"), h("span", { class: "n" }, "жарили"), h("span", { class: "n" }, "осталось"),
+      G.green.map(g => [h("span", { class: "wsgn" }, h("i", { style: "background:" + gc(g.s) }), g.s), h("span", { class: "n" }, n(g.inn)), h("span", { class: "n mut" }, n(g.used)), h("b", { class: "n" + (g.short ? " wsdue" : "") }, n(g.left))]).flat()),
+    h("div", { class: "wsgt" }, h("span", { class: "wsgc" }, "Обжаренное"), h("span", { class: "n" }, "нажарили"), h("span", { class: "n" }, "фасовали"), h("span", { class: "n" }, "осталось"),
+      G.roast.map(r => [h("span", { class: "wsgn" }, h("i", { style: "background:" + gc(r.n) }), r.n), h("span", { class: "n" }, n(r.got)), h("span", { class: "n mut" }, n(r.packed)), h("b", { class: "n" }, n(r.left))]).flat()),
+    h("details", {}, h("summary", { class: "mut" }, "Приходы их зелёного (" + c.given.length + ") · остатки те же, что на складе в «Давальческом»"),
+      h("div", { class: "clhl" }, [...c.given].sort((a, b) => b.d.localeCompare(a.d)).map(g => h("div", {}, h("span", {}, fmtD(g.d)), h("span", {}, g.sort), h("b", {}, fmtNum(g.kg) + " кг"))))));
+}
+// ближайшие отгрузки: что забирают и в какой день, готово или нет
+function wsPicksBox(c, n) { const P = wsNextPicks(c, n);
+  return h("div", { class: "wspk" }, h("div", { class: "ph3" }, "Ближайшие отгрузки"),
+    P.length ? P.map(p => { const late = p.d < TODAY, pal = Math.ceil(p.need / WS_PAL);
+      return h("div", { class: "wspr" + (late ? " late" : p.ok ? " ok" : "") }, h("div", { class: "wspd" }, h("b", {}, dayName(p.d)), h("span", {}, fmtD(p.d))),
+        h("div", { class: "wspw" }, h("div", { class: "row sp" }, h("b", {}, fmtNum(Math.round(p.need)) + " кг · " + pal + " пал."), h("span", { class: "pill " + (late ? "bad" : p.ok ? "ok" : "warn") }, late ? "просрочено · не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг" : p.ok ? "готово" : "не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг")),
+          h("small", { class: "mut" }, "заказ недели " + p.o.wk), h("div", { class: "wspl2" }, p.rows.map(r => h("div", {}, h("span", {}, r.l.item.replace(/, давальч\., 1000 гр$/, " · 1 кг").replace(/, давальч\., 250 гр$/, " · 250 г")), h("b", { class: r.ready < r.need - 0.001 ? "wsdue" : "" }, (r.ready < r.need - 0.001 ? fmtNum(Math.round(r.ready)) + " из " : "") + fmtNum(Math.round(r.need)) + " кг")))))); })
+      : h("div", { class: "empty" }, "Отгрузок впереди нет"));
 }
 // карточка рецептуры товара — одна на всех: обычные клиенты и опт
 function rcCard(n) { const r = recipeOf(n);
@@ -1922,8 +1977,16 @@ function rcCard(n) { const r = recipeOf(n);
         r.rows.map(x => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(x.n) }), x.n), h("span", { class: "n" }, Math.round(x.share * 100) + " %"), h("b", { class: "n" }, String(x.green)), h("span", { class: "n" }, String(x.g))]).flat())]
       : h("div", { class: "mut" }, "Добавки, ароматизаторы или вес пачки не задан — рецептуру подтянем из 1С."),
     ST.role === "boss" ? h("button", { class: "link", style: "padding:0;align-self:flex-start", onclick: () => say("В демо рецептура только для просмотра: в платформе её загрузим из 1С") }, "Изменить рецептуру ›") : null); }
+function wsRcCard(c, l) {
+  const G = l.mix === "green" ? l.parts : null, how = l.mix === "green" ? "Мешаем зелёное до обжарки — жарим как одну смесь. Отдельной операции нет, на оплату не влияет." : l.mix === "roasted" ? "Жарим сорта отдельно, мешаем обжаренное при фасовке. Это отдельная операция фасовщика — оплачивается." : "Один сорт, без смешивания.";
+  return h("div", { class: "rcp wsrc" }, h("div", { class: "rc-h" }, h("b", {}, l.item), h("span", { class: "pill" + (l.mix === "roasted" ? " warn" : "") }, l.mix === "green" ? "70/30 в зелёном" : l.mix === "roasted" ? "70/30 в обжаренном" : "моно")),
+    h("div", { class: "rc-bar" }, l.parts.map(([n, sh]) => { const i = h("i", { title: n + " " + Math.round(sh * 100) + " %" }); i.style.width = (sh * 100) + "%"; i.style.background = pcol(n); return i; })),
+    h("div", { class: "rc-rows" }, h("span", { class: "rc-th" }, "Сорт"), h("span", { class: "rc-th n" }, "доля"), h("span", { class: "rc-th n" }, G ? "зелён. на 100 кг" : "обж. на 100 кг"), h("span", { class: "rc-th n" }, "зелён. на 1 кг гот."),
+      l.parts.map(([n, sh]) => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(n) }), n), h("span", { class: "n" }, Math.round(sh * 100) + " %"), h("b", { class: "n" }, Math.round(sh * 100) + " кг"), h("span", { class: "n" }, Math.round(sh * 1000 / (WS_YIELD / 100)) + " г")]).flat()),
+    h("div", { class: "mut" }, how));
+}
 function wsRecipesSheet(c) {
-  sheet("Рецептуры товаров · " + c.name, [h("div", { class: "mut" }, "Граммы зелёного зерна на 1000 г готового, как в 1С. Позиций: " + c.lines.length + "."), h("div", { class: "rc-grid" }, c.lines.map(l => rcCard(l.item)))],
+  sheet("Рецептуры товаров · " + c.name, [h("div", { class: "mut" }, "Зерно клиента (давальческое). Позиций: " + c.lines.length + "."), h("div", { class: "rc-grid" }, c.lines.map(l => wsRcCard(c, l)))],
     close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
 // кабинет оптового клиента: директор — из «Клиентов» (на весь экран), фасовщик — во вкладке «Опт»
@@ -1938,31 +2001,33 @@ function wsCabinet(c, forPacker) {
       h("div", { class: "clk" }, [["Выполнено · " + s.pct + " %", fmtNum(Math.round(s.done)) + " кг"], ["Осталось", fmtNum(Math.round(s.left)) + " кг"], ["Всего", fmtNum(s.plan) + " кг"], ["В среднем за смену", fmtNum(wsAvg(c)) + " кг"]].map(([a, b]) => h("div", {}, h("small", {}, a), h("b", {}, String(b)))))),
     forPacker && work ? h("button", { class: "b p wsgo", onclick: () => wsRecordSheet(c) }, "＋ Записать за сегодня") : null,
     wsPositions(c, o), wsTodayLog(c, forPacker),
+    h("div", { class: "wsduo" }, wsPicksBox(c, 4), wsGrainBox(c)),
     h("div", { class: "ph3" }, "Динамика фасовки · 4 недели"), wsChart(c),
-    forPacker ? null : wsTollBox(c),
     h("div", { class: "ph3" }, "Заказы по неделям"),
     h("div", { class: "wswks" }, [...c.weeks].reverse().map(x => { const q = wsOrd(c, x);
       return h("button", { class: "wswk" + (x === o ? " on" : "") + (q.left ? "" : " ok"), onclick: pick(x) }, h("b", {}, "Неделя " + x.wk), h("small", {}, wsRange(x) + (x === cur ? " · текущая" : "")),
         h("div", { class: "wswb" }, wsBar(q.pct)), h("span", { class: "wsp" }, q.pct + " %"), h("span", { class: "mut wsk" }, q.left ? "осталось " + fmtNum(Math.round(q.left)) + " кг" : "✓ собран")); })),
-    forPacker ? null : h("div", { class: "mut" }, "Остаток открытых заказов учтён в «Хватит ли кофе» и в графике нехватки. В демо прошлые недели выдуманы."));
+    forPacker ? null : h("div", { class: "mut" }, "Зерно клиента давальческое: в «Хватит ли кофе» по нашему зерну не входит. В демо прошлые недели выдуманы."));
 }
 function optView(body) {
   const cs = WS(), cur = cs.find(c => c.id === ST.wsSel) || null;
   body.append(h("div", { class: "ph2" }, "Опт"));
   if (cur) { body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.wsSel = null; render(); } }, "‹ Все оптовые"), h("div", { class: "fullw" }, wsCabinet(cur, true))); return; }
   body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Большие заказы по неделям. Собираем самый старый недоделанный; каждый день записывайте, сколько нафасовали."),
-    h("div", { class: "wsgrid fullw" }, cs.map(c => { const w = wsWorking(c), q = w ? wsOrd(c, w) : null;
+    h("div", { class: "wsgrid fullw" }, cs.map(c => { const w = wsWorking(c), q = w ? wsOrd(c, w) : null, np = wsNextPicks(c, 1)[0];
       return h("button", { class: "wstile", onclick: () => { ST.wsSel = c.id; render(); } }, h("div", { class: "row sp" }, h("b", {}, c.name), h("span", { class: w ? "pill warn" : "pill ok" }, w ? "собираем нед. " + w.wk : "всё собрано")),
-        h("div", { class: "mut" }, c.lines.length + " поз. · " + (q ? "выполнено " + fmtNum(Math.round(q.done)) + " из " + fmtNum(q.plan) + " кг" : "")), wsBar(q ? q.pct : 100)); })));
+        h("div", { class: "mut" }, q ? "выполнено " + fmtNum(Math.round(q.done)) + " из " + fmtNum(q.plan) + " кг" : ""), wsBar(q ? q.pct : 100),
+        np ? h("div", { class: "mut" }, "отгрузка " + dayName(np.d) + " " + fmtD(np.d) + ": " + fmtNum(Math.round(np.need)) + " кг · " + (np.ok ? "готово" : "не хватает " + fmtNum(Math.round(np.need - np.ready)) + " кг")) : null); })));
 }
 // полоски в «Сводке» директора
 function wsSummary(body) {
   body.append(h("div", { class: "blk done wide" }, h("span", {}, "Опт"), h("i", {}, WS().length)),
-    h("div", { class: "wssum" }, WS().map(c => { const w = wsWorking(c), q = w ? wsOrd(c, w) : null, T = wsTot(c), t = wsToll(c), cur = wsCurWk(c);
+    h("div", { class: "wssum" }, WS().map(c => { const w = wsWorking(c), q = w ? wsOrd(c, w) : null, T = wsTot(c), G = wsGrain(c), cur = wsCurWk(c), np = wsNextPicks(c, 1)[0];
       return h("button", { class: "wss", onclick: () => { ST.tab = "clients"; ST.client = "ws:" + c.id; ST.detail = null; ST.wsWk = null; render(); } },
         h("div", { class: "row sp" }, h("b", {}, c.name), h("span", { class: "mut" }, q ? "нед. " + w.wk + ": " + fmtNum(Math.round(q.done)) + " из " + fmtNum(q.plan) + " кг · " + q.pct + " %" : "всё собрано")), wsBar(q ? q.pct : 100),
         h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, T.back.length ? h("span", { class: "pill warn" }, "идёт нед. " + cur.wk + ", собираем " + w.wk) : h("span", { class: "pill ok" }, "без долгов"),
-          t && t.bal < 0 ? h("span", { class: "pill bad" }, "перебор давальческого " + fmtNum(-t.bal) + " кг") : t && t.after < 0 ? h("span", { class: "pill warn" }, "их зерна не хватит") : null)); })));
+          np ? h("span", { class: "pill " + (np.d < TODAY ? "bad" : np.ok ? "ok" : "warn") }, "отгрузка " + dayName(np.d) + " " + fmtD(np.d) + (np.d < TODAY ? " — просрочено" : np.ok ? " — готово" : " — не хватает " + fmtNum(Math.round(np.need - np.ready)) + " кг")) : null,
+          G.short.length ? h("span", { class: "pill bad" }, "их зерна не хватит: " + G.short.map(g => g.s).join(", ")) : null)); })));
 }
 function clientsView(body) {
   const all = {}; ST.orders.forEach(o => { const c = all[o.customer] = all[o.customer] || { name: o.customer, orders: [], items: new Set() }; c.orders.push(o); o.lines.forEach(l => c.items.add(l[0])); });
@@ -2621,6 +2686,7 @@ function effects(key, o) {
   return h("details", { class: "why" }, h("summary", {}, "ⓘ Что изменится"), h("ul", { class: "lines" }, L.map(t => h("li", {}, t))));
 }
 function render() {
+  WS();   // оптовые: их давальческое зерно лежит на общем складе
   const scr = document.getElementById("screen");
   // владелец 12.12: переключатель на том же экране не должен кидать наверх — если экран тот же, возвращаем прокрутку
   const vkey = [ST.role, ST.tab, ST.detail, ST.open, ST.empl, ST.client, ST.sortSel, ST.device].join("|"), ob = scr.querySelector(".body"), keep = ST._vkey === vkey ? { b: ob ? ob.scrollTop : 0, w: window.scrollY } : null; ST._vkey = vkey;
@@ -2664,7 +2730,7 @@ function renderPult() {
     h("div", { class: "box" }, h("h3", {}, "Где смотрим"), h("div", { class: "hint" }, "На широком экране компьютера включается сам. Переключить можно здесь."), h("div", { class: "seg" }, [["phone", "Телефон"], ["desk", "Компьютер"]].map(([k, t]) => h("button", { "aria-pressed": String((ST.device || "phone") === k), onclick: () => { ST.device = k; render(); } }, t))), h("h3", {}, "Чей экран смотрим"), roles, h("div", { class: "hint" }, "Сегодня в макете " + fmtD(TODAY) + ".2026. Заказы и имена выдуманные.")),
     h("div", { class: "box" }, h("h3", {}, "Что показывать на карточке: " + roleName(ST.role)), h("div", { class: "hint" }, "Настройка отдельная для каждой роли."), toggle("admit", "Допуск «Грузим / Не грузим»"), toggle("cz", "Честный знак"), toggle("base", "База (Луна / Троица)"), toggle("fields", "Коробки и пачки"), toggle("reqs", "Требования клиента"), toggle("deliv", "Способ доставки и адрес"), toggle("created", "Дата создания"),
       h("h3", {}, "Размер кнопок"), size),
-    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.staff = STAFF0(); ST.crews = CREWS0(); ST.pinTries = 0; ST.locks = {}; ST.raw = RAW0(); seedUsed(); ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
+    h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.ws = null; ST.staff = STAFF0(); ST.crews = CREWS0(); ST.pinTries = 0; ST.locks = {}; ST.raw = RAW0(); seedUsed(); ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
 }
 /* ============================================================ обжарка: недельный график со слотами, факт по слоту; склад; приёмка → 1С */
 // Внутри слота (загрузки, профили, минуты) ведёт Cropster. Платформа знает: что жарим в слоте, кто жарит, сколько ждём и сколько получилось.
@@ -3326,19 +3392,23 @@ function greenPanel() {
     h("div", { class: "srows" }, own.map(row)),
     toll.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(toll.reduce((a, g) => a + g.kg, 0))), h("div", { class: "srows" }, toll.map(row))] : null);
 }
+const isTollKey = k => / · давальческое \(/.test(k);
 function roastedPanel() {
-  const ks = Object.keys(ST.roasted).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
+  const tks = Object.keys(ST.roasted).filter(isTollKey).sort();
+  const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
   return h("section", { class: "spanel roasted" },
     h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp("Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.")),
       h("b", {}, fmtKg(total)), neg ? h("span", { class: "pill bad" }, "в минусе: " + neg) : null),
     ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
-      sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"));
+      sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"),
+    tks.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(r2(tks.reduce((a, k) => a + ST.roasted[k], 0)))), h("div", { class: "srows" }, tks.map(k => { const m = k.match(/^(.*) · давальческое \((.*)\)$/);
+      return stockRow({ name: m[1], kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: "toll", sub: "давальческое · " + m[2], open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }); }))] : null);
 }
 /* ---- владелец 12.12: справочник сортов на складе — добавить новый, убрать ненужный (своё и давальческое отдельно).
    Зерно не пропадает: убрать можно только сорт с нулевым остатком, который не нужен ни заказам, ни графику, ни рецептурам */
 function sortUse(n, toll) {
   const why = [], futurePlan = Object.entries(ST.plan).some(([k, c]) => c && !c.fact && kparts(k).d >= TODAY && [c.prod, ...(c.extra || []).map(x => x.prod)].some(p => toll ? p === gkey(toll) : p === n));
-  if (toll) { if (r2(toll.kg) !== 0) why.push("остаток " + fmtKg(toll.kg) + " — дожарьте под их заказы или верните заказчику"); if (futurePlan) why.push("стоит в графике обжарки"); return why; }
+  if (toll) { if (WS().some(c => c.name === toll.owner && wsOpen(c).length)) why.push("у оптового клиента открыты заказы"); if (r2(toll.kg) !== 0) why.push("остаток " + fmtKg(toll.kg) + " — дожарьте под их заказы или верните заказчику"); if (futurePlan) why.push("стоит в графике обжарки"); return why; }
   const g = ST.green.filter(x => !x.owner && x.name === n).reduce((a, x) => a + x.kg, 0), r = ST.roasted[n] || 0;
   if (r2(g) !== 0) why.push("зелёного " + fmtKg(g)); if (r2(r) !== 0) why.push("готового " + fmtKg(r));
   const ord = ST.orders.filter(o => o.stage !== "done" && needLeft(o)[n]).length; if (ord) why.push("нужен в заказах: " + ord);
@@ -3350,7 +3420,7 @@ function sortUse(n, toll) {
 }
 function sortsSheet() {
   const box = h("div", { class: "srtl" });
-  const names = () => [...new Set([...ST.raw.map(r => r.name), ...ST.green.filter(g => !g.owner).map(g => g.name), ...Object.keys(ST.roasted)])].sort((a, b) => a.localeCompare(b, "ru"));
+  const names = () => [...new Set([...ST.raw.map(r => r.name), ...ST.green.filter(g => !g.owner).map(g => g.name), ...Object.keys(ST.roasted).filter(k => !isTollKey(k))])].sort((a, b) => a.localeCompare(b, "ru"));
   const kgs = n => { const g = ST.green.filter(x => !x.owner && x.name === n).reduce((a, x) => a + x.kg, 0), r = ST.roasted[n] || 0; return "зелёное " + fmtNum(Math.round(g)) + " · готовое " + fmtNum(Math.round(r)) + " кг"; };
   const row = (title, sub, why, del) => h("div", { class: "srtr" + (why.length ? "" : " free") }, h("div", { class: "srtn" }, h("b", {}, title), h("small", {}, sub), why.length ? h("small", { class: "srtw" }, "Убрать нельзя: " + why.join("; ")) : h("small", { class: "srtok" }, "остаток 0, нигде не нужен — можно убрать")),
     h("button", { class: "b s srtx", disabled: !!why.length, "aria-label": "Убрать " + title, onclick: e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Точно убрать?"; b.classList.add("sure"); return; } del(); } }, "Убрать"));
