@@ -348,6 +348,23 @@ table.rp thead th.t{background:#C8793A;color:#fff}
 /* одна вкладка «Заказы» у директора: поиск + переключатель в одну строку */
 .obar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
 .obar .osearch{flex:1 1 240px;min-height:44px;width:auto}
+.screen{position:relative}.app-top.slim{gap:12px}.mbtn{position:relative;width:38px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;flex:none}
+.mbtn i{display:block;width:18px;height:2px;border-radius:2px;background:#fff}.mdot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#e0483a;box-shadow:0 0 0 2px #1C1917}
+.mcur{font:600 14px var(--font-body);color:#F6C99E}
+.mdrawer{position:absolute;inset:0;z-index:40;background:rgba(28,25,23,.42);animation:mfade .18s ease}
+.mpanel{position:absolute;top:0;bottom:0;left:0;width:min(78%,300px);background:#FBF8F4;box-shadow:6px 0 24px rgba(0,0,0,.2);padding:14px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto;animation:mslide .22s ease}
+.mhead{display:flex;align-items:center;padding:4px 8px 10px;font-size:18px}.mx{margin-left:auto;border:0;background:#EFE9E0;border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer}
+.mcap{padding:4px 10px;color:#8a8079;font-size:12px}
+.mitem{display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:12px;padding:8px 10px;min-height:48px;font-size:15px;color:#44403C;text-align:left;cursor:pointer}
+.mitem .ic{width:34px;height:34px;border-radius:10px;background:#EFE9E0;display:grid;place-items:center;flex:none;font-size:17px}.mitem .ic svg{width:19px;height:19px}
+.mitem.on{background:#fff;color:#1C1917;font-weight:700;box-shadow:0 1px 3px rgba(28,25,23,.12)}.mitem.on .ic{background:#C8793A;color:#fff}
+.mitem .badge{margin-left:auto;background:#c0392b;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}.mhot{margin-left:auto;color:#a8a29e;font-size:11px}.mhot+.badge{margin-left:6px}
+.mout{margin-top:auto;border-top:1px solid #E2DBD0;border-radius:0;padding-top:14px}
+@keyframes mslide{from{transform:translateX(-100%)}to{transform:none}}@keyframes mfade{from{opacity:0}to{opacity:1}}
+.seg2 button.probk small{background:#c0392b!important;color:#fff!important;border-radius:9px;padding:0 6px}
+body:not(.desk) .obar .seg2{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}body:not(.desk) .obar .seg2 button{white-space:nowrap;flex:none;padding:8px 11px}
+.srtmsg{display:none;background:#E8F5EC;color:#166534;border-radius:10px;padding:8px 12px;font-weight:600}.srtl{display:flex;flex-direction:column;gap:8px}.srtadd{display:flex;flex-direction:column;gap:8px;background:#F6F1EA;border-radius:14px;padding:12px}.srtadd select{min-height:40px;border-radius:10px;border:1px solid #d6cfc5;padding:0 8px}
+.srtr{display:flex;align-items:center;gap:10px;border:1px solid #E7E0D6;border-radius:12px;padding:10px 12px;background:#fff}.srtr.free{border-color:#d9c3a5;background:#FFFBF5}.srtn{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.srtn small{color:#78716C}.srtw{color:#a16207!important}.srtok{color:#15803d!important}.srtx{flex:none}.srtx:disabled{opacity:.4}.srtx.sure{background:#c0392b;color:#fff;border-color:#c0392b}
 .seg2{display:inline-flex;background:#EAE4DA;border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg2 button{border:0;background:none;border-radius:10px;padding:8px 14px;min-height:38px;color:#57534E;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .seg2 button small{font-size:12px;color:#8a8079;font-weight:600}
@@ -822,7 +839,7 @@ function tabsFor(role) {
   if (role === "roaster") return [["rplan", "▦", "График"], ["rlog", "◐", "Журнал"], ["store", "▤", "Склад"]];
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"]];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"], ["rep", "⇩", "Отчёты"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["staff", "☺", "Люди"], ["rep", "⇩", "Отчёты"]];
   const t = [...(role === "packer" ? [["plan", "★", "План смены"], ["bysort", "◎", "По сортам"], ["opt", "▣", "Опт"]] : []), ["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   if (role === "loader") t.push(["zone", "▣", "Зона отгрузки"]);
   return t;
@@ -1489,13 +1506,15 @@ function tableView(body) {
   body.append(h("div", { class: "ocard", style: "margin-top:10px" }, h("b", {}, "Итого сырья по этим строкам"), T.length ? h("div", {}, T.map(([n, v, u]) => n + " " + fmtNum(v) + " " + u).join(" · ")) : h("div", { class: "mut" }, "нет")));
 }
 // Директор, 10.12: «Цех» и «Заказы» — одна вкладка. Сверху поиск и что показать; «В цеху» — доска по этапам на день.
+const isProb = o => !["new", "done"].includes(o.stage) && problemsOf(o).length > 0;
 function ordersBar(body) {
   const F = (ST.q || "").trim() ? "all" : ST.filter || "work";
   const q = h("input", { class: "inl osearch", type: "search", placeholder: "Поиск: номер или клиент", oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const i = document.querySelector("#screen input.osearch"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
   q.value = ST.q || "";
-  const cnt = k => ST.orders.filter(o => k === "work" ? !["new", "done"].includes(o.stage) : k === "new" ? o.stage === "new" : k === "done" ? o.stage === "done" : true).length;
-  body.append(h("div", { class: "obar" }, q, h("div", { class: "seg2", role: "tablist" }, [["work", "В цеху"], ["new", "Новые"], ["done", "Готовые"], ["all", "Все"]].map(([k, t]) =>
-    h("button", { role: "tab", "aria-selected": String(F === k), class: F === k ? "on" : "", onclick: () => { ST.filter = k; ST.q = ""; render(); } }, t, h("small", {}, String(cnt(k))))))));
+  const cnt = k => ST.orders.filter(o => k === "work" ? !["new", "done"].includes(o.stage) : k === "new" ? o.stage === "new" : k === "done" ? o.stage === "done" : k === "prob" ? isProb(o) : true).length;
+  // владелец 12.12: отдельной вкладки «Проблемные» нет — это отбор внутри «Заказов», красная цифра горит на самой вкладке
+  body.append(h("div", { class: "obar" }, q, h("div", { class: "seg2", role: "tablist" }, [["work", "В цеху"], ["new", "Новые"], ["prob", "Проблемные"], ["done", "Готовые"], ["all", "Все"]].map(([k, t]) =>
+    h("button", { role: "tab", "aria-selected": String(F === k), class: (F === k ? "on" : "") + (k === "prob" && cnt(k) ? " probk" : ""), onclick: () => { ST.filter = k; ST.q = ""; render(); } }, t, h("small", {}, String(cnt(k))))))));
 }
 function chipRow(items, cur, set) { return h("div", { class: "chips" }, items.map(([k, t]) => h("button", { class: "chip" + (cur === k ? " on" : ""), "aria-pressed": String(cur === k), onclick: () => { set(k); render(); } }, t))); }
 
@@ -2304,7 +2323,7 @@ const VIEWS = {
     const q = h("input", { class: "inl", type: "search", placeholder: "Поиск: номер или клиент", oninput: e => { ST.q = e.target.value; clearTimeout(ST.qt); ST.qt = setTimeout(() => { render(); const i = document.querySelector("#screen input.inl"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
     q.value = ST.q || "";
     body.append(q, h("div", { class: "chips" }, chips.map(([k, t]) => h("button", { class: "chip" + (F === k ? " on" : ""), onclick: () => { ST.filter = k; render(); } }, t)))); }
-    const pass = o => (F === "all" || (F === "work" && !["new", "done"].includes(o.stage)) || (F === "new" && o.stage === "new") || (F === "prob" && o.stage !== "done" && problemsOf(o).length) || (F === "done" && o.stage === "done")) && (!Q || (o.doc + " " + o.customer).toLowerCase().includes(Q));
+    const pass = o => (F === "all" || (F === "work" && !["new", "done"].includes(o.stage)) || (F === "new" && o.stage === "new") || (F === "prob" && isProb(o)) || (F === "done" && o.stage === "done")) && (!Q || (o.doc + " " + o.customer).toLowerCase().includes(Q));
     const list = ST.orders.filter(pass).sort((a, b) => a.ship.localeCompare(b.ship));
     if (Q) body.append(h("div", { class: "mut", style: "margin:0 0 8px" }, "Найдено по всем заказам: " + list.length));
     if (!list.length) body.append(h("div", { class: "empty" }, "Ничего не найдено"));
@@ -2321,7 +2340,7 @@ const VIEWS = {
       else if (f) ST.filter = f; render(); };
     const tile = (n, t, cls, to, f) => h("button", { class: "tile " + (cls || ""), onclick: go(to, f) }, h("b", {}, n), h("span", {}, t));
     body.append(h("div", { class: "ph2" }, "Сводка · " + fmtD(TODAY) + ".2026"),
-      h("div", { class: "tiles" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list", "late"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
+      h("div", { class: "tiles" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "orders", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list", "late"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
     body.append(h("div", { class: "blk done wide" }, h("span", {}, "По этапам"), h("i", {}, A.length)));
     // 10.12: путь заказа вместо полосок-«загрузки»: этапы по порядку, в каждом — сколько заказов сейчас и кто взял
     const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
@@ -2555,8 +2574,22 @@ function render() {
   if (ST.open) VIEWS.order(body); else if (ST.detail) VIEWS_DETAIL(body); else if (ST.tab === "staff" && ST.empl && staffById(ST.empl)) VIEWS_EMPL(body); else VIEWS[ST.tab](body);
   if (ST.tab === "sum") { let sec = null; [...body.children].forEach(c => { if (c.classList.contains("blk")) { sec = h("div", { class: "sec" }); body.insertBefore(sec, c); } if (sec) sec.append(c); }); }
   const inboxN = qFor(role).length;
-  scr.replaceChildren(h("div", { class: "app-top" }, h("span", {}, (ROLES.find(r => r[0] === role) || [])[1]), h("span", { class: "who" }, "Выйти")), body,
-    h("div", { class: "tabbar" + (tabs.length > 6 ? " many" : ""), role: "tablist" }, tabs.map(([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => { if (id === "list" && ST.tab !== "list") { ST.filter = "work"; ST.q = ""; } ST.tab = id; ST.detail = null; ST.open = null; ST.empl = null; ST.sortOpen = null; render(); } }, tabIcon(id, ic), name, (() => { const n = id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" ? ST.orders.filter(o => o.stage !== "done" && o.stage !== "new" && problemsOf(o).length).length : 0; return n ? h("span", { class: "badge" }, n) : null; })()))),
+  const badgeN = id => id === "inbox" ? inboxN : id === "new" ? ST.orders.filter(o => o.stage === "new").length : id === "prob" || (id === "list" && role === "boss") ? ST.orders.filter(isProb).length : 0;
+  const goTab = id => { if (id === "list" && ST.tab !== "list") { ST.filter = "work"; ST.q = ""; } ST.tab = id; ST.detail = null; ST.open = null; ST.empl = null; ST.sortOpen = null; ST.menu = false; render(); };
+  const tabBtn = ([id, ic, name]) => h("button", { role: "tab", "aria-selected": String(ST.tab === id), onclick: () => goTab(id) }, tabIcon(id, ic), name, (n => n ? h("span", { class: "badge" }, n) : null)(badgeN(id)));
+  // владелец 12.12: директор с телефона — внизу четыре горячие кнопки, остальное в меню слева сверху
+  const slim = role === "boss" && ST.device !== "desk", HOT = ["sum", "list", "rplan", "store"], cur = tabs.find(t => t[0] === ST.tab);
+  const roleT = (ROLES.find(r => r[0] === role) || [])[1];
+  const top = slim ? h("div", { class: "app-top slim" }, h("button", { class: "mbtn", "aria-label": "Меню", "aria-expanded": String(!!ST.menu), onclick: () => { ST.menu = !ST.menu; render(); } }, h("i"), h("i"), h("i"), (n => n ? h("span", { class: "mdot" }) : null)(tabs.filter(t => !HOT.includes(t[0])).reduce((a, t) => a + badgeN(t[0]), 0))),
+      h("span", {}, roleT, cur && !HOT.includes(cur[0]) ? h("small", { class: "mcur" }, " · " + cur[2]) : null), h("span", { class: "who" }, "Выйти"))
+    : h("div", { class: "app-top" }, h("span", {}, roleT), h("span", { class: "who" }, "Выйти"));
+  const drawer = slim && ST.menu ? h("div", { class: "mdrawer", onclick: e => { if (e.target.classList.contains("mdrawer")) { ST.menu = false; render(); } } },
+    h("nav", { class: "mpanel", "aria-label": "Все разделы" }, h("div", { class: "mhead" }, h("b", {}, roleT), h("button", { class: "mx", "aria-label": "Закрыть меню", onclick: () => { ST.menu = false; render(); } }, "✕")),
+      h("small", { class: "mcap" }, "Разделы"), tabs.map(t => h("button", { class: "mitem" + (ST.tab === t[0] ? " on" : ""), onclick: () => goTab(t[0]) }, tabIcon(t[0], t[1]), h("span", {}, t[2]), HOT.includes(t[0]) ? h("small", { class: "mhot" }, "внизу") : null, (n => n ? h("span", { class: "badge" }, n) : null)(badgeN(t[0])))),
+      h("button", { class: "mitem mout", onclick: () => { ST.menu = false; say("В макете выход не нужен — роль меняется на пульте справа"); } }, h("span", { class: "ic" }, "⎋"), h("span", {}, "Выйти")))) : null;
+  scr.replaceChildren(top, body,
+    h("div", { class: "tabbar" + (!slim && tabs.length > 6 ? " many" : ""), role: "tablist" }, (slim ? tabs.filter(t => HOT.includes(t[0])) : tabs).map(tabBtn)),
+    ...(drawer ? [drawer] : []),
     ...(ST.toast ? [h("div", { class: "toast", role: "status" }, ST.toast)] : []));
   document.body.classList.toggle("desk", ST.device === "desk");
   if (keep) { const nb = scr.querySelector(".body"); if (nb) nb.scrollTop = keep.b; window.scrollTo(0, keep.w); }
@@ -2664,6 +2697,7 @@ function ROASTSEED() {
   plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170) };   // из 3 обжарок записаны 2
   const green = [["Бразилия Сантос", 1400], ["Колумбия Супремо", 900], ["Робуста", 1100], ["Кения АА", 120], ["Малабар", 140], ["Эфиопия Сидамо", 600], ["Мексика Чьяпас", 80], ["Декаф", 40]].map(([name, kg]) => ({ name, kg, owner: null }));
   green.push({ name: "Колумбия Супремо", kg: 400, owner: "Кофе-клуб / ек" });
+  green.push({ name: "Кения АА", kg: 0, owner: "Кафе «Рассвет»" });   // пример: давальческое закончилось, больше не будет — можно удалить
   const roasted = { "Бразилия Сантос": 400, "Колумбия Супремо": 260, "Робуста": 310, "Смесь №4": 10, "Смесь №2": 40, "Кения АА": 25, "Малабар": 39, "Эфиопия Сидамо": 300 };
   const day = n => new Date(addDays(TODAY, n) + "T12:00:00").getTime();
   const recv = [
@@ -3241,6 +3275,54 @@ function roastedPanel() {
     ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
       sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"));
 }
+/* ---- владелец 12.12: справочник сортов на складе — добавить новый, убрать ненужный (своё и давальческое отдельно).
+   Зерно не пропадает: убрать можно только сорт с нулевым остатком, который не нужен ни заказам, ни графику, ни рецептурам */
+function sortUse(n, toll) {
+  const why = [], futurePlan = Object.entries(ST.plan).some(([k, c]) => c && !c.fact && kparts(k).d >= TODAY && [c.prod, ...(c.extra || []).map(x => x.prod)].some(p => toll ? p === gkey(toll) : p === n));
+  if (toll) { if (r2(toll.kg) !== 0) why.push("остаток " + fmtKg(toll.kg) + " — дожарьте под их заказы или верните заказчику"); if (futurePlan) why.push("стоит в графике обжарки"); return why; }
+  const g = ST.green.filter(x => !x.owner && x.name === n).reduce((a, x) => a + x.kg, 0), r = ST.roasted[n] || 0;
+  if (r2(g) !== 0) why.push("зелёного " + fmtKg(g)); if (r2(r) !== 0) why.push("готового " + fmtKg(r));
+  const ord = ST.orders.filter(o => o.stage !== "done" && needLeft(o)[n]).length; if (ord) why.push("нужен в заказах: " + ord);
+  if (futurePlan) why.push("стоит в графике обжарки");
+  if (WS().some(c => c.lines.some(l => l.sort === n))) why.push("в оптовом заказе");
+  if (DEMO_BLEND[n] || Object.values(DEMO_BLEND).some(b => b[n])) why.push("входит в рецептуру смеси");
+  if (ST.green.some(x => x.owner && x.name === n)) why.push("есть давальческое этого сорта — сначала уберите его");
+  return why;
+}
+function sortsSheet() {
+  const box = h("div", { class: "srtl" });
+  const names = () => [...new Set([...ST.raw.map(r => r.name), ...ST.green.filter(g => !g.owner).map(g => g.name), ...Object.keys(ST.roasted)])].sort((a, b) => a.localeCompare(b, "ru"));
+  const kgs = n => { const g = ST.green.filter(x => !x.owner && x.name === n).reduce((a, x) => a + x.kg, 0), r = ST.roasted[n] || 0; return "зелёное " + fmtNum(Math.round(g)) + " · готовое " + fmtNum(Math.round(r)) + " кг"; };
+  const row = (title, sub, why, del) => h("div", { class: "srtr" + (why.length ? "" : " free") }, h("div", { class: "srtn" }, h("b", {}, title), h("small", {}, sub), why.length ? h("small", { class: "srtw" }, "Убрать нельзя: " + why.join("; ")) : h("small", { class: "srtok" }, "остаток 0, нигде не нужен — можно убрать")),
+    h("button", { class: "b s srtx", disabled: !!why.length, "aria-label": "Убрать " + title, onclick: e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Точно убрать?"; b.classList.add("sure"); return; } del(); } }, "Убрать"));
+  let ov = null; const refresh = () => { render(); if (ov) document.getElementById("screen").append(ov); draw(); };   // экран под окном обновляется, окно остаётся открытым
+  const msg = h("div", { class: "srtmsg", role: "status" }), note = t => { msg.textContent = t; msg.style.display = "block"; };
+  const ask = (t, fn) => { fn(); refresh(); note("✓ Убрано: " + t); };
+  const nameIn = h("input", { class: "inl", type: "text", placeholder: "Например: Эфиопия Иргачефф", "aria-label": "Название нового сорта" });
+  const kind = h("select", { "aria-label": "Чьё зерно" }, h("option", { value: "own" }, "Наше"), h("option", { value: "toll" }, "Давальческое"));
+  const owner = h("input", { class: "inl", type: "text", placeholder: "Чьё: название заказчика", "aria-label": "Заказчик давальческого", style: "display:none" });
+  kind.onchange = () => { owner.style.display = kind.value === "toll" ? "" : "none"; };
+  const add = () => { const n = nameIn.value.trim().replace(/\s+/g, " "), own = owner.value.trim();
+    if (n.length < 3) return warn("Впишите название сорта");
+    const same = names().find(x => x.toLowerCase() === n.toLowerCase()), N = same || n;
+    if (kind.value === "toll") { if (!own) return warn("Укажите, чьё это давальческое зерно");
+      if (ST.green.some(g => g.owner && g.name.toLowerCase() === N.toLowerCase() && g.owner.toLowerCase() === own.toLowerCase())) return warn("Такое давальческое уже есть");
+      ST.green.push({ name: N, kg: 0, owner: own }); }
+    else { if (same) return warn("Такой сорт уже есть: " + same);
+      ST.green.push({ name: N, kg: 0, owner: null }); ST.roasted[N] = 0; }
+    if (!rawPos(N)) ST.raw.push({ name: N, unit: "кг" });
+    nameIn.value = ""; owner.value = ""; refresh(); note("✓ Добавлено: " + N + (kind.value === "toll" ? " · давальческое (" + own + ")" : "") + ". Остаток 0 — приход через «Приёмку»"); };
+  const draw = () => { const toll = ST.green.filter(g => g.owner);
+    box.replaceChildren(msg,
+      h("div", { class: "srtadd" }, h("b", {}, "Добавить сорт"), nameIn, h("div", { class: "row", style: "gap:8px" }, kind, owner), h("button", { class: "b g", onclick: add }, "+ Добавить"), h("small", { class: "mut" }, "Новый сорт появится на складе с остатком 0. Зерно приходит через «Приёмку», жарится по графику.")),
+      h("div", { class: "ph3" }, "Наши сорта · " + names().length),
+      ...names().map(n => row(n, kgs(n), sortUse(n), () => ask(n, () => { ST.raw = ST.raw.filter(r => r.name !== n); ST.green = ST.green.filter(g => g.owner || g.name !== n); delete ST.roasted[n]; }))),
+      h("div", { class: "ph3" }, "Давальческое · " + toll.length),
+      ...(toll.length ? toll.map(g => row(g.name, "чьё: " + g.owner + " · остаток " + fmtKg(g.kg), sortUse(g.name, g), () => ask(gkey(g), () => { ST.green = ST.green.filter(x => x !== g); }))) : [h("div", { class: "empty" }, "Давальческого нет")])); };
+  draw();
+  ov = sheet("Сорта на складе", [h("div", { class: "mut" }, "Здесь добавляют новый сорт и убирают ненужный. Убрать можно только с нулевым остатком, когда сорт не нужен заказам, графику и рецептурам — так зерно нигде не потеряется."), box],
+    close => [h("button", { class: "b", onclick: close }, "Готово")]);
+}
 VIEWS.green = function (body) { if (ST.sortOpen && ST.sortOpen.kind === "green") return sortHistory(body); body.append(greenPanel()); };
 VIEWS.roasted = function (body) { if (ST.sortOpen && ST.sortOpen.kind === "roasted") return sortHistory(body); body.append(roastedPanel()); };
 /* ---- зона отгрузки: собранные заказы ждут грузчика. Считается из самих заказов (этап «Отгрузка»), поэтому не расходится с ними */
@@ -3274,7 +3356,9 @@ VIEWS.store = function (body) {
   if (ST.sortOpen) return sortHistory(body);
   if (ST.role === "boss") { body.append(chipRow([["stock", "Остатки"], ["zone", "Зона отгрузки"], ["recv", "Приёмка"], ["x1c", "Обмен с 1С"]], ST.smode, k => { ST.smode = k; }));
     if (ST.smode === "recv") return VIEWS.recv(body); if (ST.smode === "x1c") return VIEWS.x1c(body); if (ST.smode === "zone") return VIEWS.zone(body); }
-  body.append(h("div", { class: "ph2" }, "Склад зерна"), h("div", { class: "sgrid" }, greenPanel(), roastedPanel()));
+  const canSorts = ST.role === "boss" || ST.role === "keeper";
+  body.append(h("div", { class: "row sp", style: "align-items:center" }, h("div", { class: "ph2", style: "margin:0" }, "Склад зерна"), canSorts ? h("button", { class: "b s", style: "flex:none", onclick: sortsSheet }, "✎ Сорта") : null),
+    h("div", { class: "sgrid" }, greenPanel(), roastedPanel()));
   if (ST.role === "boss") body.append(h("div", { class: "ph3" }, "Зона отгрузки"), zoneSummary(zoneOrders(), h("button", { class: "link", style: "padding:0;margin-left:auto", onclick: () => { ST.smode = "zone"; render(); } }, "Открыть ›")));
   else VIEWS.zone(body);
 };
