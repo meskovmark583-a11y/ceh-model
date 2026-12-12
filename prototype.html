@@ -835,7 +835,7 @@ function mgrTiles(body, active, D) {
         h("div", { class: "ttc" }, o.customer),
         h("div", { class: "ttp" }, STAGES.map((x, i) => h("i", { class: i < si ? "d" : i === si ? "on" : "" }))),
         h("div", { class: "tt1" }, h("span", {}, STAGES[si] ? STAGES[si].title : ""), h("span", { class: "mut" }, (planKg(o) ? fmtKg(planKg(o)) : "") + (o.taker ? " · " + roleName(o.taker).split(" ")[0] : " · не взяли"))),
-        o.problem ? h("div", { class: "ttw" }, "⚠ " + o.problem.reason) : o.lines0 ? h("div", { class: "ttw ok" }, "частично: " + partProg(o).done + " из " + partProg(o).total + " " + partProg(o).unit) : null);
+        o.problem ? h("div", { class: "ttw" }, "⚠ " + o.problem.reason) : idxs(o).some(i => pkGet(o, i).ok) && st === "pack" ? h("div", { class: "ttw ok" }, "собрано позиций " + idxs(o).filter(i => pkGet(o, i).ok).length + " из " + idxs(o).length) : o.lines0 ? h("div", { class: "ttw ok" }, "частично: " + partProg(o).done + " из " + partProg(o).total + " " + partProg(o).unit) : null);
     })));
   });
 }
@@ -844,6 +844,11 @@ function steps(o, D) {
   return h("div", { class: "steps", "aria-label": "Этап: " + stageTitle(cur) }, STAGES.map((s, i) => h("div", { class: "stp" + (i < ci ? " d" : i === ci ? " c" : "") }, h("i", {}), h("span", {}, s.title))));
 }
 function isKraft(n) { return /крафт|мешо?к/i.test(n); }
+// Владелец 12.12: отметили сорт в заказе (в «По сортам» или в сборке) — в «Листе» и плитках видно «собрано позиций 1 из 5».
+// Склад при отметке не меняется: зерно списывается, когда заказ или часть передают дальше («Передать» / «Сохранить отмеченное как часть»).
+function tickPill(o) { if (!["label", "pack"].includes(o.stage)) return null; const IX = idxs(o), t = IX.filter(i => pkGet(o, i).ok);
+  if (!t.length || t.length === IX.length && !o.lines0) return t.length === IX.length ? h("span", { class: "pill ok", style: "align-self:flex-start" }, "все позиции отмечены — можно передавать") : null;
+  return h("span", { class: "pill blue", style: "align-self:flex-start;white-space:normal" }, "собрано позиций " + t.length + " из " + IX.length + ": " + t.map(i => o.lines[i][0].split(",")[0]).join(", ")); }
 function idxs(o) { return o.lines.map((l, i) => i).filter(i => o.stage !== "label" || !isKraft(o.lines[i][0])); }
 function sortVolumes(o) {
   const m = new Map();
@@ -1885,7 +1890,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          o.lines0 && !past ? partBar(o) : null,
+          o.lines0 && !past ? partBar(o) : null, !past ? tickPill(o) : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
