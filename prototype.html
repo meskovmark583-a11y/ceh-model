@@ -1694,6 +1694,17 @@ function planView(body) {
       h("div", { class: "mut" }, "Заказы: " + m.orders.map(o => "№ " + o.doc.slice(-4) + " (" + fmtKg(needLeft(o)[n]) + ")").join(", ")),
       h("div", { class: "row" }, h("button", { class: "b g", onclick: () => mixSheet(n, m.kg, m.orders) }, "Смешал…"),
         m.orders.some(o => !o.taker) ? h("button", { class: "b", onclick: () => { m.orders.forEach(o => { if (!o.taker) o.taker = "packer"; }); say("Взято в работу: " + m.orders.length + " заказа со смесью «" + n + "»"); } }, "Взять все " + m.orders.length + " в работу") : null)))); }
+  // владелец 12.12: один сорт на несколько заказов — тоже вместе: сколько привезти со склада (мешками) и каким заказам фасовать
+  const BAG = 20, bySort = {};
+  now.forEach(x => Object.entries(needLeft(x.o)).forEach(([n, v]) => { if (x.mix.includes(n)) return; (bySort[n] = bySort[n] || []).push([x.o, v]); }));
+  const SR = Object.entries(bySort).sort((a, b) => b[1].length - a[1].length || b[1].reduce((t, [, v]) => t + v, 0) - a[1].reduce((t, [, v]) => t + v, 0));
+  if (SR.length) { body.append(h("div", { class: "blk pack" }, h("span", {}, "Привезти и фасовать по сортам — на сегодня"), h("i", {}, SR.length)));
+    body.append(h("div", { class: "ocard plist2" }, SR.map(([n, os]) => { const kg = r2(os.reduce((t, [, v]) => t + v, 0)), free = os.filter(([o]) => !o.taker);
+      return h("div", { class: "plr" }, h("b", { class: "plc" }, n), h("span", {}, fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."),
+        h("span", { class: "mut", style: "flex-basis:100%;order:9" }, os.map(([o, v]) => "№ " + o.doc.slice(-4) + " — " + fmtKg(v)).join(" · ")),
+        free.length > 1 ? h("button", { class: "b s", onclick: () => { free.forEach(([o]) => { o.taker = "packer"; }); say("Взято в работу: " + free.length + " заказа — " + n); } }, "Взять все " + free.length)
+          : free.length ? h("button", { class: "b s", onclick: () => takeOrder(free[0][0]) }, "Взять") : h("span", { class: "pill ok" }, "у вас")); })),
+      h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Мешки — по " + BAG + " кг готового (пример, настраивается). Смеси — в блоке выше: их сорта везут для смешивания.")); }
   body.append(h("div", { class: "blk pack" }, h("span", {}, "Можно собирать сейчас — зерно есть"), h("i", {}, now.length)));
   body.append(now.length ? h("div", { class: "ocard plist2" }, now.map(x => line(x.o, x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null))) : h("div", { class: "mut" }, "На сегодня всё собрано или ждёт зерна."));
   if (early.length) { body.append(h("div", { class: "blk" }, h("span", {}, "Можно заранее — на следующие дни"), h("i", {}, early.length)));
