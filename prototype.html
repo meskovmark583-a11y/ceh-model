@@ -137,6 +137,15 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 .sheet input,.sheet textarea,.sheet select,input.inl,textarea.inl{border:1.5px solid #d8cdbf;border-radius:14px;background:#fff}
 .opt{border-radius:14px;border-width:1.5px}.opt.on{border-color:#2b1f18;background:#f1ebe4}
 .reqbox,.cell{background:#f5efe6;border-radius:12px}
+.tgh{display:flex;align-items:baseline;gap:12px;margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid #e2dbd0}.tgh b{font-size:15px}.tgh>span{color:#7a6657;font-size:13px}.tgh.late b{color:#c0392b}
+.tgst{display:flex;gap:6px;margin-left:auto}.tgst span{font-size:12px;border-left:4px solid var(--sc);padding:1px 6px;background:#fff;border-radius:4px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.tt{height:114px;overflow:hidden;text-align:left;font:inherit;color:#2b1f18;background:#fffdf9;border:1px solid #e2dbd0;border-top:4px solid var(--sc);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.tt:hover{box-shadow:0 2px 8px rgba(60,40,20,.12)}.tt.bad{background:#fdf1f0;border-color:#efc2bd;border-top-color:var(--sc)}
+.tt1{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;white-space:nowrap}.tt1 b{font-size:15px}.tts{color:#7a6657}.tt.late .tts{color:#c0392b;font-weight:700}
+.ttc{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttp{display:flex;gap:3px}.ttp i{flex:1;height:6px;border-radius:3px;background:#eee6da}.ttp i.d{background:#bfb3a3}.ttp i.on{background:var(--sc)}
+.ttw{font-size:12px;color:#b03a2e;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttw.ok{color:#3d6aa8}
 .pickcol{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;max-width:820px;width:100%}.pickcol>*{margin-left:0;margin-right:0}.lr.lok{opacity:.55}.lr.lok .lq{color:#2b8a63;font-weight:600}.b.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.hl{background:#fde58a;border-radius:6px;padding:0 5px}.bigchk{width:28px;height:28px;accent-color:#2b1f18;flex:none}.prow{display:grid;grid-template-columns:1fr 92px;gap:8px 12px;align-items:center}.pchk{display:flex;gap:12px;align-items:center;cursor:pointer}.prow.pok{background:#eef7ef}.prow.pshort{background:#fff1ee}.pq{display:flex;flex-direction:column;gap:2px}.qin{padding:6px 8px;min-height:44px}.sheet .plist,.plist{flex:none}.plist{background:#fff;border:1px solid #e6dfd3;border-radius:12px;overflow:hidden}.pl{display:grid;grid-template-columns:20px 1fr auto 30px;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid #eee7db}.pl:last-child{border-bottom:0}.pl input[type=checkbox]{width:20px;height:20px;accent-color:#2b1f18;margin:0}.pl.pok{background:#f3f9f4}.pl.pbad{background:#fff3ef}.pn{font-size:14px;line-height:1.25;min-width:0}.pn small{display:block;color:#b3261e}.pv{font-size:14px;white-space:nowrap}.dots{width:30px;height:30px;border:1px solid #d8cfc0;border-radius:8px;background:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer}.lt{display:flex;flex-direction:column;gap:2px;font-size:14px}.lr{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:3px 0;border-bottom:1px dashed #e6dfd3}.lr:last-child{border-bottom:0}.ln{min-width:0}.lq{font-weight:700;white-space:nowrap}.lw{color:#6b5f50;white-space:nowrap;min-width:64px;text-align:right}.link{background:none;border:0;color:#2b5d8a;padding:4px 0;font-size:13px;cursor:pointer;align-self:flex-start}.erow{display:grid;grid-template-columns:1fr 70px 30px;gap:6px}.boxbig{font-weight:700;font-size:17px;background:#d3ecd3;border-radius:10px;padding:6px 12px;align-self:flex-start}.stack{display:flex;flex-direction:column;gap:8px}.stack .b{flex:none;width:100%}.stack .row .b{width:auto;flex:0 0 auto;padding:4px 16px}.toast{background:#2b1f18;border-radius:14px}.acts .b.g{flex:2.2;white-space:nowrap}.acts .b.s{padding:4px 12px}
 
 .cols{display:block}
@@ -783,6 +792,38 @@ async function initStore() {
 }
 
 /* ============================================================ карточка заказа */
+// Владелец 12.12: плитки директора — одного размера, только главное (номер, клиент, отгрузка, этап, кг, кто взял, проблема).
+// Всё остальное — по нажатию в карточке заказа. Группировка: по этапам, по дате отгрузки, по клиентам; проблемные — первыми в группе.
+function mgrTiles(body, active, D) {
+  const G = ST.tg || "ship", SF = ST.shipF || "";
+  const inF = o => { const sd = shipOn(o, D); return (!SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)))
+    && (!ST.stageF || stageOn(o, D) === ST.stageF) && (!ST.lateF || sd < TODAY); };
+  const L = active.filter(inF).sort((a, b) => (!!b.problem - !!a.problem) || (ST.bSort === "desc" ? -1 : 1) * shipOn(a, D).localeCompare(shipOn(b, D)));
+  body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Группировать:"), h("div", { class: "seg2" }, [["ship", "По дате отгрузки"], ["stage", "По этапам"], ["client", "По клиентам"]].map(([k, t]) =>
+    h("button", { class: G === k ? "on" : "", "aria-pressed": String(G === k), onclick: () => { ST.tg = k; render(); } }, t)))));
+  const tm = addDays(D, 1), shipGrp = o => { const sd = shipOn(o, D); return sd < D ? "Просрочено" : sd === D ? "Сегодня · " + fmtD(D) : sd === tm ? "Завтра · " + fmtD(tm) : "Позже"; };
+  const key = G === "stage" ? o => STAGES.find(x => x.code === stageOn(o, D)).title : G === "client" ? o => o.customer : shipGrp;
+  const groups = []; L.forEach(o => { const k = key(o); let g = groups.find(x => x[0] === k); if (!g) groups.push(g = [k, []]); g[1].push(o); });
+  if (G === "stage") groups.sort((a, b) => STAGES.findIndex(x => x.title === a[0]) - STAGES.findIndex(x => x.title === b[0]));
+  if (G === "ship") { const ord = k => /^Просрочено/.test(k) ? 0 : /^Сегодня/.test(k) ? 1 : /^Завтра/.test(k) ? 2 : 3; groups.sort((a, b) => ord(a[0]) - ord(b[0])); }
+  if (G === "client") { groups.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    const one = groups.filter(g => g[1].length === 1); if (one.length > 1) { groups.splice(groups.indexOf(one[0]), one.length, ["Остальные клиенты — по одному заказу", one.map(g => g[1][0])]); } }
+  if (!groups.length) body.append(h("div", { class: "empty" }, "Нет заказов по этому отбору"));
+  const SC = { label: "#8a63c7", pack: "#2b8a63", ship: "#c98a1e" };
+  groups.forEach(([k, os]) => {
+    const kg = os.reduce((a, o) => a + (planKg(o) || 0), 0);
+    body.append(h("div", { class: "tgh" + (/^Просрочено/.test(k) ? " late" : "") }, h("b", {}, k), h("span", {}, os.length + " " + (os.length % 10 === 1 && os.length % 100 !== 11 ? "заказ" : [2, 3, 4].includes(os.length % 10) && ![12, 13, 14].includes(os.length % 100) ? "заказа" : "заказов") + (kg ? " · " + fmtKg(kg) : "")),
+      h("div", { class: "tgst" }, STAGES.map(x => { const n = os.filter(o => stageOn(o, D) === x.code).length; return n ? h("span", { style: "--sc:" + (SC[x.code] || "#999") }, x.title + " " + n) : null; }))));
+    body.append(h("div", { class: "tgrid" }, os.map(o => { const st = stageOn(o, D), sd = shipOn(o, D), late = sd < D, si = STAGES.findIndex(x => x.code === st);
+      return h("button", { class: "tt" + (o.problem ? " bad" : "") + (late ? " late" : ""), style: "--sc:" + (SC[st] || "#999"), onclick: () => { ST.detail = o.id; render(); } },
+        h("div", { class: "tt1" }, h("b", {}, "№ " + o.doc.slice(-4)), h("span", { class: "tts" }, late ? "просрочено · " + fmtD(sd) : "отгрузка " + fmtD(sd))),
+        h("div", { class: "ttc" }, o.customer),
+        h("div", { class: "ttp" }, STAGES.map((x, i) => h("i", { class: i < si ? "d" : i === si ? "on" : "" }))),
+        h("div", { class: "tt1" }, h("span", {}, STAGES[si] ? STAGES[si].title : ""), h("span", { class: "mut" }, (planKg(o) ? fmtKg(planKg(o)) : "") + (o.taker ? " · " + roleName(o.taker).split(" ")[0] : " · не взяли"))),
+        o.problem ? h("div", { class: "ttw" }, "⚠ " + o.problem.reason) : o.lines0 ? h("div", { class: "ttw ok" }, "частично: " + partProg(o).done + " из " + partProg(o).total + " " + partProg(o).unit) : null);
+    })));
+  });
+}
 function steps(o, D) {
   const cur = stageOn(o, D || TODAY), ci = cur === "done" ? STAGES.length : stageIdx(cur);
   return h("div", { class: "steps", "aria-label": "Этап: " + stageTitle(cur) }, STAGES.map((s, i) => h("div", { class: "stp" + (i < ci ? " d" : i === ci ? " c" : "") }, h("i", {}), h("span", {}, s.title))));
@@ -1673,6 +1714,7 @@ const VIEWS = {
         h("button", { class: "chip", onclick: () => { ST.bSort = BS === "asc" ? "desc" : "asc"; render(); } }, BS === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))); }
     if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
+    if (isMgr()) { mgrTiles(body, active, D); return; }      // владелец 12.12: у директора и менеджера — компактные плитки с группировкой
     const cols = h("div", { class: "cols" });
     STAGES.filter(x => (!opStage || x.code === opStage) && (!isMgr() || !ST.stageF || x.code === ST.stageF)).forEach(s => { const si = STAGES.indexOf(s), col = h("div", { class: "col" });
       const SF = ST.shipF || "", inF = o => { const sd = shipOn(o, D); return !SF || (SF === "late" ? sd < D : SF === "today" ? sd === D : SF === "tom" ? sd === addDays(D, 1) : sd > addDays(D, 1)); };
