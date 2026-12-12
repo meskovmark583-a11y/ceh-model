@@ -746,7 +746,7 @@ const RV = key => ((ST.view.roles || {})[ST.role] || ALLON)[key];
 
 /* ============================================================ состояние */
 const CATALOG0 = Object.fromEntries(Object.values(P).map(n => [n, null]));
-let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: CREWS0(), pinTries: 0, locks: {}, raw: RAW0() };
+let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], shifts: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: CREWS0(), pinTries: 0, locks: {}, raw: RAW0() };
 let doc = null, mode = "pending", dirty = false, saveTimer = null, saving = false;
 
 const roleName = r => (ROLES.find(x => x[0] === r) || [])[1] || r;
@@ -932,7 +932,7 @@ function sheet(title, nodes, actions) {
 function markDone(o, extraF) {
   const code = o.stage;
   const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
-  if (shift) o.packLast = shift;
+  if (shift) o.packLast = { ...shift, day: TODAY, crew: crewFor("pack"), kgAll: r2(Object.values(needLeft(o)).reduce((a, v) => a + v, 0)) };
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
@@ -1068,12 +1068,41 @@ function shipSheet(o) {
       markDone(o); close(); say("Отгружено ✓");
     } }, "Подтвердить")]);
 }
+// Владелец 12.12: «Завершить смену» — сотрудник подтверждает, что собрал. Итог смены уходит в таблицу смен (статистика и будущий расчёт
+// зарплаты), а собранное за смену фиксируется: «Вернуть» и правка больше недоступны. Галочки без передачи в итог не входят.
+function shiftDone(role) {
+  const code = myStage(role), closed = new Set(ST.shifts.filter(x => x.day === TODAY && x.role === role).flatMap(x => x.keys));
+  const full = ST.orders.filter(o => o.lastFrom === code && o.packLast && o.packLast.day === TODAY && !closed.has("o:" + o.id))
+    .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
+  const parts = ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть" })).filter(x => (x.o.parts[+x.key.split(":")[2]].date === TODAY) && !closed.has(x.key)));
+  const mixes = ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !closed.has("m:" + m.id)).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
+  const ticked = ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
+  return { full, parts, mixes, ticked };
+}
 function shiftSheet() {
+  const R = shiftDone(ST.role), rows = [...R.full, ...R.parts], kg = r2(rows.reduce((t, x) => t + x.kg, 0)), crew = crewOf(ST.role).map(sid => (staffById(sid) || {}).name).filter(Boolean);
   const ins = GRAINS.map(g => h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "мешков", "aria-label": g }));
-  const total = h("div", { class: "reqbox" }, "Итого: 0 кг");
-  ins.forEach(i => i.addEventListener("input", () => { total.textContent = "Итого: " + ins.reduce((a, x) => a + (+x.value || 0) * 20, 0) + " кг"; }));
-  sheet("Завершить смену", [h("div", { class: "mut" }, "Сколько осталось зерна на вечер. Считаем мешки: в одном примерно 20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", {}, g + ", мешков"), ins[i]]), total],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { ST.grain.unshift({ day: TODAY, who: roleName(ST.role), rows: GRAINS.map((g, i) => [g, +ins[i].value || 0]) }); close(); say("Смена завершена, остаток зерна записан"); } }, "Завершить смену")]);
+  sheet("Завершить смену · " + fmtD(TODAY), [
+    h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Собрано за смену: " + fmtKg(kg)), h("div", { class: "mut" }, "Смена: " + (crew.join(", ") || roleName(ST.role))),
+      rows.length ? h("ul", { class: "lines" }, rows.map(x => h("li", {}, "№ " + x.o.doc.slice(-4) + " " + x.o.customer + " — " + x.what + ", " + fmtKg(x.kg)))) : h("div", { class: "mut" }, "За смену ещё ничего не передано дальше."),
+      R.mixes.length ? h("div", {}, "Смеси: " + R.mixes.map(m => m.sort + " " + fmtKg(m.kg)).join(", ")) : null),
+    R.ticked.length ? h("div", { class: "reqbox" }, h("b", {}, "Отмечено, но не передано: " + R.ticked.length), h("div", {}, R.ticked.map(o => "№ " + o.doc.slice(-4)).join(", ")),
+      h("div", { class: "mut" }, "В итог смены не войдёт. Передайте частью в «Моих заказах», если хотите учесть.")) : null,
+    h("details", { class: "reqbox" }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
+    h("div", { class: "reqbox" }, "После подтверждения смена закрыта: собранное попадает в статистику и в расчёт зарплаты, исправить или вернуть его будет нельзя.")],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      ST.shifts.unshift({ id: Date.now(), day: TODAY, role: ST.role, crew, ts: nowTs(), kg, orders: R.full.length, parts: R.parts.length, mixes: R.mixes.map(m => [m.sort, m.kg]),
+        rows: rows.map(x => ["№ " + x.o.doc.slice(-4), x.o.customer, x.what, x.kg]), keys: [...rows.map(x => x.key), ...R.mixes.map(m => m.key)] });
+      R.full.forEach(x => { x.o.closedShift = true; }); R.parts.forEach(x => { x.o.parts[+x.key.split(":")[2]].closed = true; });
+      if (ins.some(i => +i.value)) ST.grain.unshift({ day: TODAY, who: roleName(ST.role), rows: GRAINS.map((g, i) => [g, +ins[i].value || 0]) });
+      close(); say("Смена закрыта: " + fmtKg(kg) + " в статистике"); } }, "Подтверждаю — закрыть смену")]);
+}
+// Директор: таблица закрытых смен — основа для статистики и расчёта зарплаты
+function shiftsTable(body) {
+  body.append(h("div", { class: "ph3" }, "Закрытые смены"), ST.shifts.length ? h("div", { class: "ocard" }, h("table", { class: "gr" },
+    h("tr", {}, ["Дата", "Этап", "Кто в смене", "Заказов целиком", "Частей", "Собрано, кг", "Смеси"].map(t => h("th", {}, t))),
+    ST.shifts.map(x => h("tr", {}, h("td", {}, fmtD(x.day)), h("td", {}, roleName(x.role)), h("td", {}, x.crew.join(", ") || "—"), h("td", {}, String(x.orders)), h("td", {}, String(x.parts)), h("td", {}, fmtKg(x.kg)), h("td", {}, x.mixes.map(m => m[0] + " " + fmtKg(m[1])).join(", ") || "—")))),
+    h("div", { class: "mut" }, "Отсюда потом считаем зарплату: ставку за кг или за смену задаёт директор.")) : h("div", { class: "mut" }, "Пока ни одной закрытой смены."));
 }
 const REASONS_BY = { label: ["Нет наклеек", "Не хватает позиции"], pack: ["Не хватило зерна", "Не хватило пакетов", "Не хватает позиции", "Замена документов"], ship: ["Не хватает позиции", "Другое"] };
 function askSheet(o, preset) {
@@ -1745,6 +1774,9 @@ function planView(body) {
   body.append(h("div", { class: "blk", style: "background:#fbe7e4" }, h("span", {}, "Ждут зерна"), h("i", {}, P.wait.length)));
   body.append(P.wait.length ? h("div", { class: "ocard plist2" }, P.wait.map(x => h("div", { class: "plr" }, h("b", {}, "№ " + x.o.doc.slice(-4)), h("span", { class: "plc" }, x.o.customer),
     h("span", { class: x.o.ship < TODAY ? "late" : "mut" }, fmtD(x.o.ship)), h("span", { class: "late" }, "не хватает: " + x.miss.map(([n, v]) => n + " " + fmtKg(v)).join(", "))))) : h("div", { class: "mut" }, "Зерна хватает на все заказы на сборке."));
+  const done = ST.shifts.find(x => x.day === TODAY && x.role === ST.role);
+  body.append(h("div", { class: "fullw", style: "margin-top:18px" }, h("button", { class: "b g", style: "align-self:flex-start", onclick: shiftSheet }, done ? "Закрыть смену ещё раз (то, что собрали после)" : "Завершить смену"),
+    done ? h("div", { class: "mut" }, "Смена закрыта в " + new Date(done.ts).toTimeString().slice(0, 5) + ": " + fmtKg(done.kg)) : h("div", { class: "mut" }, "В конце смены: подтвердите, что собрали. После этого собранное за смену нельзя исправить или вернуть.")));
 }
 /* ---- «По сортам» (владелец 12.12, гипотеза): фасовщик собирает не по заказам, а по сорту — нажал «Бразилия»,
    видит все заказы, где она есть, сколько штук и кг в каждом; один человек собирает Бразилию, другой — другой сорт.
@@ -1932,7 +1964,7 @@ const VIEWS = {
     body.append(h("div", { class: "ph2" }, "Мои заказы · " + st.title), h("div", { class: "mut" }, "Только то, что вы взяли в работу. Здесь вносятся данные по заказу и заказ передаётся дальше."));
     if (ST.role === "packer" && todo.length > 1) togetherBlock(body, shiftPlan());      // владелец 12.12: взятые заказы — одинаковые сорта и смеси одной сборкой
     if (!todo.length) body.append(h("div", { class: "empty" }, "Вы пока ничего не взяли в работу.", h("br"), "Откройте «Лист», выберите заказ в вашем блоке и нажмите «Взять в работу»."));
-    const undo = ST.orders.filter(o => o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
+    const undo = ST.orders.filter(o => !o.closedShift && o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
     if (undo.length) { body.append(h("div", { class: "ph3" }, "Вы недавно передали (если отметили случайно)"), ...undo.map(o => h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + o.doc + " · " + o.customer), h("span", { class: "mut" }, "сейчас: " + stageTitle(o.stage))), h("div", { class: "acts" }, h("button", { class: "b s", onclick: () => rollbackSheet(o, o.lastFrom) }, "Откатить назад"))))); }
     todo.forEach(o => {
       const cur = o.f[code] || {};
@@ -2140,7 +2172,7 @@ const RICON = {
 const RTONE = { assistant: "#F6E3D3", roaster: "#F0D5C0", keeper: "#E3DCCF", labeler: "#ECE4F7", packer: "#D6EEE4", loader: "#F5E6C8", manager: "#DCE7F5", boss: "#1C1917" };
 function roleIcon(rk) { const sp = h("span", { class: "ricon", style: "--rt:" + (RTONE[rk] || "#E7E5E4") + (rk === "boss" ? ";color:#F6C99E" : "") }); sp.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (RICON[rk] || "") + "</svg>"; return sp; }
 const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-VIEWS.staff = function (body) {
+const VIEWS_STAFF0 = function (body) {
   body.append(h("div", { class: "row sp", style: "align-items:center;margin-bottom:6px" }, h("div", { class: "ph2", style: "margin:0" }, "Люди"),
       h("button", { class: "b g", style: "flex:none;padding:4px 18px", onclick: () => addStaffSheet() }, "+ Добавить сотрудника")),
     h("div", { class: "mut", style: "margin-bottom:12px" }, "Откройте карточку человека, чтобы увидеть последние задания или выдать новую ссылку для входа."));
@@ -2155,6 +2187,7 @@ VIEWS.staff = function (body) {
         h("span", { class: "pfl" }, inShift(x) ? h("span", { class: "pill ok" }, "в смене") : null, !x.bound ? h("span", { class: "pill" }, "ждёт входа") : null))));
   })));
 };
+VIEWS.staff = function (body) { VIEWS_STAFF0(body); if (["boss", "manager"].includes(ST.role)) shiftsTable(body); };   // владелец 12.12: закрытые смены
 function VIEWS_EMPL(body) {
   const x = staffById(ST.empl), tasks = tasksOf(x.id);
   body.append(h("button", { class: "link", onclick: () => { ST.empl = null; render(); } }, "‹ Все сотрудники"),
