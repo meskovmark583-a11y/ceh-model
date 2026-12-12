@@ -186,11 +186,11 @@ table.gr tr.late td{background:#fbe3e0}
 i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .glab .gfl{color:#a32116;font-weight:600}.grow.glate .glab{background:#fff1ee}
 .gday small{display:block;font-size:10px;color:#7a6657;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-table.rp{border-collapse:separate;border-spacing:5px;min-width:900px;width:100%}
+table.rp{border-collapse:separate;border-spacing:5px;min-width:900px;width:100%;table-layout:fixed}table.rp th:first-child{width:96px}
 table.rp th{font-size:12px;color:#7a6657;text-align:left;font-weight:600;padding:4px 6px;white-space:nowrap}
 table.rp th small{display:block;font-weight:400}table.rp thead th.t{background:#dcefdf;border-radius:8px;color:#1d6a3a}
 table.rp td{padding:0;vertical-align:top;width:15.5%}table.rp tr.shb>th,table.rp tr.shb>td{border-top:2px dashed #d8cdbf;padding-top:8px}
-.rc{width:100%;min-height:70px;border:0;border-left:6px solid var(--pc);border-radius:10px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:1px;cursor:pointer;background:color-mix(in srgb,var(--pc) 16%,#fffdf9);color:#2b1f18;font:inherit}
+.rc{width:100%;height:88px;overflow:hidden;border:0;border-left:6px solid var(--pc);border-radius:10px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:1px;cursor:pointer;background:color-mix(in srgb,var(--pc) 16%,#fffdf9);color:#2b1f18;font:inherit}
 .rc b{font-size:13px;font-weight:600;line-height:1.2}.rc span{font-size:12px}.rc small{font-size:11px;color:#7a6657}.rc small.w{color:#8a4a00;font-weight:600}
 .rc.empty{background:#f5efe6;border-left-color:#e3d9cb;color:#a08f80;align-items:center;justify-content:center;font-size:12px}
 .rc.warn{box-shadow:inset 0 0 0 2px #e0a030}.rc.done small{color:#1d6a3a;font-weight:600}.rc[disabled]{cursor:default}
@@ -530,7 +530,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .cl-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:14px 16px}
 .cl-name{font:800 22px/1.2 Manrope,"Segoe UI",sans-serif}
 .rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.rc{background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.rcp{background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .rc-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.rc-h b{font-size:14px}.rc-h .mut{white-space:nowrap;font-size:12px}
 .rc-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.rc-bar i{display:block;height:100%}
 .rc-rows{display:grid;grid-template-columns:minmax(0,1fr) 40px 62px 58px;gap:4px 6px;font-size:13px;align-items:center}
@@ -542,7 +542,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .shipf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.desk .body .shipf{grid-column:1/-1}body:not(.desk) .shipf .seg2 button{font-size:12.5px;padding:6px 4px}
 
 .exbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.exrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:6px;width:100%}
-.rc .bn{font-weight:600;font-size:12px;opacity:.75}.rc .rcx{font-size:12px;font-weight:600;border-left:3px solid var(--xc);padding-left:5px}
+.rc .bn{font-weight:600;font-size:12px;opacity:.75}.rc>b,.rc>span,.rc>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:none}.rc .rcw{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:5px;border-radius:50%;background:#e0a030;color:#fff;font:700 10px/1 sans-serif;vertical-align:1px}.rc .rcx{font-size:12px;font-weight:600;border-left:3px solid var(--xc);padding-left:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .frow{border:1px solid #E2DBD0;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.frh{display:flex;gap:8px;align-items:center}.frh i{width:10px;height:10px;border-radius:3px}.frh .mut{margin-left:auto;font-size:12px}
 .frg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frg label{display:flex;flex-direction:column;font-size:12px;gap:2px}
 </style>
@@ -1579,7 +1579,7 @@ function clientsView(body) {
     h("div", { class: "ph3" }, "Рецептуры товаров"),
     h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Рецептура — граммы зелёного зерна на 1000 г готовой смеси, как в 1С. Видят директор и контроль качества; обжарщик видит только «что и сколько жарить»."),
     h("div", { class: "rc-grid" }, [...cur.items].sort().map(n => { const r = recipeOf(n);
-      return h("div", { class: "rc" }, h("div", { class: "rc-h" }, h("b", {}, n), r ? h("span", { class: "mut" }, "пачка " + fmtKg(r.w)) : h("span", { class: "pill warn" }, "рецептура не задана")),
+      return h("div", { class: "rcp" }, h("div", { class: "rc-h" }, h("b", {}, n), r ? h("span", { class: "mut" }, "пачка " + fmtKg(r.w)) : h("span", { class: "pill warn" }, "рецептура не задана")),
         r ? [h("div", { class: "rc-sum" }, h("span", {}, "зелёного на 1 кг: ", h("b", {}, r.green + " г")), h("span", {}, "выход " + r.yield + " %"), r.mix ? h("span", { class: "pill" }, "смешиваем " + r.mix) : null), h("div", { class: "rc-bar" }, r.rows.map(x => { const i = h("i", { title: x.n + " " + Math.round(x.share * 100) + " %" }); i.style.width = (x.share * 100) + "%"; i.style.background = pcol(x.n); return i; })),
           h("div", { class: "rc-rows" }, h("span", { class: "rc-th" }, "Сорт"), h("span", { class: "rc-th n" }, "доля"), h("span", { class: "rc-th n" }, "зелён., г"), h("span", { class: "rc-th n" }, "готов., г"),
             r.rows.map(x => [h("span", { class: "rc-n" }, h("i", { style: "background:" + pcol(x.n) }), x.n), h("span", { class: "n" }, Math.round(x.share * 100) + " %"), h("b", { class: "n" }, String(x.green)), h("span", { class: "n" }, String(x.g))]).flat())]
@@ -2167,6 +2167,8 @@ function slotSheet(k) {
     h("div", {}, "Обжарщик: ", h("b", {}, c.roaster ? sname(c.roaster) : "не назначен"), h("br"), "Ассистент: ", h("b", {}, c.asst || "—"), h("br"), h("span", { class: "mut" }, (slotShift(slotById(p.s)) === "night" ? "Ночная" : "Дневная") + " смена")),
     f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Факт: загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (yldOf(f) < NORM_YIELD - 2 ? " — ниже нормы " + NORM_YIELD + " %" : "") + " · зелёное: " + f.green + (f.fixed ? " · исправлено" : "")))
       : h("div", { class: "mut" }, p.d > TODAY ? "Факт вносится после слота." : "Факт ещё не внесён. Минуты и загрузки внутри слота ведёт Cropster; сюда — итог слота."),
+    f && f.parts ? h("div", {}, f.parts.map(x => h("div", {}, x.prod + ": пожарено " + x.n + " б. · " + fmtKg(x.inKg) + " → " + fmtKg(x.outKg)))) : null,
+    f && f.why ? h("div", { class: "reqbox" }, h("b", {}, "Почему меньше плана"), h("div", {}, f.why)) : null,
     ST.role === "roaster" ? h("div", { class: "mut" }, "План слота меняет директор.") : null],
     close => [h("button", { class: "b", onclick: close }, "Закрыть"),
       ST.role === "boss" && !f ? h("button", { class: "b", onclick: () => { close(); planSheet(k); } }, "Изменить план") : null,
@@ -2352,9 +2354,10 @@ function cellBox(k, d) {
   if (!c || !c.prod) return h("button", { class: "rc empty", disabled: !boss || d < TODAY, "aria-label": "Свободный слот " + cellTitle(k), onclick: () => planSheet(k) }, boss && d >= TODAY ? "+ слот" : "свободно");
   const ppl = [c.roaster ? sshort(c.roaster) : null, c.asst || null].filter(Boolean).join(" + ");
   return h("button", { class: "rc" + (w ? " warn" : "") + (c.fact ? " done" : ""), style: "--pc:" + pcol(c.prod), onclick: () => slotSheet(k) },
-    h("b", {}, c.prod, " ", h("span", { class: "bn" }, slotParts(k)[0].n + " б.")), ...(c.extra || []).map(x => h("span", { class: "rcx", style: "--xc:" + pcol(x.prod) }, "+ " + x.prod + " " + x.n + " б.")), h("span", {}, ppl || "нет обжарщика"),
-    h("small", {}, c.fact ? "факт " + (c.fact.parts ? c.fact.parts.reduce((a, x) => a + x.n, 0) + " из " + slotCap(slotById(kparts(k).s)) + " б. · " : "") + fmtKg(c.fact.outKg) : w === "факт не внесён" ? "факт не внесён" : "≈ " + cellPlanKg(k) + " кг"),
-    c.fact && c.fact.why ? h("small", { class: "w" }, c.fact.why) : null, w && !["факт не внесён", "нет обжарщика"].includes(w) ? h("small", { class: "w" }, w) : null);
+    h("b", {}, c.prod, " ", h("span", { class: "bn" }, slotParts(k)[0].n + " б.")), ...((c.extra || []).length ? [h("span", { class: "rcx", style: "--xc:" + pcol(c.extra[0].prod), title: c.extra.map(x => x.prod + " " + x.n + " б.").join(", ") }, "+ " + c.extra.map(x => x.prod + " " + x.n + " б.").join(", "))] : []), h("span", {}, ppl || "нет обжарщика"),
+    h("small", {}, c.fact ? "факт " + (c.fact.parts ? c.fact.parts.reduce((a, x) => a + x.n, 0) + " б. · " : "") + fmtKg(c.fact.outKg) : w === "факт не внесён" ? "факт не внесён" : "≈ " + cellPlanKg(k) + " кг",
+      // владелец 12.12: причину не пишем в ячейку (портит картинку) — значок «!», по нажатию открывается окно слота с причиной
+      (c.fact && c.fact.why) || (w && !["факт не внесён", "нет обжарщика"].includes(w)) ? h("span", { class: "rcw", title: (c.fact && c.fact.why) || w }, "!") : null));
 }
 function posBox(k, d) {
   const c = ST.plan[k], w = cellWarn(k), done = posClosed(c);
