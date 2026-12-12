@@ -156,6 +156,21 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .plr.mixr{background:#eef7f1;margin:0 -12px;padding:8px 12px}
 .cpb{background:#faf6f0;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;gap:4px}.cpb b{font-size:13px}.cpbar{height:8px;border-radius:4px;background:#eee6da;overflow:hidden}.cpbar i{display:block;height:100%;background:#3d8bd0}
 .cpb.full{background:#e6f4ec}.cpb.full .cpbar i{background:#2b8a63}.cpb.none b{color:#8a7d6b;font-weight:500}
+.ttpr{cursor:pointer;opacity:.55;font-size:13px}.ttpr:hover{opacity:1}
+#printArea{display:none}
+@media print{@page{size:A4;margin:14mm}body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}body.printing{background:#fff}}
+.pf{font:11pt/1.4 Manrope,"Segoe UI",Arial,sans-serif;color:#1c1917}
+.pf-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #2b1f18;padding-bottom:8px;margin-bottom:12px}
+.pf-k{font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#7a6657}.pf-n{font:800 24pt/1.1 Manrope,Arial,sans-serif}.pf-r{text-align:right}.pf-d{font:700 16pt/1.1 Manrope,Arial,sans-serif}
+.pf-late{display:inline-block;margin-top:3px;padding:1px 8px;border:1.5px solid #b03a2e;color:#b03a2e;border-radius:10px;font-size:8.5pt;font-weight:700}
+.pf-g{display:grid;grid-template-columns:1.4fr .6fr 1.4fr .8fr;gap:10px 16px;margin-bottom:12px}.pf-v{font-weight:600}
+.pf-req{border-left:3px solid #c8793a;padding:4px 10px;margin-bottom:12px;background:#faf6f0}
+.pf-t{width:100%;border-collapse:collapse;margin-bottom:12px}.pf-t th{font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:#7a6657;text-align:left;border-bottom:1.5px solid #2b1f18;padding:5px 6px}
+.pf-t td{padding:6px;border-bottom:1px solid #e2dbd0}.pf-t .r{text-align:right;white-space:nowrap}.pf-t .c{text-align:center}.pf-t tfoot td{font-weight:700;border-bottom:0;border-top:1.5px solid #2b1f18}
+.pf-box{display:inline-block;width:12px;height:12px;border:1.5px solid #2b1f18;border-radius:2px}
+.pf-raw{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}.pf-raw .pf-k{flex-basis:100%}.pf-note{font-size:9pt;color:#3d6aa8;margin-bottom:10px}
+.pf-s{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}.pf-line{border-bottom:1px solid #a08f80;height:24px;font-size:8pt;color:#a08f80;padding-top:10px}
+.pf-f{margin-top:22px;font-size:8pt;color:#a08f80;border-top:1px solid #e2dbd0;padding-top:6px}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
 .plr .plc{flex:1;min-width:140px;font-weight:600}.plr .late{color:#c0392b;font-weight:700}.plr .b.s{margin-left:auto}.plr .pill.ok{margin-left:auto}
 .mixc{border-left:5px solid #2b8a63;display:flex;flex-direction:column;gap:6px}
@@ -833,7 +848,7 @@ function mgrTiles(body, active, D) {
       h("div", { class: "tgst" }, STAGES.map(x => { const n = os.filter(o => stageOn(o, D) === x.code).length; return n ? h("span", { style: "--sc:" + (SC[x.code] || "#999") }, x.title + " " + n) : null; }))));
     body.append(h("div", { class: "tgrid" }, os.map(o => { const st = stageOn(o, D), sd = shipOn(o, D), late = sd < D, si = STAGES.findIndex(x => x.code === st);
       return h("button", { class: "tt" + (o.problem ? " bad" : "") + (late ? " late" : ""), style: "--sc:" + (SC[st] || "#999"), onclick: () => { ST.detail = o.id; render(); } },
-        h("div", { class: "tt1" }, h("b", {}, "№ " + o.doc.slice(-4)), h("span", { class: "tts" }, late ? "просрочено · " + fmtD(sd) : "отгрузка " + fmtD(sd))),
+        h("div", { class: "tt1" }, h("b", {}, "№ " + o.doc.slice(-4)), h("span", { class: "tts" }, late ? "просрочено · " + fmtD(sd) : "отгрузка " + fmtD(sd)), h("span", { class: "ttpr", role: "button", title: "Печать на А4", onclick: e => { e.stopPropagation(); printOrder(o); } }, "🖨")),
         h("div", { class: "ttc" }, o.customer),
         h("div", { class: "ttp" }, STAGES.map((x, i) => h("i", { class: i < si ? "d" : i === si ? "on" : "" }))),
         h("div", { class: "tt1" }, h("span", {}, STAGES[si] ? STAGES[si].title : ""), h("span", { class: "mut" }, (planKg(o) ? fmtKg(planKg(o)) : "") + (o.taker ? " · " + roleName(o.taker).split(" ")[0] : " · не взяли"))),
@@ -1264,9 +1279,37 @@ const VIEWS_ORDER = function (body) {
   // поверх позиций. Экран сборки — одна колонка сверху вниз: позиции, потом «Итого», потом кнопки.
   const wrap = h("div", { class: "pickcol" }); wrap.append(...body.childNodes); body.append(wrap);
 };
+/* ---- Печать заказа на А4 (владелец 12.12): лаконичный бланк — шапка, клиент и доставка, позиции с галочками, сырьё по сортам,
+   этапы с местом для подписи. Печатается через окно печати браузера; экран приложения на печать не попадает. */
+function printOrder(o) {
+  const all = o.lines0 || o.lines, kg = all.reduce((t, l) => t + (wOf(l[0]) || 0) * (+l[1] || 0), 0), pcs = all.reduce((t, l) => t + (+l[1] || 0), 0);
+  const need = Object.entries(needFull(o)).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), c = collectProg(o);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  const html = `<div class="pf">
+  <div class="pf-h"><div><div class="pf-k">Заказ</div><div class="pf-n">№ ${esc(o.doc)}</div></div>
+    <div class="pf-r"><div class="pf-k">Отгрузка</div><div class="pf-d">${esc(fmtD(o.ship))}.2026</div>${o.ship < TODAY && o.stage !== "done" ? '<div class="pf-late">просрочено</div>' : ""}</div></div>
+  <div class="pf-g">
+    <div><div class="pf-k">Клиент</div><div class="pf-v">${esc(o.customer)}</div></div>
+    <div><div class="pf-k">Создан</div><div class="pf-v">${esc(fmtD(o.created))}.2026</div></div>
+    <div><div class="pf-k">Доставка</div><div class="pf-v">${esc(o.deliv || "—")}${o.addr && o.addr !== "—" ? "<br>" + esc(o.addr) : ""}</div></div>
+    <div><div class="pf-k">База · этап</div><div class="pf-v">${esc(o.base || "—")} · ${esc(stageTitle(o.stage))}</div></div></div>
+  ${o.reqs && o.reqs.length ? `<div class="pf-req"><div class="pf-k">Требования клиента</div>${o.reqs.map(r => "• " + esc(r)).join("<br>")}</div>` : ""}
+  <table class="pf-t"><thead><tr><th>№</th><th>Позиция</th><th class="r">Кол-во</th><th class="r">Вес</th><th class="c">Собрано</th></tr></thead><tbody>
+  ${all.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l[0])}</td><td class="r">${esc(l[1])} ${esc(l[2])}</td><td class="r">${wOf(l[0]) ? esc(fmtKg(wOf(l[0]) * l[1])) : "—"}</td><td class="c"><span class="pf-box"></span></td></tr>`).join("")}
+  </tbody><tfoot><tr><td></td><td>Итого: позиций ${all.length}</td><td class="r">${pcs} шт</td><td class="r">${esc(fmtKg(r2(kg)))}</td><td></td></tr></tfoot></table>
+  ${need.length ? `<div class="pf-raw"><div class="pf-k">Сырьё на заказ</div>${need.map(([n, v]) => `<span>${esc(n)} — <b>${esc(fmtKg(v))}</b></span>`).join("")}</div>` : ""}
+  ${c.state !== "none" ? `<div class="pf-note">На момент печати собрано ${esc(fmtKg(c.done))} из ${esc(fmtKg(c.total))}</div>` : ""}
+  <div class="pf-s">${STAGES.map(s => `<div><div class="pf-k">${esc(s.title)}</div><div class="pf-line">Кто</div><div class="pf-line">Дата</div><div class="pf-line">Подпись</div></div>`).join("")}</div>
+  <div class="pf-f">Напечатано ${new Date().toLocaleString("ru-RU").slice(0, 17)} · Цех обжарки</div></div>`;
+  let area = document.getElementById("printArea"); if (!area) { area = document.createElement("div"); area.id = "printArea"; document.body.appendChild(area); }
+  area.innerHTML = html; document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done); setTimeout(() => window.print(), 50);
+}
+function printBtn(o, cls) { return h("button", { class: cls || "b s", title: "Распечатать заказ на А4", onclick: e => { e.stopPropagation(); printOrder(o); } }, "🖨 Печать"); }
 const VIEWS_DETAIL = function (body) {
   const o = ST.orders.find(x => x.id === ST.detail), st = stageOn(o, TODAY), tot = planKg(o);
-  body.append(h("button", { class: "b s", style: "align-self:flex-start;margin-bottom:8px", onclick: () => { ST.detail = null; render(); } }, "‹ Назад"));
+  body.append(h("div", { class: "row", style: "margin-bottom:8px" }, h("button", { class: "b s", onclick: () => { ST.detail = null; render(); } }, "‹ Назад"), printBtn(o)));
   body.append(h("div", { class: "ph2" }, "Заказ № " + o.doc), h("div", { class: "mut" }, o.customer + " · этап «" + stageTitle(st) + "»" + (o.taker ? " · в работе: " + roleName(o.taker) : "")));
   if (o.edited) body.append(h("div", { class: "pill blue", style: "align-self:flex-start" }, "Исправлен: " + o.edited));
   if (o.resolution) body.append(h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution));
@@ -1937,7 +1980,7 @@ const VIEWS = {
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          !past ? progBar(o) : null,
+          !past ? progBar(o) : null, !past ? h("div", { class: "row", style: "justify-content:flex-end" }, printBtn(o, "chip")) : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
