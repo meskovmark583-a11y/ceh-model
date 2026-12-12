@@ -1679,41 +1679,45 @@ function mixSheet(n, kg, orders) {
       const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "));
       close(); say("Смешано " + fmtKg(sum) + " «" + n + "»"); } }, "Смешал")]);
 }
+// Владелец 12.12: объединять (одна смесь / один сорт на несколько заказов) — только то, что фасовщик уже взял в работу
+function togetherBlock(body, P) {
+  const mine = P.ok.filter(x => x.o.taker === "packer");
+  if (mine.length < 2) return;
+  const mixes = {}; mine.forEach(x => x.mix.forEach(n => { const m = mixes[n] = mixes[n] || { kg: 0, orders: [] }; m.orders.push(x.o); }));
+  Object.entries(mixes).forEach(([n, m]) => { const all = P.mixes[n]; if (all) { const share = all.orders.filter(o => m.orders.includes(o)).reduce((t, o) => t + needLeft(o)[n], 0), tot = all.orders.reduce((t, o) => t + needLeft(o)[n], 0); m.kg = r2(all.kg * share / tot); } });
+  const BAG = 20, bySort = {};
+  mine.forEach(x => Object.entries(needLeft(x.o)).forEach(([n, v]) => { if (x.mix.includes(n)) return; (bySort[n] = bySort[n] || []).push([x.o, v]); }));
+  const SR = Object.entries(bySort).filter(([, os]) => os.length > 1).sort((a, b) => b[1].length - a[1].length);
+  const MX = Object.entries(mixes).filter(([, m]) => m.orders.length > 1);
+  if (!SR.length && !MX.length) return;
+  body.append(h("div", { class: "blk pack" }, h("span", {}, "Вы взяли " + mine.length + " заказа — соберите вместе"), h("i", {}, SR.length + MX.length)));
+  MX.forEach(([n, m]) => body.append(h("div", { class: "ocard mixc" }, h("div", { class: "row sp" }, h("b", { style: "font-size:16px" }, "Смешать " + n + " — " + fmtKg(m.kg)), h("span", { class: "mut" }, "одной смесью на " + m.orders.length + " заказа")),
+    h("div", {}, "Сорта: " + mixParts(n, m.kg).map(([c, q]) => c + " " + fmtKg(q)).join(" + ")),
+    h("div", { class: "mut" }, "Потом фасовать: " + m.orders.map(o => "№ " + o.doc.slice(-4) + " — " + fmtKg(needLeft(o)[n])).join(" · ")),
+    h("button", { class: "b g", style: "align-self:flex-start", onclick: () => mixSheet(n, m.kg, m.orders) }, "Смешал…"))));
+  if (SR.length) body.append(h("div", { class: "ocard plist2" }, SR.map(([n, os]) => { const kg = r2(os.reduce((t, [, v]) => t + v, 0));
+    return h("div", { class: "plr" }, h("b", { class: "plc" }, n + " — одной фасовкой"), h("span", {}, "привезти " + fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."),
+      h("span", { class: "mut", style: "flex-basis:100%;order:9" }, os.map(([o, v]) => "№ " + o.doc.slice(-4) + " — " + fmtKg(v)).join(" · "))); })));
+}
 function planView(body) {
   const P = shiftPlan(), tm = addDays(TODAY, 1);
-  const now = P.ok.filter(x => x.o.ship <= TODAY), early = P.ok.filter(x => x.o.ship > TODAY);
   const line = (o, extra) => h("div", { class: "plr" }, h("b", {}, "№ " + o.doc.slice(-4)), h("span", { class: "plc" }, o.customer),
     h("span", { class: o.ship < TODAY ? "late" : "mut" }, o.ship < TODAY ? "просрочено · " + fmtD(o.ship) : o.ship === TODAY ? "сегодня" : o.ship === tm ? "завтра" : fmtD(o.ship)),
     h("span", { class: "mut" }, fmtKg(Object.values(needLeft(o)).reduce((a, v) => a + v, 0))), extra || null,
-    o.taker ? h("span", { class: "pill ok" }, "у вас") : h("button", { class: "b s", onclick: () => { takeOrder(o); } }, "Взять"));
-  body.append(h("div", { class: "ph2" }, "План на смену · " + fmtD(TODAY)), h("div", { class: "mut", style: "margin-bottom:8px" }, "Подсказка, с чего начать: зерно на складе уже поделено между заказами по очереди отгрузки. Можно брать и в другом порядке."));
-  const M = Object.entries(P.mixes);
-  if (M.length) { body.append(h("div", { class: "blk pack" }, h("span", {}, "Сначала смешать — сразу на несколько заказов"), h("i", {}, M.length)));
-    M.forEach(([n, m]) => body.append(h("div", { class: "ocard mixc" }, h("div", { class: "row sp" }, h("b", { style: "font-size:16px" }, n + " — " + fmtKg(m.kg)), h("span", { class: "mut" }, "на " + m.orders.length + " " + (m.orders.length === 1 ? "заказ" : m.orders.length < 5 ? "заказа" : "заказов"))),
-      h("div", {}, "Смешать: " + mixParts(n, m.kg).map(([c, q]) => c + " " + fmtKg(q)).join(" + ")),
-      h("div", { class: "mut" }, "Заказы: " + m.orders.map(o => "№ " + o.doc.slice(-4) + " (" + fmtKg(needLeft(o)[n]) + ")").join(", ")),
-      h("div", { class: "row" }, h("button", { class: "b g", onclick: () => mixSheet(n, m.kg, m.orders) }, "Смешал…"),
-        m.orders.some(o => !o.taker) ? h("button", { class: "b", onclick: () => { m.orders.forEach(o => { if (!o.taker) o.taker = "packer"; }); say("Взято в работу: " + m.orders.length + " заказа со смесью «" + n + "»"); } }, "Взять все " + m.orders.length + " в работу") : null)))); }
-  // владелец 12.12: один сорт на несколько заказов — тоже вместе: сколько привезти со склада (мешками) и каким заказам фасовать
-  const BAG = 20, bySort = {};
-  now.forEach(x => Object.entries(needLeft(x.o)).forEach(([n, v]) => { if (x.mix.includes(n)) return; (bySort[n] = bySort[n] || []).push([x.o, v]); }));
-  const SR = Object.entries(bySort).sort((a, b) => b[1].length - a[1].length || b[1].reduce((t, [, v]) => t + v, 0) - a[1].reduce((t, [, v]) => t + v, 0));
-  if (SR.length) { body.append(h("div", { class: "blk pack" }, h("span", {}, "Привезти и фасовать по сортам — на сегодня"), h("i", {}, SR.length)));
-    body.append(h("div", { class: "ocard plist2" }, SR.map(([n, os]) => { const kg = r2(os.reduce((t, [, v]) => t + v, 0)), free = os.filter(([o]) => !o.taker);
-      return h("div", { class: "plr" }, h("b", { class: "plc" }, n), h("span", {}, fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."),
-        h("span", { class: "mut", style: "flex-basis:100%;order:9" }, os.map(([o, v]) => "№ " + o.doc.slice(-4) + " — " + fmtKg(v)).join(" · ")),
-        free.length > 1 ? h("button", { class: "b s", onclick: () => { free.forEach(([o]) => { o.taker = "packer"; }); say("Взято в работу: " + free.length + " заказа — " + n); } }, "Взять все " + free.length)
-          : free.length ? h("button", { class: "b s", onclick: () => takeOrder(free[0][0]) }, "Взять") : h("span", { class: "pill ok" }, "у вас")); })),
-      h("div", { class: "mut", style: "margin:-4px 0 8px" }, "Мешки — по " + BAG + " кг готового (пример, настраивается). Смеси — в блоке выше: их сорта везут для смешивания.")); }
-  body.append(h("div", { class: "blk pack" }, h("span", {}, "Можно собирать сейчас — зерно есть"), h("i", {}, now.length)));
-  body.append(now.length ? h("div", { class: "ocard plist2" }, now.map(x => line(x.o, x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null))) : h("div", { class: "mut" }, "На сегодня всё собрано или ждёт зерна."));
-  if (early.length) { body.append(h("div", { class: "blk" }, h("span", {}, "Можно заранее — на следующие дни"), h("i", {}, early.length)));
-    body.append(h("div", { class: "ocard plist2" }, early.map(x => line(x.o, x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null)))); }
+    o.taker ? h("span", { class: "pill ok" }, "в «Моих заказах»") : h("button", { class: "b s", onclick: () => { takeOrder(o); } }, "Взять"));
+  const mixTag = x => x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null;
+  body.append(h("div", { class: "ph2" }, "План на смену · " + fmtD(TODAY)), h("div", { class: "mut", style: "margin-bottom:8px" }, "Сначала то, что уезжает сегодня, потом завтра, потом остальное. Зерно на складе поделено по этой очереди. Нажали «Взять» — заказ в «Моих заказах», а одинаковые сорта и смеси из взятых заказов здесь же объединятся в одну сборку."));
+  togetherBlock(body, P);
+  const sec = (title, list, cls) => { if (!list.length) return; body.append(h("div", { class: "blk " + (cls || "") }, h("span", {}, title), h("i", {}, list.length)), h("div", { class: "ocard plist2" }, list.map(x => line(x.o, mixTag(x))))); };
+  const T = P.ok.filter(x => x.o.ship <= TODAY), Tm = P.ok.filter(x => x.o.ship === tm), Lt = P.ok.filter(x => x.o.ship > tm);
+  sec("1. Уезжает сегодня — зерно есть", T, "pack");
+  if (!T.length) body.append(h("div", { class: "blk pack" }, h("span", {}, "1. Уезжает сегодня"), h("i", {}, "0")), h("div", { class: "mut" }, "На сегодня собирать нечего или всё ждёт зерна."));
+  sec("2. На завтра — зерно есть", Tm, "");
+  sec("3. Можно заранее — на следующие дни", Lt, "");
   body.append(h("div", { class: "blk", style: "background:#fbe7e4" }, h("span", {}, "Ждут зерна"), h("i", {}, P.wait.length)));
   body.append(P.wait.length ? h("div", { class: "ocard plist2" }, P.wait.map(x => h("div", { class: "plr" }, h("b", {}, "№ " + x.o.doc.slice(-4)), h("span", { class: "plc" }, x.o.customer),
     h("span", { class: x.o.ship < TODAY ? "late" : "mut" }, fmtD(x.o.ship)), h("span", { class: "late" }, "не хватает: " + x.miss.map(([n, v]) => n + " " + fmtKg(v)).join(", "))))) : h("div", { class: "mut" }, "Зерна хватает на все заказы на сборке."));
 }
-
 const VIEWS = {
   plan(body) { planView(body); },
   clients: (body) => clientsView(body),
@@ -1849,6 +1853,7 @@ const VIEWS = {
     const code = myStage(ST.role), st = STAGES.find(s => s.code === code);
     const todo = ST.orders.filter(o => o.stage === code && o.taker === ST.role && !o.problem && !lockedFor(o, code)).sort((a, b) => a.ship.localeCompare(b.ship));
     body.append(h("div", { class: "ph2" }, "Мои заказы · " + st.title), h("div", { class: "mut" }, "Только то, что вы взяли в работу. Здесь вносятся данные по заказу и заказ передаётся дальше."));
+    if (ST.role === "packer" && todo.length > 1) togetherBlock(body, shiftPlan());      // владелец 12.12: взятые заказы — одинаковые сорта и смеси одной сборкой
     if (!todo.length) body.append(h("div", { class: "empty" }, "Вы пока ничего не взяли в работу.", h("br"), "Откройте «Лист», выберите заказ в вашем блоке и нажмите «Взять в работу»."));
     const undo = ST.orders.filter(o => o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
     if (undo.length) { body.append(h("div", { class: "ph3" }, "Вы недавно передали (если отметили случайно)"), ...undo.map(o => h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + o.doc + " · " + o.customer), h("span", { class: "mut" }, "сейчас: " + stageTitle(o.stage))), h("div", { class: "acts" }, h("button", { class: "b s", onclick: () => rollbackSheet(o, o.lastFrom) }, "Откатить назад"))))); }
