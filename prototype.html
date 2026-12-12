@@ -147,6 +147,12 @@ table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-ali
 .ttp{display:flex;gap:3px}.ttp i{flex:1;height:6px;border-radius:3px;background:#eee6da}.ttp i.d{background:#bfb3a3}.ttp i.on{background:var(--sc)}
 .ttw{font-size:12px;color:#b03a2e;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttw.ok{color:#3d6aa8}
 .srow{width:100%;background:none;border:0;border-bottom:1px solid #f0ebe3;font:inherit;text-align:left;cursor:pointer;color:inherit}.srow:hover{background:#faf6f0}.plr.pok{opacity:.6}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.stt{font:inherit;color:inherit;text-align:left;cursor:pointer;background:color-mix(in srgb,var(--pc) 12%,#fffdf9);border:1px solid #e2dbd0;border-top:5px solid var(--pc);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-height:150px}
+.stt:hover{box-shadow:0 2px 8px rgba(60,40,20,.12)}.stt b{font-size:15px}.stt .stk{font:800 24px/1.1 Manrope,"Segoe UI",sans-serif}.stt.all{opacity:.6}
+.stbar{height:6px;border-radius:3px;background:#eee6da;overflow:hidden;margin-top:auto}.stbar i{display:block;height:100%;background:var(--pc)}
+body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{min-height:128px;padding:8px 10px}body:not(.desk) .stt .stk{font-size:20px}body:not(.desk) .stt b{font-size:13.5px}
+@media (max-width:520px){.stg{grid-template-columns:1fr 1fr;gap:8px}.stt{min-height:128px;padding:8px 10px}.stt .stk{font-size:20px}}
 .plr.mixr{background:#eef7f1;margin:0 -12px;padding:8px 12px}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
 .plr .plc{flex:1;min-width:140px;font-weight:600}.plr .late{color:#c0392b;font-weight:700}.plr .b.s{margin-left:auto}.plr .pill.ok{margin-left:auto}
@@ -1760,11 +1766,12 @@ function bySortView(body) {
     return;
   }
   body.append(h("div", { class: "fullw" }, h("div", { class: "ph2" }, "По сортам · " + fmtD(TODAY)), h("div", { class: "mut" }, "Нажмите на сорт — увидите все заказы, где он нужен, и сколько. Сначала то, что уезжает сегодня."),
-    h("div", { class: "ocard plist2" }, Object.entries(G).sort((a, b) => (a[1][0].ship.localeCompare(b[1][0].ship)) || b[1].length - a[1].length).map(([n, L]) => {
-      const R = L.filter(x => !x.mix), kg = r2(L.reduce((t, x) => t + x.kg, 0)), done = R.filter(x => pkGet(x.o, x.i).ok).length, today = L.filter(x => x.ship <= TODAY).length, ords = new Set(R.map(x => x.o.id)).size, mx = L.filter(x => x.mix).length;
-      return h("button", { class: "plr srow", onclick: () => { ST.sortSel = n; render(); } }, h("b", { class: "plc" }, n), h("span", {}, ords + " " + (ords === 1 ? "заказ" : ords < 5 ? "заказа" : "заказов") + (mx ? " + в смесь" : "")),
-        today ? h("span", { class: "late" }, "сегодня: " + today) : h("span", { class: "mut" }, "ближайший " + when(L[0].ship)), h("span", {}, fmtKg(kg) + " · ≈ " + Math.ceil(kg / BAG) + " меш."),
-        h("span", { class: "pill " + (done === L.length ? "ok" : "") }, "собрано " + done + " из " + R.length), h("span", { class: "mut" }, "›")); }))));
+    h("div", { class: "stg" }, Object.entries(G).sort((a, b) => (a[1][0].ship.localeCompare(b[1][0].ship)) || b[1].length - a[1].length).map(([n, L]) => {
+      const R = L.filter(x => !x.mix), kg = r2(L.reduce((t, x) => t + x.kg, 0)), done = R.filter(x => pkGet(x.o, x.i).ok).length, today = L.filter(x => x.ship <= TODAY).length, ords = new Set(R.map(x => x.o.id)).size, mx = L.filter(x => x.mix).length, st = ST.roasted[n] || 0;
+      return h("button", { class: "stt" + (done === R.length && R.length ? " all" : ""), style: "--pc:" + pcol(n), onclick: () => { ST.sortSel = n; render(); } },
+        h("b", {}, n), h("div", { class: "stk" }, fmtKg(kg)), h("div", { class: "mut" }, "≈ " + Math.ceil(kg / BAG) + " меш. · " + ords + " " + (ords === 1 ? "заказ" : ords < 5 ? "заказа" : "заказов") + (mx ? " + смесь" : "")),
+        h("div", { class: "row", style: "gap:4px;flex-wrap:wrap" }, today ? h("span", { class: "pill bad" }, "сегодня: " + today) : h("span", { class: "pill" }, when(L[0].ship)), st < kg ? h("span", { class: "pill warn" }, "склад " + fmtKg(st)) : null),
+        h("div", { class: "stbar" }, h("i", { style: "width:" + (R.length ? Math.round(done / R.length * 100) : 0) + "%" })), h("small", { class: "mut" }, "собрано " + done + " из " + R.length)); }))));
 }
 
 const VIEWS = {
