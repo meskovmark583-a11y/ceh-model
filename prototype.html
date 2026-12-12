@@ -175,6 +175,13 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .seg2.sm button{padding:2px 10px;font-size:12px}.repf{border-top:1px solid #f0ebe3;padding-top:6px}.repc{display:flex;flex-direction:column;gap:8px;margin:0}.chip.sm{padding:3px 10px;font-size:12.5px}
 .rept{width:100%;border-collapse:collapse;font-size:13px}.rept th{position:sticky;top:0;background:#2b1f18;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
 .rept td{padding:6px 10px;border-bottom:1px solid #f0ebe3;white-space:nowrap}.rept td.r{text-align:right}.rept tbody tr:nth-child(even){background:#faf6f0}.rept tfoot td{font-weight:700;background:#efe6d8;border-top:2px solid #c8793a;position:sticky;bottom:0}
+.cvwrap{background:#fff;border:1px solid #e2dbd0;border-radius:14px;overflow:auto;grid-column:1/-1}
+.cvt2{width:100%;border-collapse:collapse;font-size:13px}.cvt2 th{font-weight:600;color:#7a6657;padding:10px 8px 8px;text-align:right;border-bottom:1px solid #e2dbd0;white-space:nowrap}.cvt2 th small{display:block;font-weight:400;font-size:11px;color:#a08f80}
+.cvt2 th.l,.cvt2 td.l{text-align:left}.cvt2 td{padding:8px;text-align:right;border-bottom:1px solid #f3eee6}.cvt2 tr:hover td{background:#fbf8f3}
+.cvt2 td.l{font-weight:600;white-space:nowrap}.cvbar{display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:8px;vertical-align:-3px}
+.cvt2 .td{background:#fbf6ee}.cvt2 th.td{color:#2b1f18}.cvt2 td.bad{background:#fdeeec}.cvc{display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px}.cvc b{font-size:14px}
+.cvp{display:inline-block;align-self:flex-end;width:max-content;background:#c0392b;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700}.cv0{color:#cfc4b6}.cvp.mix{background:#e0a030}.cvt2 td.mixcell{background:#fff6e6}.cvtag{margin-left:6px;font-size:10.5px;font-weight:600;color:#a0702f;background:#f6ecd8;border-radius:6px;padding:1px 6px}.cvst{display:inline-block;min-width:44px;padding:2px 8px;border-radius:8px;background:#eef6f0;color:#256b4c;font-weight:700}.cvst.low{background:#f6efe5;color:#7a6657}
+.cvt2 tfoot td{border-top:2px solid #2b1f18;border-bottom:0;font-weight:700;background:#faf6f0}.mutc{color:#a08f80}.cvleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#7a6657;padding:8px 12px;border-top:1px solid #f3eee6}
 .cvt td.cvbad{background:#fdecea}.cvm{font-size:11.5px;color:#b03a2e;font-weight:700}.cvo{font-size:11.5px;color:#2b8a63}
 .cvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;grid-column:1/-1;margin-bottom:8px}.cvd{font:inherit;color:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid #e2dbd0;border-top:4px solid #d8cdbf;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .cvd b{font-size:18px}.cvd.ok{border-top-color:#2b8a63}.cvd.bad{border-top-color:#c0392b;background:#fdf3f2}
@@ -2169,7 +2176,6 @@ const VIEWS = {
           h("small", {}, "нужно " + Math.round(v) + " · есть " + Math.round(st) + (RM === "week" ? " · по графику " + Math.round(pl) : RM === "active" && bal < 0 && grN(n) ? " · зелёного ≈ " + grN(n) + " готового" : ""))))),
           h("div", { class: "mut" }, RM === "active" ? "Все заказы, которые сейчас в цеху (переданы, ещё не собраны), с любой датой отгрузки: нужно по составу против готового на складе сейчас. Если не хватает — сколько можно дожарить из своего зелёного." : RM === "today" ? "Заказы с отгрузкой сегодня и просроченные, ещё не собранные: нужно (по составу) против «есть готового сейчас»." : "По заказам, которые ещё не собраны: нужно (по составу) против «есть готового + обжарим по графику до конца недели»."),
           h("div", { class: "row" }, h("button", { class: "b s", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rweek = 0; render(); } }, "График обжарки ›"), h("button", { class: "b s", onclick: () => rawListSheet() }, "Сорта сырья"))) : h("div", { class: "mut" }, RM === "today" ? "На сегодня несобранных заказов с сырьём нет" : "Нет заказов с сырьём из списка")); }
-    { const cs = coverStrip(); if (cs) body.append(h("div", { class: "blk done wide" }, h("span", {}, "Зерно по дням отгрузки: сколько нужно в день"), h("i", {}, "неделя")), cs); }
     body.append(h("div", { class: "blk done" }, h("span", {}, "Требует внимания"), h("i", {}, P.length)));
     if (!P.length) body.append(h("div", { class: "mut" }, "Проблем нет"));
     P.forEach(o => body.append(h("button", { class: "ocard lnk", onclick: () => { ST.detail = o.id; render(); } }, h("div", { class: "row sp" }, h("span", { class: "num" }, "№ " + o.doc), h("span", { class: "mut" }, o.customer)), h("div", { class: "row" }, problemsOf(o).map(([k, t]) => h("span", { class: "pill " + k }, t))), o.problem && o.problem.text ? h("div", { class: "mut" }, o.problem.text) : null)));
@@ -2817,7 +2823,7 @@ function forecastBars(W) {
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
   const W = mondayOf(TODAY), days = weekDays(W).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
-  const roastBy = (n, d) => weekCells(W).filter(k => { const p = kparts(k); return p.d >= TODAY && p.d < d; }).reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
+  const roastBy = (n, d) => weekCells(W).filter(k => { const p = kparts(k); return p.d >= TODAY && (p.d < d || p.d === TODAY && d === TODAY); }) /* 12.12: обжаренное сегодня успевает к сегодняшней отгрузке */.reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
   const needBy = (n, d) => open.filter(o => o.ship <= d).reduce((a, o) => a + (needLeft(o)[n] || 0), 0);
   return Object.keys(needLeftTotals(open)).map(n => { const st = ST.roasted[n] || 0;
     // владелец 12.12: кроме «всего к этому дню» — сколько нужно ИМЕННО в этот день (просроченные — в сегодня) и сколько из этого не хватит
@@ -2830,15 +2836,66 @@ function coverByDay() {
 }
 function coverTable() {
   const rows = coverByDay(); if (!rows.length) return h("div", { class: "mut" }, "Заказов, которым ещё нужен кофе, нет.");
-  const days = rows[0].cells.map(c => c.d), th = t => h("th", { class: "n" }, t);
+  const days = rows[0].cells.map(c => c.d);
   const tot = days.map((d, i) => ({ day: rows.reduce((a, r) => a + r.cells[i].day, 0), miss: rows.reduce((a, r) => a + r.cells[i].miss, 0) }));
-  return h("div", { class: "twrap" }, h("table", { class: "gr wide cvt" },
-    h("thead", {}, h("tr", {}, h("th", {}, "Сорт"), th("Есть сейчас"), days.map((d, i) => th((i === 0 ? "сегодня + просроч." : dayName(d)) + " " + fmtD(d))), th("Позже"))),
-    h("tbody", {}, rows.map(r => h("tr", {}, h("td", {}, h("i", { class: "dot", style: "background:" + pcol(r.name) }), r.name), h("td", { class: "n" }, h("b", {}, r.stock + " кг")),
-      r.cells.map(c => h("td", { class: "n" + (c.miss ? " cvbad" : ""), title: "в этот день " + c.day + " кг; всего к этому дню " + c.need + " кг, будет " + c.have + " кг" },
-        c.day === 0 ? h("span", { class: "mut" }, "0") : h("div", {}, h("b", {}, c.day + " кг"), h("div", { class: c.miss ? "cvm" : "cvo" }, c.miss ? "не хватит " + c.miss : "есть")))),
-      h("td", { class: "n mut" }, r.later ? r.later + " кг" : "—")))),
-    h("tfoot", {}, h("tr", {}, h("td", {}, h("b", {}, "Всего в день")), h("td", {}), tot.map(t => h("td", { class: "n" + (t.miss ? " cvbad" : "") }, h("b", {}, t.day + " кг"), t.miss ? h("div", { class: "cvm" }, "не хватит " + t.miss) : null)), h("td", {})))));
+  const cell = (v, miss, mix) => v === 0 ? h("span", { class: "cv0" }, "·") : h("div", { class: "cvc" }, h("b", {}, v), miss ? h("span", { class: "cvp" + (mix ? " mix" : "") }, mix ? "смешать " + miss : "−" + miss) : null);
+  return h("div", { class: "cvwrap" }, h("table", { class: "cvt2" },
+    h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Сорт"), h("th", {}, "Есть", h("small", {}, "сейчас, кг")),
+      days.map((d, i) => h("th", { class: i === 0 ? "td" : "" }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, i === 0 ? fmtD(d) + " + просроч." : fmtD(d)))), h("th", {}, "Позже", h("small", {}, "кг")))),
+    h("tbody", {}, rows.map(r => h("tr", { class: r.firstShort ? "sh" : "" }, h("td", { class: "l" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), r.name, DEMO_BLEND[r.name] ? h("span", { class: "cvtag" }, "смесь") : null),
+      h("td", {}, h("span", { class: "cvst" + (r.firstShort ? " low" : "") }, r.stock)),
+      r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (c.miss ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : ""), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, cell(c.day, c.miss, !!DEMO_BLEND[r.name]))),
+      h("td", { class: "mutc" }, r.later || "·")))),
+    h("tfoot", {}, h("tr", {}, h("td", { class: "l" }, "Всего в день, кг"), h("td", {}, h("b", {}, rows.reduce((a, r) => a + r.stock, 0))), tot.map((t, i) => h("td", { class: (i === 0 ? "td " : "") + (t.miss ? "bad" : "") }, cell(t.day, t.miss))), h("td", {})))),
+    h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "90"), " — сколько готового нужно в этот день"), h("span", {}, h("span", { class: "cvp" }, "−40"), " — столько не хватит (с учётом склада и обжарки по графику)"), h("span", {}, h("span", { class: "cvp mix" }, "смешать 105"), " — смеси нет готовой, смешиваем из сортов"), h("span", {}, h("span", { class: "cv0" }, "·"), " — в этот день не нужно")));
+}
+/* ---- Автоплан обжарки по потребности (владелец 12.12): потребность заказов по дням → сколько дожарить → какая машина →
+   в какой день → хватит ли зелёного. Большие объёмы (от 100 кг зелёного) — Беска батчами по 100 кг, остаток и розница — Пробат по 20 кг.
+   Жарим накануне отгрузки (если не хватает на сегодня — сегодня). Занятые слоты не трогаем; зелёное списываем с учётом уже поставленного. */
+const PROBAT_KG = 20;
+function autoRoastPlan() {
+  const rows = coverByDay(); if (!rows.length) return { items: [], buy: [] };
+  const days = rows[0].cells.map(c => c.d), Y = NORM_YIELD / 100, green = {}, items = [], buy = {}, usedSlot = {}, posN = {};
+  ST.green.filter(g => !g.owner).forEach(g => { green[g.name] = (green[g.name] || 0) + g.kg; });
+  const roastDay = d => { if (d <= TODAY) return TODAY; const p = addDays(d, -1); /* сегодняшнее — жарим сегодня, остальное — накануне */ return p < TODAY ? TODAY : new Date(p + "T12:00:00Z").getUTCDay() === 0 ? addDays(p, -1) : p; };
+  const need = {};                                                          // сорт → день → сколько готового дожарить
+  rows.forEach(r => r.cells.forEach(c => { if (!c.miss) return;
+    const rc = DEMO_BLEND[r.name];
+    if (rc) { const tot = Object.values(rc).reduce((a, x) => a + x, 0); Object.entries(rc).forEach(([n, g]) => { (need[n] = need[n] || {})[c.d] = ((need[n] || {})[c.d] || 0) + c.miss * g / tot; }); }
+    else (need[r.name] = need[r.name] || {})[c.d] = ((need[r.name] || {})[c.d] || 0) + c.miss; }));
+  const freeSlot = d => ST.slots.find(s => { const k = ckey("Беска", d, s.id); return !(ST.plan[k] && ST.plan[k].prod) && !usedSlot[k]; });
+  const extraSlot = (d, prod) => ST.slots.find(s => { const k = ckey("Беска", d, s.id), c = ST.plan[k]; return (c && c.prod && !c.fact && c.prod !== prod && slotParts(k)[0].n > 3 && !(c.extra || []).some(x => x.prod === prod)) || (usedSlot[k] && usedSlot[k].prod !== prod); });
+  Object.entries(need).forEach(([n, byDay]) => Object.entries(byDay).sort().forEach(([d, kgOut]) => {
+    const rd = roastDay(d); let g = Math.ceil(kgOut / Y) + 1;
+    const take = gk => { const have = green[n] || 0, t = Math.min(have, gk); green[n] = have - t; if (gk - t > 0.5) buy[n] = (buy[n] || 0) + (gk - t); return t; };
+    const big = Math.floor(g / BATCH_KG);
+    if (big >= 1) { const s = big >= 6 ? freeSlot(rd) : null;
+      if (s) { const n9 = slotCap(s), gk = take(n9 * BATCH_KG); const nb = Math.floor(gk / BATCH_KG); if (nb) { usedSlot[ckey("Беска", rd, s.id)] = { prod: n }; items.push({ d: rd, m: "Беска", s: s.id, prod: n, n: nb, kg: BATCH_KG, main: true, for: d }); g -= nb * BATCH_KG; } }
+      else { const sl = extraSlot(rd, n); if (sl) { const gk = take(big * BATCH_KG), nb = Math.floor(gk / BATCH_KG); if (nb) { items.push({ d: rd, m: "Беска", s: sl.id, prod: n, n: nb, kg: BATCH_KG, extra: true, for: d }); g -= nb * BATCH_KG; } } } }
+    if (g > 1) { const nb = Math.ceil(g / PROBAT_KG), gk = take(nb * PROBAT_KG), nb2 = Math.ceil(gk / PROBAT_KG - 0.001);
+      const same = items.find(x => x.d === rd && x.m === "Пробат" && x.prod === n);           // тот же сорт в тот же день — одной позицией
+      if (nb2 > 0 && same) { same.n += nb2; if (d < same.for) same.for = d; }
+      else if (nb2 > 0) { posN[rd] = posN[rd] || Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === rd && isPos(p.s); }).length; posN[rd]++;
+        items.push({ d: rd, m: "Пробат", s: "p" + (100 + posN[rd]), prod: n, n: nb2, kg: PROBAT_KG, for: d }); } }
+  }));
+  items.sort((a, b) => a.d.localeCompare(b.d) || a.m.localeCompare(b.m));
+  return { items, buy: Object.entries(buy).map(([n, v]) => [n, Math.ceil(v / 10) * 10]) };
+}
+function autoPlanSheet() {
+  const P = autoRoastPlan(), when = d => d === TODAY ? "сегодня" : dayName(d) + " " + fmtD(d);
+  sheet("План обжарки по потребности заказов", [
+    h("div", { class: "mut" }, "Посчитано само: что нужно заказам по дням → чего не хватит → сколько дожарить. От 100 кг зелёного — Беска (батч 100 кг), меньше и розница — Пробат (батч 20 кг). На сегодняшние отгрузки жарим сегодня, на остальные — накануне. Занятые слоты не трогаем; зелёное берём со склада с учётом уже поставленного."),
+    P.items.length ? h("div", { class: "ocard", style: "margin:0;padding:0;overflow:auto" }, h("table", { class: "rept", style: "font-size:12px" }, h("thead", {}, h("tr", {}, ["Жарим", "Машина", "Сорт", "Батчи", "Зелёное → готовое", "К отгрузке"].map(t => h("th", {}, t)))),
+      h("tbody", {}, P.items.map(x => h("tr", {}, h("td", {}, when(x.d)), h("td", {}, x.m + (x.m === "Беска" ? " · " + slotLabel(slotById(x.s)) + (x.extra ? " (+ сорт)" : "") : "")),
+        h("td", {}, h("i", { class: "dot", style: "background:" + pcol(x.prod) }), x.prod), h("td", { class: "r" }, x.n + " × " + x.kg + " кг"), h("td", { class: "r" }, x.n * x.kg + " → ≈ " + Math.round(x.n * x.kg * NORM_YIELD / 100) + " кг"), h("td", {}, when(x.for))))))) : h("div", { class: "reqbox" }, "Дожаривать не нужно: склада и графика хватает на все заказы недели."),
+    P.buy.length ? h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, "Не хватает зелёного — заказать у поставщика"), h("div", {}, P.buy.map(([n, v]) => n + " ≈ " + fmtKg(v)).join(" · "))) : h("div", { class: "pill ok", style: "align-self:flex-start" }, "Зелёного на складе хватает")],
+    close => [h("button", { class: "b", onclick: close }, "Закрыть"), P.items.length ? h("button", { class: "b g", onclick: () => {
+      P.items.forEach(x => { const k = ckey(x.m, x.d, x.s);
+        if (x.m === "Пробат") ST.plan[k] = { prod: x.prod, batches: x.n, batchKg: x.kg, auto: true };
+        else if (x.extra) { const c = ST.plan[k]; if (c && c.prod) { c.extra = [...(c.extra || []), { prod: x.prod, n: x.n }]; c.auto = true; } else ST.plan[k] = { prod: x.prod, auto: true }; }
+        else ST.plan[k] = { ...(ST.plan[k] || {}), prod: x.prod, auto: true }; });
+      close(); say("В график добавлено обжарок: " + P.items.length + ". Их можно поправить вручную."); } }, "Поставить в график") : null]);
+  const sh = [...document.querySelectorAll(".sheet")].pop(); if (sh) sh.style.maxWidth = "820px";
 }
 // Сводка (владелец 12.12): зерно по дням отгрузки — сколько нужно в день и чего не хватит, одной строкой на неделю
 function coverStrip() {
@@ -2876,7 +2933,7 @@ VIEWS.rplan = function (body) {
   }
   body.append(h("div", { class: "ph3" }, "Сколько обжарим за неделю, кг готового"), h("div", { class: "mut", style: "margin-bottom:6px" }, "Сумма по слотам обеих машин. Где слот уже прошёл и внесён факт — стоит факт, иначе ожидаемый выход."), forecastTable(W));
   if (W === mondayOf(TODAY)) body.append(h("div", { class: "ph3" }, "Хватит ли кофе на заказы — по дням отгрузки"), h("div", { class: "mut", style: "margin-bottom:6px" }, "В клетке — хватит ли готового зерна на все заказы с отгрузкой по этот день включительно. Учитываем то, что уже есть, и то, что обжарим по графику до этого дня (обжаренное сегодня идёт в отгрузки с завтра). Заказы, которые уже собраны, не считаем — зерно на них уже взяли. Наведите на клетку — увидите «нужно» и «будет»."), coverTable());
-  if (boss) body.append(h("div", { class: "acts", style: "flex-wrap:wrap;margin-top:10px" }, h("button", { class: "b s", onclick: copyPrevWeek }, "Повторить прошлую неделю"), h("button", { class: "b s", onclick: slotsSheet }, "Слоты и машины")));
+  if (boss) body.append(h("div", { class: "acts", style: "flex-wrap:wrap;margin-top:10px" }, h("button", { class: "b g", onclick: autoPlanSheet }, "⚙ План по потребности заказов"), h("button", { class: "b s", onclick: copyPrevWeek }, "Повторить прошлую неделю"), h("button", { class: "b s", onclick: slotsSheet }, "Слоты и машины")));
 };
 function weekNav(W) {
   const cur = W === mondayOf(TODAY);
