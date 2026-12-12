@@ -171,7 +171,8 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .pf-raw{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}.pf-raw .pf-k{flex-basis:100%}.pf-note{font-size:9pt;color:#3d6aa8;margin-bottom:10px}
 .pf-s{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}.pf-line{border-bottom:1px solid #a08f80;height:24px;font-size:8pt;color:#a08f80;padding-top:10px}
 .pf-f{margin-top:22px;font-size:8pt;color:#a08f80;border-top:1px solid #e2dbd0;padding-top:6px}
-.repg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;align-items:start}.repf{border-top:1px solid #f0ebe3;padding-top:6px}.repc{display:flex;flex-direction:column;gap:8px;margin:0}.chip.sm{padding:3px 10px;font-size:12.5px}
+.repg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;align-items:start}.repchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;margin-top:6px;font-size:13px}.repchk label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.seg2.sm button{padding:2px 10px;font-size:12px}.repf{border-top:1px solid #f0ebe3;padding-top:6px}.repc{display:flex;flex-direction:column;gap:8px;margin:0}.chip.sm{padding:3px 10px;font-size:12.5px}
 .rept{width:100%;border-collapse:collapse;font-size:13px}.rept th{position:sticky;top:0;background:#2b1f18;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
 .rept td{padding:6px 10px;border-bottom:1px solid #f0ebe3;white-space:nowrap}.rept td.r{text-align:right}.rept tbody tr:nth-child(even){background:#faf6f0}.rept tfoot td{font-weight:700;background:#efe6d8;border-top:2px solid #c8793a;position:sticky;bottom:0}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
@@ -1894,7 +1895,8 @@ const RSRC = {
 const RFILT = ["Сорт", "Клиент", "Этап", "Склад", "Чьё", "Машина"];
 function repRows(R) { const S = RSRC[R.src]; let rows = S.rows();
   if (S.date && (R.from || R.to)) rows = rows.filter(r => (!R.from || r[S.date] >= R.from) && (!R.to || r[S.date] <= R.to));
-  Object.entries(R.f || {}).forEach(([k, vals]) => { if (vals && vals.length) rows = rows.filter(r => vals.includes(String(r[k]))); });
+  Object.entries(R.f || {}).forEach(([k, vals]) => { if (vals && vals.length) { const out = (R.fx || {})[k] === "out"; rows = rows.filter(r => vals.includes(String(r[k])) !== out); } });
+  if (R.nz) rows = rows.filter(r => Object.values(r).some(v => typeof v === "number" && v !== 0));
   const cols = (R.cols && R.cols.length ? R.cols : Object.keys(rows[0] || {})).filter(c => !rows.length || c in rows[0]);
   if (R.g) { const num = cols.filter(c => rows.some(r => typeof r[c] === "number") && c !== R.g && !/Выход/.test(c)), grp = {};
     rows.forEach(r => { const k = String(r[R.g]); const g = grp[k] = grp[k] || { [R.g]: k, "Строк": 0 }; g["Строк"]++; num.forEach(c => { g[c] = r2((g[c] || 0) + (+r[c] || 0)); }); });
@@ -1917,7 +1919,7 @@ function repView(body) {
   box.append(h("div", { class: "ph2" }, "Отчёты"), h("div", { class: "mut" }, "Соберите выгрузку как в 1С: что, за какой период, отбор, показатели, группировка. Сначала таблица на экране, потом «Скачать Excel»."));
   const sv = ST.repSaved = ST.repSaved || [{ name: "Бразилия на заказы этой недели", r: { src: "lines", from: TODAY, to: addDays(TODAY, 6), f: { "Сорт": ["Бразилия Сантос"] }, cols: [], g: "" } }, { name: "Готовое зерно: приход и расход по сортам", r: { src: "moves", from: "", to: "", f: { "Склад": ["Готовое"] }, cols: [], g: "Сорт" } }, { name: "Угар по сортам", r: { src: "roasts", from: "", to: "", f: {}, cols: [], g: "Сорт" } }];
   box.append(h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, h("span", { class: "mut" }, "Мои отчёты:"), ...sv.map(x => h("button", { class: "chip", onclick: () => { ST.rep = JSON.parse(JSON.stringify(x.r)); render(); } }, x.name)),
-    h("button", { class: "chip", onclick: () => { const n = prompt ? null : null; const name = RSRC[R.src].t + (R.g ? " по «" + R.g + "»" : "") + (Object.values(R.f).some(v => v && v.length) ? " · " + Object.values(R.f).flat().join(", ") : ""); sv.push({ name, r: JSON.parse(JSON.stringify(R)) }); say("Отчёт сохранён: " + name); } }, "＋ сохранить этот")));
+    h("button", { class: "chip", onclick: () => { const n = prompt ? null : null; const name = RSRC[R.src].t + (R.g ? " по «" + R.g + "»" : "") + (Object.entries(R.f).some(([, v]) => v && v.length) ? " · " + Object.entries(R.f).filter(([, v]) => v && v.length).map(([k, v]) => ((R.fx || {})[k] === "out" ? "без " : "") + v.join(", ")).join(" · ") : ""); sv.push({ name, r: JSON.parse(JSON.stringify(R)) }); say("Отчёт сохранён: " + name); } }, "＋ сохранить этот")));
   const card = (t, ...k) => h("div", { class: "ocard repc" }, h("b", {}, t), ...k);
   const grid = h("div", { class: "repg" }); box.append(grid);
   grid.append(card("1. Что выгружаем", h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, Object.entries(RSRC).map(([k, v]) => h("button", { class: "chip" + (R.src === k ? " on" : ""), onclick: () => { ST.rep = { src: k, from: R.from, to: R.to, f: {}, cols: [], g: "" }; render(); } }, v.t)))));
@@ -1925,14 +1927,19 @@ function repView(body) {
     grid.append(card("2. Период · по полю «" + S.date + "»", h("div", { class: "row" }, fi, h("span", {}, "—"), ti), h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [["Сегодня", TODAY, TODAY], ["Неделя", TODAY, addDays(TODAY, 6)], ["Прошлые 7 дней", addDays(TODAY, -7), TODAY], ["Всё", "", ""]].map(([t, a, b]) => h("button", { class: "chip", onclick: () => { R.from = a; R.to = b; render(); } }, t))))); }
   const fk = RFILT.filter(k => keys.includes(k));
   if (fk.length) grid.append(card("3. Отбор", ...fk.map(k => { const vals = [...new Set(all.map(r => String(r[k])))].filter(Boolean).sort(), cur = R.f[k] || [];
-    const chip = v => h("button", { class: "chip sm" + (cur.includes(v) ? " on" : ""), onclick: () => { R.f[k] = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; ST.repOpen = k; render(); } }, v);
-    const head = h("div", { class: "row", style: "gap:4px;flex-wrap:wrap;align-items:center" }, h("span", { class: "mut" }, k + ":"), ...(cur.length ? cur.map(chip) : [h("span", { class: "mut" }, "все")]),
+    const fx = (R.fx = R.fx || {})[k] || "in", set = (v, on) => { R.f[k] = on ? [...new Set([...cur, v])] : cur.filter(x => x !== v); ST.repOpen = k; render(); };
+    const mode = h("div", { class: "seg2 sm" }, [["in", "Именно эти"], ["out", "Кроме этих"]].map(([m, t]) => h("button", { class: fx === m ? "on" : "", onclick: () => { R.fx[k] = m; render(); } }, t)));
+    const head = h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;align-items:center" }, h("b", { style: "font-size:13px" }, k), mode,
+      h("span", { class: cur.length ? (fx === "out" ? "late" : "") : "mut", style: "font-size:12.5px" }, cur.length ? (fx === "out" ? "без: " : "только: ") + cur.join(", ") : "все"),
       cur.length ? h("button", { class: "link", onclick: () => { R.f[k] = []; render(); } }, "сбросить") : null);
-    const d = h("details", {}, h("summary", { class: "mut" }, "выбрать (" + vals.length + ")"), h("div", { class: "row", style: "flex-wrap:wrap;gap:4px;margin-top:4px" }, vals.filter(v => !cur.includes(v)).map(chip)));
+    const d = h("details", {}, h("summary", { class: "mut" }, "галочки (" + vals.length + ")"), h("div", { class: "repchk" },
+      h("label", { class: "mut" }, h("input", { type: "checkbox", checked: cur.length === vals.length, onchange: e => { R.f[k] = e.target.checked ? vals.slice() : []; ST.repOpen = k; render(); } }), " все"),
+      vals.map(v => h("label", {}, h("input", { type: "checkbox", checked: cur.includes(v), onchange: e => set(v, e.target.checked) }), " " + v))));
     if (ST.repOpen === k) d.open = true;
-    return h("div", { class: "repf" }, head, d); })));
-  grid.append(card("4. Показатели (столбцы)", h("div", { class: "row", style: "flex-wrap:wrap;gap:4px" }, keys.map(k => { const on = !R.cols.length || R.cols.includes(k);
-    return h("button", { class: "chip sm" + (on ? " on" : ""), onclick: () => { const base = R.cols.length ? R.cols : keys.slice(); R.cols = on ? base.filter(x => x !== k) : keys.filter(x => base.includes(x) || x === k); render(); } }, k); }))));
+    return h("div", { class: "repf" }, head, d); }),
+    h("label", { class: "repf", style: "display:flex;gap:6px;align-items:center" }, h("input", { type: "checkbox", checked: !!R.nz, onchange: e => { R.nz = e.target.checked; render(); } }), " Без пустых строк (где все числа — ноль)")));
+  grid.append(card("4. Показатели (столбцы) — снимите галочку с ненужного", h("div", { class: "repchk" }, keys.map(k => { const on = !R.cols.length || R.cols.includes(k);
+    return h("label", {}, h("input", { type: "checkbox", checked: on, onchange: () => { const base = R.cols.length ? R.cols : keys.slice(); R.cols = on ? base.filter(x => x !== k) : keys.filter(x => base.includes(x) || x === k); if (!R.cols.length) R.cols = [keys[0]]; render(); } }), " " + k); }))));
   const gk = keys.filter(k => all.some(r => typeof r[k] === "string") && !/№|Время|Что произошло|Позиция|Доставка/.test(k));
   grid.append(card("5. Группировать по", h("div", { class: "row", style: "flex-wrap:wrap;gap:4px" }, [["", "без группировки"], ...gk.map(k => [k, k])].map(([k, t]) => h("button", { class: "chip sm" + (R.g === k ? " on" : ""), onclick: () => { R.g = k; render(); } }, t))),
     R.g ? h("div", { class: "mut" }, "Числа по каждой группе складываются.") : null));
