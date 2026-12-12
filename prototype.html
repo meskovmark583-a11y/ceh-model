@@ -171,6 +171,9 @@ body:not(.desk) .stg{grid-template-columns:1fr 1fr;gap:8px}body:not(.desk) .stt{
 .pf-raw{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}.pf-raw .pf-k{flex-basis:100%}.pf-note{font-size:9pt;color:#3d6aa8;margin-bottom:10px}
 .pf-s{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}.pf-line{border-bottom:1px solid #a08f80;height:24px;font-size:8pt;color:#a08f80;padding-top:10px}
 .pf-f{margin-top:22px;font-size:8pt;color:#a08f80;border-top:1px solid #e2dbd0;padding-top:6px}
+.repg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;align-items:start}.repf{border-top:1px solid #f0ebe3;padding-top:6px}.repc{display:flex;flex-direction:column;gap:8px;margin:0}.chip.sm{padding:3px 10px;font-size:12.5px}
+.rept{width:100%;border-collapse:collapse;font-size:13px}.rept th{position:sticky;top:0;background:#2b1f18;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
+.rept td{padding:6px 10px;border-bottom:1px solid #f0ebe3;white-space:nowrap}.rept td.r{text-align:right}.rept tbody tr:nth-child(even){background:#faf6f0}.rept tfoot td{font-weight:700;background:#efe6d8;border-top:2px solid #c8793a;position:sticky;bottom:0}
 .fullw{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:6px}.plist2{display:flex;flex-direction:column;gap:0;padding:4px 12px}.plr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0ebe3;flex-wrap:wrap}.plr:last-child{border-bottom:0}
 .plr .plc{flex:1;min-width:140px;font-weight:600}.plr .late{color:#c0392b;font-weight:700}.plr .b.s{margin-left:auto}.plr .pill.ok{margin-left:auto}
 .mixc{border-left:5px solid #2b8a63;display:flex;flex-direction:column;gap:6px}
@@ -771,7 +774,7 @@ function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
 function roleOfStage(code) { return (STAGES.find(s => s.code === code) || {}).role; }
 // 10.12: значки меню — линейные SVG вместо символов
-const TICON = { bysort: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+const TICON = { rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7M9 8h3"/>', bysort: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', orders: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', mine: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   rplan: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>', rlog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',
   store: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-7h8v7"/>', prob: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>', staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21.5 19"/>',
@@ -781,7 +784,7 @@ function tabsFor(role) {
   if (role === "roaster") return [["rplan", "▦", "График"], ["rlog", "◐", "Журнал"], ["store", "▤", "Склад"]];
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"]];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"], ["staff", "☺", "Люди"], ["rep", "⇩", "Отчёты"]];
   const t = [...(role === "packer" ? [["plan", "★", "План смены"], ["bysort", "◎", "По сортам"]] : []), ["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"]];
   if (role === "loader") t.push(["zone", "▣", "Зона отгрузки"]);
   return t;
@@ -1309,7 +1312,8 @@ function printOrder(o) {
 function printBtn(o, cls) { return h("button", { class: cls || "b s", title: "Распечатать заказ на А4", onclick: e => { e.stopPropagation(); printOrder(o); } }, "🖨 Печать"); }
 const VIEWS_DETAIL = function (body) {
   const o = ST.orders.find(x => x.id === ST.detail), st = stageOn(o, TODAY), tot = planKg(o);
-  body.append(h("div", { class: "row", style: "margin-bottom:8px" }, h("button", { class: "b s", onclick: () => { ST.detail = null; render(); } }, "‹ Назад"), printBtn(o)));
+  body.append(h("div", { class: "row", style: "margin-bottom:8px" }, h("button", { class: "b s", onclick: () => { ST.detail = null; render(); } }, "‹ Назад"), printBtn(o),
+    h("button", { class: "b s", title: "Состав заказа в Excel", onclick: () => { const rows = RSRC.lines.rows().filter(r => r["№ заказа"] === o.doc); repDownload({ src: "lines" }, { cols: ["№ заказа", "Клиент", "Отгрузка", "Позиция", "Сорт", "Количество", "Ед.", "Вес, кг"], rows }); } }, "⇩ Excel")));
   body.append(h("div", { class: "ph2" }, "Заказ № " + o.doc), h("div", { class: "mut" }, o.customer + " · этап «" + stageTitle(st) + "»" + (o.taker ? " · в работе: " + roleName(o.taker) : "")));
   if (o.edited) body.append(h("div", { class: "pill blue", style: "align-self:flex-start" }, "Исправлен: " + o.edited));
   if (o.resolution) body.append(h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution));
@@ -1868,7 +1872,80 @@ function bySortView(body) {
         h("div", { class: "stbar" }, h("i", { style: "width:" + (R.length ? Math.round(done / R.length * 100) : 0) + "%" })), h("small", { class: "mut" }, "собрано " + done + " из " + R.length)); }))));
 }
 
+/* ---- Конструктор отчётов (владелец 12.12): как в 1С — выбираешь, ЧТО выгружать, за какой период, отбор, какие показатели
+   и как сгруппировать. Видишь таблицу и скачиваешь Excel. Отчёт можно сохранить и открывать снова. */
+const RSRC = {
+  orders: { t: "Заказы", date: "Отгрузка", rows: () => ST.orders.map(o => { const c = ["label", "pack"].includes(o.stage) ? collectProg(o) : null, all = o.lines0 || o.lines;
+    return { "№ заказа": o.doc, "Клиент": o.customer, "Создан": o.created, "Отгрузка": o.ship, "Этап": stageTitle(o.stage), "Всего, кг": r2(all.reduce((t, l) => t + (wOf(l[0]) || 0) * l[1], 0)),
+      "Собрано, кг": c ? c.done : o.stage === "ship" || o.stage === "done" ? r2(all.reduce((t, l) => t + (wOf(l[0]) || 0) * l[1], 0)) : 0, "Позиций": all.length, "База": o.base || "", "Доставка": o.deliv || "",
+      "Проблема": o.problem ? o.problem.reason : "", "Просрочен": o.ship < TODAY && o.stage !== "done" ? "да" : "" }; }) },
+  lines: { t: "Позиции заказов", date: "Отгрузка", rows: () => ST.orders.flatMap(o => (o.lines0 || o.lines).map(l => ({ "№ заказа": o.doc, "Клиент": o.customer, "Отгрузка": o.ship, "Этап": stageTitle(o.stage),
+    "Позиция": l[0], "Сорт": Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0], "Количество": +l[1], "Ед.": l[2], "Вес, кг": r2((wOf(l[0]) || 0) * l[1]) }))) },
+  moves: { t: "Движение зерна", date: "Дата", rows: () => ST.moves.map(m => { const d = new Date(m.ts).toISOString().slice(0, 10);
+    return { "Дата": d, "Время": new Date(m.ts).toTimeString().slice(0, 5), "Склад": m.kind === "green" ? "Зелёное" : "Готовое", "Сорт": String(m.sort).split(" · ")[0], "Что произошло": m.text,
+      "Пришло, кг": m.delta > 0 ? m.delta : 0, "Ушло, кг": m.delta < 0 ? -m.delta : 0, "Изменение, кг": m.delta }; }) },
+  stock: { t: "Остатки склада", date: null, rows: () => [...ST.green.map(g => ({ "Склад": "Зелёное", "Сорт": g.name, "Чьё": g.owner ? "давальческое · " + g.owner : "своё", "Остаток, кг": r2(g.kg), "Мешков ≈": Math.round(g.kg / 20) })),
+    ...Object.entries(ST.roasted).map(([n, v]) => ({ "Склад": "Готовое", "Сорт": n, "Чьё": "своё", "Остаток, кг": r2(v), "Мешков ≈": Math.round(v / 20) }))] },
+  roasts: { t: "Обжарки (факт)", date: "Дата", rows: () => Object.entries(ST.plan).filter(([, c]) => c && c.fact).flatMap(([k, c]) => { const p = kparts(k), f = c.fact, parts = f.parts || [{ prod: c.prod, n: null, inKg: f.inKg, outKg: f.outKg }];
+    return parts.map(x => ({ "Дата": p.d, "Машина": p.m, "Слот": (slotById(p.s) || {}).from ? slotLabel(slotById(p.s)) : p.s, "Сорт": x.prod, "Батчей": x.n, "Зелёное, кг": x.inKg, "Готовое, кг": x.outKg, "Угар, кг": r2(x.inKg - x.outKg),
+      "Выход, %": x.inKg ? Math.round(x.outKg / x.inKg * 1000) / 10 : null, "Почему меньше плана": f.why || "" })); }) },
+  shifts: { t: "Закрытые смены", date: "Дата", rows: () => ST.shifts.map(x => ({ "Дата": x.day, "Этап": roleName(x.role), "Кто в смене": x.crew.join(", "), "Заказов целиком": x.orders, "Частей": x.parts, "Сделано, кг": x.kg })) },
+};
+const RFILT = ["Сорт", "Клиент", "Этап", "Склад", "Чьё", "Машина"];
+function repRows(R) { const S = RSRC[R.src]; let rows = S.rows();
+  if (S.date && (R.from || R.to)) rows = rows.filter(r => (!R.from || r[S.date] >= R.from) && (!R.to || r[S.date] <= R.to));
+  Object.entries(R.f || {}).forEach(([k, vals]) => { if (vals && vals.length) rows = rows.filter(r => vals.includes(String(r[k]))); });
+  const cols = (R.cols && R.cols.length ? R.cols : Object.keys(rows[0] || {})).filter(c => !rows.length || c in rows[0]);
+  if (R.g) { const num = cols.filter(c => rows.some(r => typeof r[c] === "number") && c !== R.g && !/Выход/.test(c)), grp = {};
+    rows.forEach(r => { const k = String(r[R.g]); const g = grp[k] = grp[k] || { [R.g]: k, "Строк": 0 }; g["Строк"]++; num.forEach(c => { g[c] = r2((g[c] || 0) + (+r[c] || 0)); }); });
+    return { cols: [R.g, "Строк", ...num], rows: Object.values(grp).sort((a, b) => String(a[R.g]).localeCompare(String(b[R.g]))) }; }
+  return { cols, rows: rows.sort((a, b) => S.date ? String(a[S.date]).localeCompare(String(b[S.date])) : 0) }; }
+function repDownload(R, T) {
+  const name = "Отчёт · " + RSRC[R.src].t + (R.from || R.to ? " · " + (R.from || "…") + "–" + (R.to || "…") : "");
+  const aoa = [[name], [], T.cols, ...T.rows.map(r => T.cols.map(c => r[c] == null ? "" : r[c]))];
+  const save = () => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = T.cols.map(c => ({ wch: Math.max(10, Math.min(40, c.length + 4, ...T.rows.slice(0, 50).map(r => String(r[c] == null ? "" : r[c]).length + 2))) }));
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + T.rows.length, c: T.cols.length - 1 } }) };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, RSRC[R.src].t.slice(0, 30)); XLSX.writeFile(wb, name.replace(/[^\wа-яё .–-]/gi, "") + ".xlsx"); };
+  if (window.XLSX) return save();
+  const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; sc.onload = save;
+  sc.onerror = () => { const csv = "\ufeff" + aoa.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name + ".csv"; a.click(); };
+  document.head.appendChild(sc);
+}
+function repView(body) {
+  const R = ST.rep = ST.rep || { src: "lines", from: "", to: "", f: {}, cols: [], g: "" }, S = RSRC[R.src], all = S.rows(), keys = Object.keys(all[0] || {});
+  const box = h("div", { class: "fullw" }); body.append(box);
+  box.append(h("div", { class: "ph2" }, "Отчёты"), h("div", { class: "mut" }, "Соберите выгрузку как в 1С: что, за какой период, отбор, показатели, группировка. Сначала таблица на экране, потом «Скачать Excel»."));
+  const sv = ST.repSaved = ST.repSaved || [{ name: "Бразилия на заказы этой недели", r: { src: "lines", from: TODAY, to: addDays(TODAY, 6), f: { "Сорт": ["Бразилия Сантос"] }, cols: [], g: "" } }, { name: "Готовое зерно: приход и расход по сортам", r: { src: "moves", from: "", to: "", f: { "Склад": ["Готовое"] }, cols: [], g: "Сорт" } }, { name: "Угар по сортам", r: { src: "roasts", from: "", to: "", f: {}, cols: [], g: "Сорт" } }];
+  box.append(h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, h("span", { class: "mut" }, "Мои отчёты:"), ...sv.map(x => h("button", { class: "chip", onclick: () => { ST.rep = JSON.parse(JSON.stringify(x.r)); render(); } }, x.name)),
+    h("button", { class: "chip", onclick: () => { const n = prompt ? null : null; const name = RSRC[R.src].t + (R.g ? " по «" + R.g + "»" : "") + (Object.values(R.f).some(v => v && v.length) ? " · " + Object.values(R.f).flat().join(", ") : ""); sv.push({ name, r: JSON.parse(JSON.stringify(R)) }); say("Отчёт сохранён: " + name); } }, "＋ сохранить этот")));
+  const card = (t, ...k) => h("div", { class: "ocard repc" }, h("b", {}, t), ...k);
+  const grid = h("div", { class: "repg" }); box.append(grid);
+  grid.append(card("1. Что выгружаем", h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" }, Object.entries(RSRC).map(([k, v]) => h("button", { class: "chip" + (R.src === k ? " on" : ""), onclick: () => { ST.rep = { src: k, from: R.from, to: R.to, f: {}, cols: [], g: "" }; render(); } }, v.t)))));
+  if (S.date) { const fi = h("input", { type: "date", value: R.from, onchange: e => { R.from = e.target.value; render(); } }), ti = h("input", { type: "date", value: R.to, onchange: e => { R.to = e.target.value; render(); } });
+    grid.append(card("2. Период · по полю «" + S.date + "»", h("div", { class: "row" }, fi, h("span", {}, "—"), ti), h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [["Сегодня", TODAY, TODAY], ["Неделя", TODAY, addDays(TODAY, 6)], ["Прошлые 7 дней", addDays(TODAY, -7), TODAY], ["Всё", "", ""]].map(([t, a, b]) => h("button", { class: "chip", onclick: () => { R.from = a; R.to = b; render(); } }, t))))); }
+  const fk = RFILT.filter(k => keys.includes(k));
+  if (fk.length) grid.append(card("3. Отбор", ...fk.map(k => { const vals = [...new Set(all.map(r => String(r[k])))].filter(Boolean).sort(), cur = R.f[k] || [];
+    const chip = v => h("button", { class: "chip sm" + (cur.includes(v) ? " on" : ""), onclick: () => { R.f[k] = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; ST.repOpen = k; render(); } }, v);
+    const head = h("div", { class: "row", style: "gap:4px;flex-wrap:wrap;align-items:center" }, h("span", { class: "mut" }, k + ":"), ...(cur.length ? cur.map(chip) : [h("span", { class: "mut" }, "все")]),
+      cur.length ? h("button", { class: "link", onclick: () => { R.f[k] = []; render(); } }, "сбросить") : null);
+    const d = h("details", {}, h("summary", { class: "mut" }, "выбрать (" + vals.length + ")"), h("div", { class: "row", style: "flex-wrap:wrap;gap:4px;margin-top:4px" }, vals.filter(v => !cur.includes(v)).map(chip)));
+    if (ST.repOpen === k) d.open = true;
+    return h("div", { class: "repf" }, head, d); })));
+  grid.append(card("4. Показатели (столбцы)", h("div", { class: "row", style: "flex-wrap:wrap;gap:4px" }, keys.map(k => { const on = !R.cols.length || R.cols.includes(k);
+    return h("button", { class: "chip sm" + (on ? " on" : ""), onclick: () => { const base = R.cols.length ? R.cols : keys.slice(); R.cols = on ? base.filter(x => x !== k) : keys.filter(x => base.includes(x) || x === k); render(); } }, k); }))));
+  const gk = keys.filter(k => all.some(r => typeof r[k] === "string") && !/№|Время|Что произошло|Позиция|Доставка/.test(k));
+  grid.append(card("5. Группировать по", h("div", { class: "row", style: "flex-wrap:wrap;gap:4px" }, [["", "без группировки"], ...gk.map(k => [k, k])].map(([k, t]) => h("button", { class: "chip sm" + (R.g === k ? " on" : ""), onclick: () => { R.g = k; render(); } }, t))),
+    R.g ? h("div", { class: "mut" }, "Числа по каждой группе складываются.") : null));
+  const T = repRows(R);
+  box.append(h("div", { class: "row sp", style: "margin-top:6px" }, h("b", {}, "Результат: " + T.rows.length + " " + (R.g ? "групп" : "строк")), h("button", { class: "b g", style: "flex:none;padding:6px 22px", disabled: !T.rows.length, onclick: () => repDownload(R, T) }, "⇩ Скачать Excel")));
+  const nums = T.cols.filter(c => T.rows.some(r => typeof r[c] === "number") && !/Выход|Позиций/.test(c));
+  box.append(T.rows.length ? h("div", { class: "ocard", style: "overflow:auto;max-height:520px;padding:0" }, h("table", { class: "rept" },
+    h("thead", {}, h("tr", {}, T.cols.map(c => h("th", {}, c)))), h("tbody", {}, T.rows.slice(0, 300).map(r => h("tr", {}, T.cols.map(c => h("td", { class: typeof r[c] === "number" ? "r" : "" }, r[c] == null ? "" : /^\d{4}-\d\d-\d\d$/.test(String(r[c])) ? fmtD(r[c]) : typeof r[c] === "number" ? String(r[c]).replace(".", ",") : String(r[c])))))),
+    nums.length ? h("tfoot", {}, h("tr", {}, T.cols.map((c, i) => h("td", { class: "r" }, i === 0 ? "Итого" : nums.includes(c) ? String(r2(T.rows.reduce((t, r) => t + (+r[c] || 0), 0))).replace(".", ",") : "")))) : null)) : h("div", { class: "empty" }, "По этим условиям ничего нет — ослабьте отбор или период."));
+}
+
 const VIEWS = {
+  rep(body) { repView(body); },
   bysort(body) { bySortView(body); },
   plan(body) { planView(body); },
   clients: (body) => clientsView(body),
