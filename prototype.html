@@ -2842,25 +2842,24 @@ function coverTable() {
   const rows = coverByDay(); if (!rows.length) return h("div", { class: "mut" }, "Заказов, которым ещё нужен кофе, нет.");
   const days = rows[0].cells.map(c => c.d);
   const tot = days.map((d, i) => ({ day: rows.reduce((a, r) => a + r.cells[i].day, 0), miss: rows.reduce((a, r) => a + r.cells[i].miss, 0), cum: rows.reduce((a, r) => a + Math.max(0, r.cells[i].v), 0) }));
-  // владелец 12.12: «−13» — сколько добавилось нехватки в этот день; «всего −103» — сколько не хватает нарастающим итогом к этому дню
-  const cell = (v, miss, mix, cum) => v === 0 ? h("span", { class: "cv0" }, "·") : h("div", { class: "cvc" }, h("b", {}, v), miss ? h("span", { class: "cvp" + (mix ? " mix" : "") }, mix ? "смешать " + miss : "−" + miss) : null,
-    miss && cum > miss ? h("span", { class: "cvcum" }, "всего −" + cum) : null);
+  // владелец 12.12: в клетке — сколько нужно в этот день и, если не хватает, сколько всего не хватает к этому дню (нарастающим итогом)
+  const cell = (v, cum, mix) => v === 0 ? h("span", { class: "cv0" }, "·") : h("div", { class: "cvc" }, h("b", {}, v), cum > 0 ? h("span", { class: "cvp" + (mix ? " mix" : "") }, mix ? "смешать " + cum : "−" + cum) : null);
   const tbl = h("table", { class: "cvt2" }, h("colgroup", {}, h("col", { class: "cn" }), h("col", { class: "cs" }), days.map(() => h("col", { class: "cd" })), h("col", { class: "cd" })),
     h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Сорт"), h("th", {}, "Есть", h("small", {}, "сейчас, кг")),
       days.map((d, i) => h("th", { class: i === 0 ? "td" : "" }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, i === 0 ? fmtD(d) + " + просроч." : fmtD(d)))), h("th", {}, "Позже", h("small", {}, "кг")))),
     h("tbody", {}, rows.map(r => h("tr", { class: r.firstShort ? "sh" : "" }, h("td", { class: "l" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), r.name, DEMO_BLEND[r.name] ? h("span", { class: "cvtag" }, "смесь") : null),
       h("td", {}, h("span", { class: "cvst" + (r.firstShort ? " low" : "") }, r.stock)),
-      r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (c.miss ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : ""), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, cell(c.day, c.miss, !!DEMO_BLEND[r.name], Math.max(0, c.v)))),
+      r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (c.day && c.v > 0 ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : ""), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, cell(c.day, Math.max(0, c.v), !!DEMO_BLEND[r.name]))),
       h("td", { class: "mutc" }, r.later || "·")))),
-    h("tfoot", {}, h("tr", {}, h("td", { class: "l" }, "Всего, кг"), h("td", {}, h("b", {}, rows.reduce((a, r) => a + r.stock, 0))), tot.map((t, i) => h("td", { class: (i === 0 ? "td " : "") + (t.miss ? "bad" : "") }, cell(t.day, t.miss, false, t.cum))), h("td", {}))));
+    h("tfoot", {}, h("tr", {}, h("td", { class: "l" }, "Всего, кг"), h("td", {}, h("b", {}, rows.reduce((a, r) => a + r.stock, 0))), tot.map((t, i) => h("td", { class: (i === 0 ? "td " : "") + (t.day && t.cum ? "bad" : "") }, cell(t.day, t.cum, false))), h("td", {}))));
   // вариант «Клетки» (владелец 12.12, для сравнения): каждая клетка — цветной квадрат с крупной цифрой
   const tiles = h("div", { class: "cvq", style: "grid-template-columns:150px repeat(" + days.length + ",86px)" }, h("div", {}), days.map((d, i) => h("div", { class: "cvqh" + (i === 0 ? " td" : "") }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, fmtD(d)))),
     rows.flatMap(r => [h("div", { class: "cvqn" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), h("span", {}, r.name), h("small", {}, "есть " + r.stock)),
-      ...r.cells.map(c => h("div", { class: "cvqc" + (c.day ? (c.miss ? (DEMO_BLEND[r.name] ? " mix" : " bad") : " ok") : ""), title: "в этот день " + c.day + " кг" }, c.day ? h("b", {}, c.day) : "", c.miss ? h("small", {}, DEMO_BLEND[r.name] ? "смешать " + c.miss : "−" + c.miss + (c.v > c.miss ? " · всего −" + c.v : "")) : null))]));
+      ...r.cells.map(c => h("div", { class: "cvqc" + (c.day ? (c.v > 0 ? (DEMO_BLEND[r.name] ? " mix" : " bad") : " ok") : ""), title: "в этот день " + c.day + " кг" }, c.day ? h("b", {}, c.day) : "", c.day && c.v > 0 ? h("small", {}, DEMO_BLEND[r.name] ? "смешать " + c.v : "−" + c.v) : null))]));
   const V = ST.cvv || "t";
   return h("div", { class: "fullw" }, h("div", { class: "seg2 sm", style: "align-self:flex-start" }, [["t", "Таблица"], ["q", "Клетки"]].map(([k, t]) => h("button", { class: V === k ? "on" : "", onclick: () => { ST.cvv = k; render(); } }, t))),
     h("div", { class: "cvwrap" }, V === "q" ? tiles : tbl),
-    h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "90"), " — сколько готового нужно в этот день"), h("span", {}, h("span", { class: "cvp" }, "−40"), " — столько нехватки добавилось в этот день; «всего −103» — сколько не хватает к этому дню нарастающим итогом"), h("span", {}, h("span", { class: "cvp mix" }, "смешать 105"), " — смеси нет готовой, смешиваем из сортов"), h("span", {}, h("span", { class: "cv0" }, "·"), " — в этот день не нужно")));
+    h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "90"), " — сколько готового нужно в этот день"), h("span", {}, h("span", { class: "cvp" }, "−40"), " — сколько всего не хватит к этому дню (с учётом склада и обжарки по графику)"), h("span", {}, h("span", { class: "cvp mix" }, "смешать 105"), " — смеси нет готовой, смешиваем из сортов"), h("span", {}, h("span", { class: "cv0" }, "·"), " — в этот день не нужно")));
 }
 /* ---- Автоплан обжарки по потребности (владелец 12.12): потребность заказов по дням → сколько дожарить → какая машина →
    в какой день → хватит ли зелёного. Большие объёмы (от 100 кг зелёного) — Беска батчами по 100 кг, остаток и розница — Пробат по 20 кг.
