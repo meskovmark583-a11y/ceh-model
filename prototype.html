@@ -235,7 +235,7 @@ body:not(.desk) .wss{padding:10px 12px;gap:5px}body:not(.desk) .wss .pill{font-s
 .wslab{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t g" "s g";align-items:center;column-gap:10px;row-gap:1px;border:1px dashed #cdbba5;background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;font:inherit}.wslab span{font-weight:700;grid-area:t}.wslab small{color:#78716C;grid-area:s}.wslab b{color:#C8793A;grid-area:g;font-size:17px}
 .wslb{display:flex;flex-direction:column;gap:10px}.wslf{display:flex;flex-direction:column;gap:6px}.wslr{display:flex;align-items:center;gap:10px;border:1px solid #E7E0D6;border-radius:12px;padding:8px 10px;background:#fff}.wsli{background:#C8793A;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:4px 6px;flex:none}.wsln{flex:1;min-width:0;display:flex;flex-direction:column}.wsln b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsln small{color:#78716C}
 .boxp{margin-top:10px;display:flex;flex-direction:column;gap:4px;max-width:560px;padding:10px 12px!important}.boxh{display:flex;align-items:center;gap:12px;margin-bottom:2px}.boxh b{margin-right:auto;font-size:15px}.boxh .link{padding:0;font-size:13px;white-space:nowrap}.boxh b{white-space:nowrap}.boxr{display:grid;grid-template-columns:minmax(110px,auto) 1fr auto minmax(96px,auto);gap:10px;align-items:center;padding:3px 0;font-size:14px}
-.boxn{font-weight:600;white-space:nowrap}.boxn small{color:#78716C;font-weight:400}.boxm{height:7px;border-radius:4px;background:#efe7dc;overflow:hidden}.boxm i{display:block;height:100%;background:#3d9a5b;border-radius:4px}.boxv{text-align:right;white-space:nowrap}.boxs{font-size:12px;font-weight:700;color:#15803d;text-align:right}.boxs.bad{color:#b91c1c}
+.boxn{font-weight:600;white-space:nowrap}button.boxr{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:8px}button.boxr:hover{background:#faf6f0}.bxpl{max-height:46vh}.boxn small{color:#78716C;font-weight:400}.boxm{height:7px;border-radius:4px;background:#efe7dc;overflow:hidden}.boxm i{display:block;height:100%;background:#3d9a5b;border-radius:4px}.boxv{text-align:right;white-space:nowrap}.boxs{font-size:12px;font-weight:700;color:#15803d;text-align:right;white-space:nowrap}.boxs.bad{color:#b91c1c}
 body:not(.desk) .boxr{grid-template-columns:1fr auto auto;row-gap:3px}body:not(.desk) .boxm{grid-column:1/-1;grid-row:2}
 .boxal{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #e9b4ab;background:#FDECEA;border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:#7f1d1d;margin-bottom:10px}.boxal>div{flex:1;display:flex;flex-direction:column;gap:1px}.boxal small{color:#9a3412}.boxic{font-size:24px}.boxgo{font-size:22px;color:#b45309}
 .shc{display:flex;flex-direction:column;gap:5px}.shw{border:1px dashed #d6cbbd;background:#fffdf9;border-radius:8px;padding:3px 8px;font-size:12px;text-align:left;color:#44403C;cursor:pointer;font:inherit;font-size:12px}.shw.no{color:#b45309}.shw:disabled{cursor:default;opacity:.85}
@@ -2122,7 +2122,7 @@ function wsLabelsSheet(c, o) {
    уведомление в «Сводке», когда остаётся мало (по умолчанию 10 % от запаса после последнего прихода) */
 function BOX0() { const B = { lead: 3, warnDays: 7, kinds: { small: { name: "Маленькая", cap: 7, left: 140, full: 2000, note: "пачки 250 г и меньше" }, large: { name: "Большая", cap: 10, left: 1450, full: 3000, note: "пачки 1 кг" } }, log: [] };
   // демо: расход за прошлые две недели (по рабочим дням), чтобы было из чего считать среднее
-  for (let k = 14; k >= 1; k--) { const d = addDays(TODAY, -k); if (wdOf(d) > 4) continue; B.log.unshift({ d, kind: "small", v: -(30 + (k * 7) % 17), t: "Сборка заказов" }, { d, kind: "large", v: -(105 + (k * 13) % 40), t: "Сборка заказов и опт" }); }
+  for (let k = 14; k >= 1; k--) { const d = addDays(TODAY, -k); if (wdOf(d) > 4) continue; B.log.unshift({ d, kind: "small", v: -(30 + (k * 7) % 17), t: "Сборка заказов" }, { d, kind: "large", v: -(40 + (k * 13) % 25), t: "Сборка заказов" }); }
   B.log.push({ d: addDays(TODAY, -15), kind: "large", v: 3000, t: "Приход" }, { d: addDays(TODAY, -16), kind: "small", v: 2000, t: "Приход" });
   return B; }
 const BX = () => ST.boxes || (ST.boxes = BOX0());
@@ -2135,9 +2135,25 @@ function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
   WS().forEach(c => c.lines.forEach(l => { const k = boxKind(l.item); if (k) n[k] += Math.ceil(wsLeftLine(c, l) / B[k].cap); }));
   return n; }
 // средний расход в день — по последним 10 рабочим дням; «хватит на N дней»; предупреждаем, когда дней осталось меньше, чем «за сколько предупредить»
+// средний расход на мелкие (обычные) заказы — опт сюда не входит, его считаем по его заказам
 function boxRate(k) { const B = BX(), D = []; for (let i = 1; i <= 21 && D.length < 10; i++) { const d = addDays(TODAY, -i); if (wdOf(d) < 5) D.push(d); }
-  const used = -B.log.filter(x => x.kind === k && x.v < 0 && D.includes(x.d)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
-function boxDays(k) { const r = boxRate(k), b = BX().kinds[k]; return r > 0 ? Math.floor(b.left / r) : 999; }
+  const used = -B.log.filter(x => x.kind === k && x.v < 0 && D.includes(x.d) && !/^Опт/.test(x.t)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
+// владелец 13.12: считаем вперёд. Опт — по его заказам на будущие недели (по дням отгрузок: 15 т на следующей неделе — значит по 15 т);
+// мелкие заказы — по среднему расходу за прошлые 10 рабочих дней. День = средний расход + опт этого дня.
+function boxKnown(k) { const by = {}, B = BX().kinds, add = (d, n) => { if (n > 0) { const x = d < TODAY ? TODAY : d; by[x] = (by[x] || 0) + n; } };
+  WS().forEach(c => wsPicks(c).filter(p => !p.ok).forEach(p => p.rows.forEach(r => { if (boxKind(r.l.item) === k) add(p.d, Math.ceil((r.need - r.ready) / B[k].cap)); })));
+  return by; }
+function boxPlan(k) { const b = BX().kinds[k], avg = boxRate(k), known = boxKnown(k), D = []; let left = b.left, out = null;
+  for (let i = 0; i < 60; i++) { const d = addDays(TODAY, i), work = wdOf(d) < 5, kn = known[d] || 0, usual = work ? Math.round(avg) : 0, use = kn + usual;
+    left -= use; D.push({ d, kn, usual, use, left }); if (left < 0 && !out) out = d; }
+  return { D, out, days: out ? Math.max(0, D.findIndex(x => x.d === out)) : 99, week: D.slice(0, 7).reduce((a, x) => a + x.use, 0), weekKn: D.slice(0, 7).reduce((a, x) => a + x.kn, 0) }; }
+function boxDays(k) { return boxPlan(k).days; }
+function boxPlanSheet(k) { const b = BX().kinds[k], P = boxPlan(k), avg = Math.round(boxRate(k));
+  sheet("Коробки · " + b.name + " · прогноз", [h("div", { class: "clk" }, [["Есть сейчас", fmtNum(b.left) + " шт"], ["Хватит до", P.out ? dayName(P.out) + " " + fmtD(P.out) : "дальше 2 месяцев"], ["Нужно за 7 дней", fmtNum(P.week) + " шт"], ["Мелкие в среднем", avg + " шт в день"]].map(([a, v]) => h("div", {}, h("small", {}, a), h("b", {}, v)))),
+    h("div", { class: "mut" }, "День = мелкие заказы по среднему за прошлые 10 рабочих дней + опт по его заказам на отгрузки этого дня. Неготовый опт с прошедшей отгрузкой — на сегодня."),
+    h("div", { class: "wshl bxpl" }, h("span", { class: "wshh" }, "День"), h("span", { class: "wshh n" }, "опт"), h("span", { class: "wshh n" }, "мелкие"), h("span", { class: "wshh n" }, "останется"),
+      P.D.slice(0, 14).map(x => [h("span", { class: x.d === TODAY ? "" : "mut" }, dayName(x.d) + " " + fmtD(x.d)), h("b", { class: "n" }, x.kn ? fmtNum(x.kn) : "—"), h("span", { class: "n mut" }, x.usual ? fmtNum(x.usual) : "—"), h("b", { class: "n" + (x.left < 0 ? " wsdue" : "") }, fmtNum(x.left))]).flat())],
+    close => [h("button", { class: "b", onclick: close }, "Закрыть")]); }
 function boxState(k) { const B = BX(), b = B.kinds[k], need = boxNeedOpen()[k], days = boxDays(k), low = days <= B.warnDays, short = need > b.left;
   const order = Math.max(0, Math.ceil(boxRate(k) * (B.warnDays + B.lead) * 2 - b.left / 1));   // подсказка: на две «недели запаса»
   return { k, b, days, need, low, short, rate: Math.round(boxRate(k)), order: Math.ceil(order / 50) * 50 }; }
@@ -2145,9 +2161,9 @@ function boxAlerts() { return ["small", "large"].map(boxState).filter(x => x.low
 function boxPanel() { const B = BX();
   return h("div", { class: "spanel boxp" }, h("div", { class: "boxh" }, h("b", {}, "📦 Коробки"), h("button", { class: "link", onclick: boxInSheet }, "+ приход"), h("button", { class: "link", onclick: boxLogSheet }, "история"), h("button", { class: "link", onclick: boxSetSheet }, "настройки")),
     ["small", "large"].map(k => { const x = boxState(k), b = x.b, bad = x.low || x.short, pct = Math.min(100, x.days / Math.max(1, B.warnDays * 3) * 100);
-      return h("div", { class: "boxr" + (bad ? " bad" : "") }, h("span", { class: "boxn", title: b.cap + " кг в коробке · " + b.note + " · в среднем " + x.rate + " шт в день" }, b.name, h("small", {}, " · " + b.cap + " кг")),
+      return h("button", { class: "boxr" + (bad ? " bad" : ""), "aria-label": "Прогноз: " + b.name, onclick: () => boxPlanSheet(k) }, h("span", { class: "boxn", title: b.cap + " кг в коробке · " + b.note + " · в среднем " + x.rate + " шт в день" }, b.name, h("small", {}, " · " + b.cap + " кг")),
         h("span", { class: "boxm" }, h("i", { style: "width:" + Math.max(2, pct) + "%" + (x.low ? ";background:#c0392b" : "") })),
-        h("span", { class: "boxv" }, h("b", {}, fmtNum(b.left)), " шт"), h("span", { class: "boxs" + (bad ? " bad" : "") }, x.low ? "≈ " + x.days + " дн. — заказать" : x.short ? "нужно " + fmtNum(x.need) : "на " + (x.days >= 99 ? "99+" : x.days) + " дн.")); }));
+        h("span", { class: "boxv" }, h("b", {}, fmtNum(b.left)), " шт"), h("span", { class: "boxs" + (bad ? " bad" : "") }, x.low ? "на " + x.days + " дн." : x.short ? "нужно " + fmtNum(x.need) : "на " + (x.days >= 60 ? "60+" : x.days) + " дн.", " ›")); }));
 }
 function boxInSheet() { const B = BX(), kind = h("select", { "aria-label": "Какие коробки" }, ["small", "large"].map(k => h("option", { value: k }, B.kinds[k].name + " (" + B.kinds[k].cap + " кг)"))), q = h("input", { class: "inl", type: "number", min: "1", step: "1", inputmode: "numeric", placeholder: "Сколько штук" });
   sheet("Приход коробок", [h("label", {}, "Какие", kind), h("label", {}, "Сколько, шт", q)], close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const v = parseInt(q.value, 10);
@@ -2156,7 +2172,7 @@ function boxSetSheet() { const B = BX(), ins = {};
   sheet("Коробки · настройки", [...["small", "large"].map(k => h("label", {}, B.kinds[k].name + ": сколько кг в коробке", ins[k] = h("input", { class: "inl", type: "number", min: "0.5", step: "0.5", value: String(B.kinds[k].cap) }))),
     h("label", {}, "Сколько дней везут коробки после заказа", ins.lead = h("input", { class: "inl", type: "number", min: "1", max: "60", step: "1", value: String(B.lead) })),
     h("label", {}, "Предупредить, когда коробок останется на столько дней", ins.w = h("input", { class: "inl", type: "number", min: "1", max: "60", step: "1", value: String(B.warnDays) })),
-    h("div", { class: "mut" }, "Дни считаем по среднему расходу за последние 10 рабочих дней: маленьких ≈ " + Math.round(boxRate("small")) + " шт в день, больших ≈ " + Math.round(boxRate("large")) + ". Предупреждать стоит не меньше, чем за срок доставки.")],
+    h("div", { class: "mut" }, "Дни считаем вперёд: опт — по его заказам на отгрузки, мелкие заказы — по среднему за 10 рабочих дней: маленьких ≈ " + Math.round(boxRate("small")) + " шт в день, больших ≈ " + Math.round(boxRate("large")) + ". Предупреждать стоит не меньше, чем за срок доставки.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const s = parseFloat(ins.small.value), l = parseFloat(ins.large.value), ld = parseInt(ins.lead.value, 10), w = parseInt(ins.w.value, 10);
       if (!(s > 0 && s <= 50 && l > 0 && l <= 50)) return warn("Кг в коробке — от 0,5 до 50"); if (!(ld >= 1 && ld <= 60 && w >= 1 && w <= 60)) return warn("Дни — от 1 до 60");
       if (w < ld) return warn("Предупреждать нужно не позже, чем за срок доставки (" + ld + " дн.)");
@@ -2659,7 +2675,7 @@ const VIEWS = {
     body.append(h("div", { class: "ph2" }, "Сводка · " + fmtD(TODAY) + ".2026"),
       h("div", { class: "tiles sumt" }, tile(N.length, "Новые, ждут передачи", N.length ? "warn" : "", "orders", "new"), tile(A.length, "В работе в цехе", "", "orders", "work"), tile(P.length, "Проблемные", P.length ? "bad" : "", "orders", "prob"), tile(late.length, "Просрочено", late.length ? "warn" : "", "list", "late"), tile(fin.length, "Выполнено сегодня", "ok", "orders", "done"), tile(ST.orders.filter(o => o.stage === "ship" || o.stage === "done").length, "Заказов собрано", "", "orders", "done")));
     { const BA = boxAlerts(); if (BA.length) body.append(h("button", { class: "boxal", onclick: () => { ST.tab = "store"; ST.detail = null; render(); setTimeout(() => document.querySelector("#screen .boxp")?.scrollIntoView({ block: "start" }), 30); } },
-      h("span", { class: "boxic" }, "📦"), h("div", {}, h("b", {}, "Коробки заканчиваются — пора заказать"), BA.map(x => h("small", {}, x.b.name + ": " + fmtNum(x.b.left) + " шт" + (x.low ? " — хватит ≈ на " + x.days + " дн., везут " + BX().lead + " дн." : "") + (x.short ? " · на заказы нужно " + fmtNum(x.need) : "")))), h("span", { class: "boxgo" }, "›"))); }
+      h("span", { class: "boxic" }, "📦"), h("div", {}, h("b", {}, "Коробки заканчиваются — пора заказать"), BA.map(x => h("small", {}, x.b.name + ": " + fmtNum(x.b.left) + " шт" + (x.low ? " — хватит до " + (boxPlan(x.k).out ? dayName(boxPlan(x.k).out) + " " + fmtD(boxPlan(x.k).out) : "—") + " (по заказам и расходу), везут " + BX().lead + " дн." : "") + (x.short ? " · на заказы нужно " + fmtNum(x.need) : "")))), h("span", { class: "boxgo" }, "›"))); }
     body.append(h("div", { class: "blk done wide" }, h("span", {}, "По этапам"), h("i", {}, A.length)));
     // 10.12: путь заказа вместо полосок-«загрузки»: этапы по порядку, в каждом — сколько заказов сейчас и кто взял
     const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
