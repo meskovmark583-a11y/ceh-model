@@ -460,7 +460,7 @@ body:not(.desk) .seg2{width:100%;flex-wrap:nowrap}body:not(.desk) .seg2 button{f
 .rawt{border:1px solid #E2DBD0;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:1px;min-width:0;background:#fff}
 .rawt .rn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rawt b{font:800 20px/1.15 Manrope,"Segoe UI",sans-serif}
-.rawt.ok b{color:#2f855a}.wsr:has(.wspk){grid-template-columns:1fr auto}.wspk{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}.wspk input{width:76px;min-width:0}.wspk small{color:#78716C}.wsrdy{display:flex;flex-direction:column;gap:4px}.prof{display:flex;gap:12px;align-items:center;margin-bottom:8px}.profav{width:56px;height:56px;border-radius:50%;background:#C2703D;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}.rawt b.mixb{color:#7c3aed}.rawt.bad{background:#fde8e8;border-color:#f3c1c1}.rawt.bad b{color:#c53030}
+.rawt.ok b{color:#2f855a}.wsr:has(.wspk){grid-template-columns:1fr auto}.wspk{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}.wspk input{width:76px;min-width:0}.wspk small{color:#78716C}.wsrdy{display:flex;flex-direction:column;gap:4px}.prof{display:flex;gap:12px;align-items:center;margin-bottom:8px}.profav{width:56px;height:56px;border-radius:50%;background:#C2703D;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}.rawt b.mixb{color:#7c3aed}.srow.mixs .sbar i,.mixs .sbar>i{background:#8e6cc2}.rawt.bad{background:#fde8e8;border-color:#f3c1c1}.rawt.bad b{color:#c53030}
 .rawt small{font-size:12px;color:#57534E;line-height:1.3}
 body:not(.desk) .rawg{grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk .body.sum .sec:has(>.blk.wide){grid-column:1/-1}
@@ -1865,7 +1865,9 @@ function ganttView(body) { const v = ST.gv || "6";   // владелец 11.12: 
 // Пример для показа (в платформе придёт из 1С). Владелец 11.12: рецептура клиента — граммы ЗЕЛЁНОГО зерна на 1000 г готовой смеси
 // Доли смеси считаются по зелёному.
 // 16.12: способ смешивания наших смесей: "roasted" — мешает фасовщик из обжаренного (оплачивается), "green" — мешаем зелёное, жарим одной смесью
-const blendGreen = n => !!(DEMO_BLEND[n] && (ST.blendMode || {})[n] === "green");
+const blendGreen = n => !!(DEMO_BLEND[n] && (ST.blendMode || (ST.blendMode = { "Смесь №2": "green", "Смесь №4": "green" }))[n] === "green");
+// владелец 16.12: смесь, которую мешают перед фасовкой, — не сорт готового зерна. В планах она = сорта рецептуры; смешанное и не расфасованное — «ждёт фасовки»
+const isMixB = n => !!DEMO_BLEND[n] && !blendGreen(n);
 const DEMO_BLEND = { "Смесь №4": { "Бразилия Сантос": 976, "Робуста": 244 }, "Смесь №2": { "Колумбия Супремо": 732, "Бразилия Сантос": 488 }, "Натурал": { "Бразилия Сантос": 854, "Робуста": 366 }, "Интенсив": { "Робуста": 610, "Бразилия Сантос": 610 } };   // выдуманные, выход 82 %
 function recipeOf(name) { const w = wOf(name); if (!w) return null;
   const R = (ST.rcOver || {})[name]; if (R) { const rows = R.parts.map(([n, sh]) => ({ n, share: sh, green: Math.round(sh * 1000 / (NORM_YIELD / 100)), g: Math.round(sh * 1000) })), gt = rows.reduce((a, x) => a + x.green, 0);
@@ -2465,7 +2467,7 @@ function mixSheet(n, kg, orders) {
   const inp = h("input", { type: "number", min: "1", step: "1", value: String(Math.ceil(kg)) }), parts = h("div", { class: "mut" });
   const upd = () => { parts.textContent = "Взять со склада: " + mixParts(n, +inp.value || 0).map(([c, q]) => c + " " + fmtKg(q)).join(" + "); }; inp.addEventListener("input", upd); upd();
   sheet("Смешать " + n, [h("div", {}, "Для заказов: " + orders.map(o => "№ " + o.doc.slice(-4)).join(", ") + " — нужно " + fmtKg(kg)), h("label", { class: "mut" }, "Сколько смешали, кг"), inp, parts,
-    h("div", { class: "reqbox" }, "Склад: сорта уменьшатся, смесь увеличится на столько же. Что останется после фасовки — останется на складе смесью.")],
+    h("div", { class: "reqbox" }, "Сорта уменьшатся, на столько же появится «смешано, ждёт фасовки». Не расфасовали сегодня — завтра фасуйте из смешанного, сорта второй раз не возьмутся.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const q = +inp.value || 0, pp = mixParts(n, q);
       if (!(q > 0)) return warn("Укажите, сколько смешали");
       const short = pp.filter(([c, v]) => v > (ST.roasted[c] || 0) + 0.001); if (short.length) return warn("Не хватает на складе: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - (ST.roasted[c] || 0)))).join(", "));
@@ -2502,6 +2504,8 @@ function planView(body) {
     o.taker ? h("span", { class: "pill ok" }, "в «Моих заказах»") : h("button", { class: "b s", onclick: () => { takeOrder(o); } }, "Взять"));
   const mixTag = x => x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null;
   body.append(h("div", { class: "ph2" }, "План на смену · " + fmtD(TODAY)), h("div", { class: "mut", style: "margin-bottom:8px" }, "Сначала то, что уезжает сегодня, потом завтра, потом остальное. Зерно на складе поделено по этой очереди. Нажали «Взять» — заказ в «Моих заказах», а одинаковые сорта и смеси из взятых заказов здесь же объединятся в одну сборку."));
+  { const M = Object.keys(ST.roasted).filter(k => isMixB(k) && ST.roasted[k] > 0.5);   // 16.12: смешали вчера, фасуем сегодня
+    if (M.length) body.append(h("div", { class: "ocard mixc" }, h("b", {}, "Смешано, ждёт фасовки"), h("div", {}, M.map(k => k + " — " + fmtKg(Math.round(ST.roasted[k]))).join(" · ")), h("div", { class: "mut" }, "Фасуйте из смешанного: сорта на эти смеси второй раз не берутся."))); }
   togetherBlock(body, P);
   const sec = (title, list, cls) => { if (!list.length) return; body.append(h("div", { class: "blk " + (cls || "") }, h("span", {}, title), h("i", {}, list.length)), h("div", { class: "ocard plist2" }, list.map(x => line(x.o, mixTag(x))))); };
   const T = P.ok.filter(x => x.o.ship <= TODAY), Tm = P.ok.filter(x => x.o.ship === tm), Lt = P.ok.filter(x => x.o.ship > tm);
@@ -2862,11 +2866,11 @@ const VIEWS = {
       const MIX = {}; Object.keys(T0).filter(n => DEMO_BLEND[n] && !blendGreen(n)).forEach(B => { const have = (ST.roasted[B] || 0) + (RM === "week" ? planLeft(B) : 0), def = r2(T0[B] - have);
         if (def <= 0.5) return; MIX[B] = Math.round(def); T0[B] = r2(T0[B] - def); const rc = DEMO_BLEND[B], tot = Object.values(rc).reduce((a, x) => a + x, 0);
         Object.entries(rc).forEach(([c, g]) => { T0[c] = r2((T0[c] || 0) + def * g / tot); }); });
-      const T = Object.entries(T0), short = T.map(([n, v]) => [n, v, ST.roasted[n] || 0, RM === "week" ? planLeft(n) : 0]).map(x => [...x, Math.round(x[2] + x[3] - x[1])]).sort((a, b) => a[4] - b[4]);
+      const T = Object.entries(T0).filter(([n]) => !isMixB(n)), short = T.map(([n, v]) => [n, v, ST.roasted[n] || 0, RM === "week" ? planLeft(n) : 0]).map(x => [...x, Math.round(x[2] + x[3] - x[1])]).sort((a, b) => a[4] - b[4]);
       const bad = short.filter(x => x[4] < 0);
       body.append(h("div", { class: "blk done wide" }, h("span", {}, "Сырьё: хватит ли кофе на заказы"), h("i", {}, bad.length ? "−" + bad.length : "✓")),
         h("div", { class: "seg2 rawsw" }, [["active", "Действующие"], ["today", "На сегодня"], ["week", "До конца недели"]].map(([k, t]) => h("button", { class: RM === k ? "on" : "", "aria-pressed": String(RM === k), onclick: () => { ST.rawMode = k; render(); } }, t))),
-        T.length ? h("div", { class: "ocard" }, h("div", { class: "rawg" }, short.filter(x => ST.rawAll || x[4] < 0 || MIX[x[0]]).map(([n, v, st, pl, bal]) => h("div", { class: "rawt " + (bal < 0 ? "bad" : "ok") },   // 10.12: плитки в сетку вместо строки на сорт
+        T.length ? h("div", { class: "ocard" }, h("div", { class: "rawg" }, short.filter(x => ST.rawAll || x[4] < 0).map(([n, v, st, pl, bal]) => h("div", { class: "rawt " + (bal < 0 ? "bad" : "ok") },   // 10.12: плитки в сетку вместо строки на сорт
           h("div", { class: "rn" }, n), MIX[n] ? h("b", { class: "mixb" }, "смешать " + MIX[n] + " кг") : h("b", {}, bal < 0 ? "−" + (-bal) + " кг" : "+" + bal + " кг"),
           MIX[n] ? h("small", {}, "фасовщик смешает из " + Object.keys(DEMO_BLEND[n]).join(" + ") + " — их нехватка уже учтена") : h("small", {}, "нужно " + Math.round(v) + " · есть " + Math.round(st) + (RM === "week" ? " · по графику " + Math.round(pl) : RM === "active" && bal < 0 && grN(n) ? " · зелёного ≈ " + grN(n) + " готового" : ""))))),
           short.some(x => x[4] >= 0) ? h("button", { class: "link", style: "padding:0;align-self:flex-start", onclick: () => { ST.rawAll = !ST.rawAll; render(); } }, ST.rawAll ? "Скрыть, где хватает" : "Где хватает — ещё " + short.filter(x => x[4] >= 0).length + " сортов ›") : null,
@@ -4086,12 +4090,15 @@ function greenPanel() {
 const isTollKey = k => / · давальческое \(/.test(k);
 function roastedPanel() {
   const tks = Object.keys(ST.roasted).filter(isTollKey).sort();
-  const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
+  const mks = Object.keys(ST.roasted).filter(k => isMixB(k) && r2(ST.roasted[k]) !== 0);
+  const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k) && !isMixB(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
   return h("section", { class: "spanel roasted" },
     h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp("Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.")),
       h("b", {}, fmtKg(total)), neg ? h("span", { class: "pill bad" }, "в минусе: " + neg) : null),
     ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
       sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"),
+    mks.length ? [h("div", { class: "ssub" }, "Смешано, ждёт фасовки · " + fmtKg(r2(mks.reduce((a, k) => a + ST.roasted[k], 0)))), h("div", { class: "srows" }, mks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: "mixs",
+      sub: "смешали из " + Object.keys(DEMO_BLEND[k]).join(" + ") + " — уйдёт на фасовку", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } })))] : null,
     tks.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(r2(tks.reduce((a, k) => a + ST.roasted[k], 0)))), h("div", { class: "srows" }, tks.map(k => { const m = k.match(/^(.*) · давальческое \((.*)\)$/);
       return stockRow({ name: m[1], kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: "toll", sub: "давальческое · " + m[2], open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }); }))] : null);
 }
