@@ -3731,8 +3731,8 @@ function blockSheet(M, d, sh) {   // блок клиента: батчи рас�
 function shiftsNeed(W) {
   const days = [0, 1, 2, 3, 4].map(i => addDays(W, i)).filter(d => d >= TODAY), y = NORM_YIELD / 100, wy = WS_YIELD / 100, end = addDays(W, 6);
   let ret = 0; const T = needLeftTotals(toPack().filter(o => o.ship <= end)); Object.entries(T).forEach(([n, v]) => { if (isMixB(n)) return; ret += Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y; });
-  let opt = 0; WS().forEach(c => wsRoastKeysL(c).forEach(s_ => { const key = wsRk(c, s_); let v = 0; wsOpen(c).filter(o => o.mon <= W).forEach(o => c.lines.forEach(l => { v += wsUse(c, l, Math.max(0, o.plan[l.id] - wsDoneW(c, o, l)))[key] || 0; })); opt += Math.max(0, v - (ST.roasted[key] || 0) - plannedOut(key, wy)) / wy; }));
-  const needB = Math.ceil((ret + opt) / BATCH_KG), retB = Math.ceil(ret / BATCH_KG), optB = needB - retB;
+  let optB = 0; WS().forEach(c => wsRoastKeysL(c).forEach(s_ => { optB += Math.ceil(optNeedKg(c, wsRk(c, s_)) / wy / BATCH_KG); }));   // как в плане: по сорту, вверх
+  const retB = Math.ceil(ret / BATCH_KG), needB = retB + optB;
   let staffed = 0, freeStaffed = 0, empty = []; days.forEach(d => SHIFTS.forEach(([sh]) => { const cr = shCrew("Беска", d, sh); if (cr.roaster) { staffed++; freeStaffed += Math.max(0, BESKA_CAP[sh] - shiftBatches("Беска", d, sh) + softB("Беска", d, sh)); } else empty.push([d, sh]); }));
   const miss = Math.max(0, needB - freeStaffed); let add = 0, cover = 0; for (const [, sh] of [...empty].sort((a, b) => BESKA_CAP[b[1]] - BESKA_CAP[a[1]])) { if (cover >= miss) break; cover += BESKA_CAP[sh]; add++; }
   const over = cover >= miss ? 0 : Math.ceil((miss - cover) / BESKA_CAP.night);   // сверх пустых смен недели — выходные или переработка, по 30 б.
@@ -3956,24 +3956,29 @@ function autoRoastPlan(mode) {
   return { items, buy: Object.entries(buy).map(([n, v]) => [n, Math.ceil(v / 10) * 10]) };
 }
 // владелец 16.12: варианты плана. «Накануне» — как было; «На день раньше» — запас на поломку; опт — отдельно, «равномерно по неделе».
-function wsEvenPlan() {
-  const R = []; let d = addDays(TODAY, 1); while (R.length < 5) { if (wdOf(d) < 5) R.push(d); d = addDays(d, 1); }   // 5 рабочих дней обжарки вперёд
+const optNeedKg = (W, key) => { let v = 0; wsOpen(W).filter(o => o.mon <= mondayOf(TODAY)).forEach(o => W.lines.forEach(l => { v += wsUse(W, l, Math.max(0, o.plan[l.id] - wsDoneW(W, o, l)))[key] || 0; }));
+  return Math.max(0, v - (ST.roasted[key] || 0) - plannedOut(key, WS_YIELD / 100)); };   // опт этой недели и долг прошлых, сверх готового и графика
+function wsEvenPlan(pre) {
+  const R = []; let d = TODAY; while (R.length < 5) { if (wdOf(d) < 5) R.push(d); d = addDays(d, 1); }   // 5 рабочих дней обжарки вперёд
   // фасовка опта по дням: сейчас — пачкой накануне отгрузки; равномерно — поровну
   const now = {}, packTot = WS().reduce((a, W) => a + wsOpen(W).reduce((b, o) => b + wsOrd(W, o).left, 0), 0);
   WS().forEach(W => wsOpen(W).forEach(o => { const got = wsOrd(W, o).done; let used = got; o.picks.forEach(pk => { const kg = Object.values(pk.kg).reduce((a, v) => a + v, 0), left = Math.max(0, kg - used); used = Math.max(0, used - kg);
     let pd = addDays(pk.d, -1); while (wdOf(pd) > 4) pd = addDays(pd, -1); if (pd < TODAY) pd = TODAY; now[pd] = (now[pd] || 0) + left; }); }));
   const packAll = R.reduce((a, d) => a + (now[d] || 0), 0), phi = packTot ? Math.min(1, packAll / packTot) : 0;
-  const y = WS_YIELD / 100, rows = [], put = {}, add = (d, sh, x) => { put[d + sh] = (put[d + sh] || 0) + x; };
+  const y = WS_YIELD / 100, rows = [], put = { ...(pre || {}) }, add = (d, sh, x) => { put[d + sh] = (put[d + sh] || 0) + x; };
   const free = (d, sh) => shCrew("Беска", d, sh).roaster ? BESKA_CAP[sh] - shiftBatches("Беска", d, sh) + softB("Беска", d, sh) - (put[d + sh] || 0) : 0;
   WS().forEach(W => wsRoastKeysL(W).forEach(n => { const key = wsRk(W, n);
-    let need = 0; wsOpen(W).forEach(o => W.lines.forEach(l => { need += wsUse(W, l, Math.max(0, o.plan[l.id] - wsDoneW(W, o, l)))[key] || 0; }));
-    need = Math.max(0, need - (ST.roasted[key] || 0) - plannedOut(key, y)); const nbAll = Math.ceil(need * phi / (BATCH_KG * y)); if (nbAll < 1) return;   // только то, что фасуем в эти 5 дней
+    const nbAll = Math.ceil(optNeedKg(W, key) / (BATCH_KG * y)); if (nbAll < 1) return;
     rows.push({ W, n, key, nbAll, per: R.map((_, i) => Math.floor(nbAll / R.length) + (i < nbAll % R.length ? 1 : 0)), got: [] }); }));
   // по дням: квота дня = всё / 5. Смену отдаём крупным куском сорту, которому осталось больше всего, — без дробления по 1–2 батча
   const all = rows.reduce((a, r) => a + r.nbAll, 0), quota = Math.ceil(all / R.length), left = r => r.nbAll - r.got.reduce((a, g) => a + g.n, 0);
   R.forEach(d => { let q = quota; ["day", "night"].forEach(sh => { let f = free(d, sh);
     while (f > 0 && q > 0) { const r = rows.filter(x => left(x) > 0).sort((a, b) => left(b) / b.nbAll - left(a) / a.nbAll)[0]; if (!r) break;
       const x = Math.min(f, q, left(r)); f -= x; q -= x; add(d, sh, x); r.got.push({ d, sh, n: x }); } }); });
+  // второй проход: если после ровной раскладки остались свободные батчи в сменах с людьми — дозаполняем (17.12: «есть свободные слоты — ставь»)
+  R.forEach(d => ["day", "night"].forEach(sh => { let f = free(d, sh);
+    while (f > 0) { const r = rows.filter(x => left(x) > 0).sort((a, b) => left(b) - left(a))[0]; if (!r) break;
+      const x = Math.min(f, left(r)); f -= x; add(d, sh, x); const g = r.got.find(q_ => q_.d === d && q_.sh === sh && q_.r === undefined); r.got.push({ d, sh, n: x }); } }));
   rows.forEach(r => { r.placed = r.got.reduce((a, g) => a + g.n, 0); });
   return { R, rows, now, packAll };
 }
@@ -3981,18 +3986,22 @@ function autoPlanSheet() {
   const box = h("div", { class: "stack" }), when = d => d === TODAY ? "сегодня" : dayName(d) + " " + fmtD(d);
   const MODES = [["eve", "Накануне отгрузки", "Жарим за день до отгрузки — зерно самое свежее, но если машина встанет, запаса нет."], ["early", "На день раньше", "Жарим за 2 рабочих дня — день запаса на поломку или болезнь; зерно лежит на день дольше."], ["ws", "Опт равномерно", "Крупные оптовые заказы — поровну на каждый день: фасовщики заняты всю неделю, а не пачкой перед отгрузкой."]];
   let P;
-  const put = () => { const E0 = ST.apMode === "ws" ? wsEvenPlan() : null; if (ST.apMode !== "ws") P = autoRoastPlan(ST.apMode || "eve"); clearSoft();
-    if (ST.apMode === "ws") { const E = E0; let n = 0;
+  const placeOpt = E => { let n = 0;
       E.rows.forEach(r => r.got.forEach(g => { const k0 = shiftKeys("Беска", g.d, g.sh).find(k => ST.plan[k].prod === r.key && !ST.plan[k].fact), cr = shCrew("Беска", g.d, g.sh);
         if (k0) ST.plan[k0].batches += g.n; else { let i = 1; while (ST.plan[ckey("Беска", g.d, "p" + i)]) i++;
           ST.plan[ckey("Беска", g.d, "p" + i)] = { prod: r.key, label: (q => r.n.includes(q) ? r.n : r.n + " · " + q)(r.W.name.replace(/^(Сеть кофеен|ТД)\s*/, "")), ws: r.W.id, wsSort: r.n, gkey: wsGreenOf(r.W, r.n).length === 1 ? wsGreenOf(r.W, r.n)[0][0] + " · давальческое (" + r.W.name + ")" : undefined, batches: g.n, batchKg: BATCH_KG, shift: g.sh, roaster: cr.roaster || null, asst: cr.asst || null, auto: true }; } n += g.n; }));
+      return n; };
+  const put = () => { const E0 = ST.apMode === "ws" ? wsEvenPlan() : null; if (ST.apMode !== "ws") P = autoRoastPlan(ST.apMode || "eve"); clearSoft();
+    if (ST.apMode === "ws") { const E = E0; let n = 0;
+      n = placeOpt(E);
       return "Опт поставлен равномерно: " + n + " б. Это их зелёное — на нашем складе не списывается."; }
     let n = 0; P.items.forEach(x => { const k = x.s ? ckey(x.m, x.d, x.s) : null;
       if (x.m === "Пробат") ST.plan[k] = { prod: x.prod, batches: x.n, batchKg: x.kg, auto: true };
       else { const k0 = shiftKeys("Беска", x.d, x.shift).find(q => ST.plan[q].prod === x.prod && !ST.plan[q].fact);   // тот же сорт в смене — продолжением
         if (k0) ST.plan[k0].batches += x.n; else { let i = 1; while (ST.plan[ckey("Беска", x.d, "p" + i)]) i++; const cr = shCrew("Беска", x.d, x.shift);
           ST.plan[ckey("Беска", x.d, "p" + i)] = { prod: x.prod, batches: x.n, batchKg: BATCH_KG, shift: x.shift, roaster: cr.roaster || null, asst: cr.asst || null, auto: true }; } } n++; });
-    return "В график добавлено обжарок: " + n + ". Их можно поправить вручную."; };
+    const m = placeOpt(wsEvenPlan());   // 17.12: опт — тоже, в свободные батчи смен с людьми
+    return "В график добавлено обжарок: " + n + (m ? " · опт: " + m + " б." : "") + ". Их можно поправить вручную."; };
   const draw = () => { const M = ST.apMode || "eve", m = MODES.find(x => x[0] === M);
     const seg = h("div", { class: "seg2 sm" }, MODES.map(([k, t]) => h("button", { class: M === k ? "on" : "", onclick: () => { ST.apMode = k; draw(); } }, t)));
     if (M === "ws") { const E = wsEvenPlan(), mx = Math.max(1, ...E.R.map(d => E.now[d] || 0), E.packAll / E.R.length);
@@ -4006,11 +4015,16 @@ function autoPlanSheet() {
         miss > 0 ? h("div", { class: "reqbox", style: "border-left:3px solid #c98a1e" }, "Не влезло " + miss + " б.: в смены без людей не ставим, а остальные заняты. Назначьте людей в пустые смены (ночь, следующая неделя) — и план встанет туда.") : null,
         h("div", { class: "mut" }, "Демо: доли по дням и порядок клиентов уточним — у каждого заказа свои особенности. Ставится только в смены, где есть люди, и продолжением той же обжарки, если сорт уже стоит в смене.")); return; }
     P = autoRoastPlan(M);
+    const pre = {}; P.items.filter(x => x.m === "Беска").forEach(x => { pre[x.d + x.shift] = (pre[x.d + x.shift] || 0) + x.n; });
+    const E = wsEvenPlan(pre), oNeed = E.rows.reduce((a, r) => a + r.nbAll, 0), oPut = E.rows.reduce((a, r) => a + r.placed, 0);
+    const optBox = oNeed ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Опт (их зелёное): нужно " + oNeed + " б., встанет " + oPut + " б."),
+      h("div", { class: "lt" }, E.rows.map(r => h("div", { class: "lr" }, h("span", { class: "ln" }, r.n + " · " + r.W.name), h("span", { class: "lq" }, r.placed + " из " + r.nbAll + " б.")))),
+      oPut < oNeed ? h("div", { class: "mut" }, "Не влезло " + (oNeed - oPut) + " б.: свободных батчей в сменах с людьми больше нет. Сколько смен добавить — в карточке «Хватит ли смен».") : null) : null;
     box.replaceChildren(seg, h("div", { class: "mut" }, m[2] + " От 100 кг зелёного — Беска (батч 100 кг), меньше и розница — Пробат (20 кг). Только смены, где назначены люди; тот же сорт в смене — продолжением."),
       P.items.length ? h("div", { class: "ocard", style: "margin:0;padding:0;overflow:auto" }, h("table", { class: "rept", style: "font-size:12px" }, h("thead", {}, h("tr", {}, ["Жарим", "Машина", "Сорт", "Батчи", "Зелёное → готовое", "К отгрузке"].map(t => h("th", {}, t)))),
         h("tbody", {}, P.items.map(x => h("tr", {}, h("td", {}, when(x.d)), h("td", {}, x.m + (x.m === "Беска" ? " · " + shiftName(x.shift) : "")),
-          h("td", {}, h("i", { class: "dot", style: "background:" + pcol(x.prod) }), x.prod), h("td", { class: "r" }, x.n + " × " + x.kg + " кг"), h("td", { class: "r" }, x.n * x.kg + " → ≈ " + Math.round(x.n * x.kg * NORM_YIELD / 100) + " кг"), h("td", {}, when(x.for))))))) : h("div", { class: "reqbox" }, "Дожаривать не нужно: склада и графика хватает на все заказы."),
-      P.buy.length ? h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, "Не хватает зелёного — заказать у поставщика"), h("div", {}, P.buy.map(([n, v]) => n + " ≈ " + fmtKg(v)).join(" · "))) : h("div", { class: "pill ok", style: "align-self:flex-start" }, "Зелёного на складе хватает")); };
+          h("td", {}, h("i", { class: "dot", style: "background:" + pcol(x.prod) }), x.prod), h("td", { class: "r" }, x.n + " × " + x.kg + " кг"), h("td", { class: "r" }, x.n * x.kg + " → ≈ " + Math.round(x.n * x.kg * NORM_YIELD / 100) + " кг"), h("td", {}, when(x.for))))))) : h("div", { class: "reqbox" }, "Рознице дожаривать не нужно: склада и графика хватает."),
+      ...(optBox ? [optBox] : []), P.buy.length ? h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, "Не хватает зелёного — заказать у поставщика"), h("div", {}, P.buy.map(([n, v]) => n + " ≈ " + fmtKg(v)).join(" · "))) : h("div", { class: "pill ok", style: "align-self:flex-start" }, "Зелёного на складе хватает")); };
   draw();
   sheet("План обжарки по потребности заказов", [box],
     close => [h("button", { class: "b", onclick: close }, "Закрыть"), h("button", { class: "b g", onclick: () => { const t = put(); close(); say(t); } }, "Поставить в график")]);
