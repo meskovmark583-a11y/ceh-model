@@ -1204,7 +1204,7 @@ function diffSheet(o, v, plan, fact, nxt) {
   const d = Math.round((fact - plan) * 100) / 100;
   sheet("Количество не сходится", [h("div", { class: "reqbox" }, h("div", {}, "По заказу: " + plan + " шт"), h("div", {}, "Вы ввели: " + fact + " шт"), h("b", {}, (d > 0 ? "Лишнее: +" : "Не хватает: ") + Math.abs(d) + " шт")), h("div", {}, "Передать на «" + nxt + "» с этой разницей или сообщить менеджеру о проблеме?")],
     close => [h("div", { class: "stack", style: "width:100%" },
-      d < 0 ? h("button", { class: "b g", onclick: () => { close(); partialSheet(o); } }, "Собрано частично — оставить на этапе")     // 11.12: неполный заказ дальше не уходит
+      d < 0 ? h("button", { class: "b g", onclick: () => { close(); const IX_ = idxs(o); partialSheet(o, IX_.length === 1 ? [{ i: IX_[0], qty: fact }] : [], true); } }, "Собрано частично — оставить на этапе")     // 11.12: неполный заказ дальше не уходит
         : h("button", { class: "b g", onclick: () => { o.diff = d; markDone(o, v); close(); say("Передано с разницей +" + d + " шт"); } }, "Передать как есть"),
       h("button", { class: "b", onclick: () => { close(); askSheet(o, { reason: "Частичная отгрузка", text: "Собрано " + fact + " шт" + " из " + plan + " шт" }); } }, "Сообщить о проблеме"),
       h("button", { class: "b", onclick: () => { close(); doneSheet(o); } }, "Исправить цифры"))]);
@@ -1367,11 +1367,11 @@ function partSheet(o) {      // с экрана заказа: части — о�
   if (!done.length || done.length >= IX.length) return;
   partialSheet(o, done.map(i => ({ i, qty: qtyOf(o, i) })));
 }
-function partialSheet(o, preset) {
+function partialSheet(o, preset, blank) {   // встреча 17.12: части не подставляем весь заказ — ввели 200 из 400, а списались все 400
   const code = o.stage, isPack = code === "pack", IX = idxs(o), pre = {}; (preset || []).forEach(x => { pre[x.i] = x.qty; });
   const rows = IX.map(i => { const l = o.lines[i], w = wOf(l[0]);
     const chk = h("input", { type: "checkbox", checked: preset ? pre[i] != null : false, "aria-label": "Собрано: " + l[0] });
-    const q = h("input", { type: "number", inputmode: "numeric", min: "0", max: String(l[1]), value: String(pre[i] != null ? pre[i] : l[1]), "aria-label": "Сколько " + l[2] });
+    const q = h("input", { type: "number", inputmode: "numeric", min: "0", max: String(l[1]), value: pre[i] != null ? String(pre[i]) : blank ? "" : String(l[1]), placeholder: "из " + l[1], "aria-label": "Сколько " + l[2] });
     const kgEl = h("small", { class: "pkg" }); const upd = () => { const v = Math.min(l[1], Math.max(0, parseFloat(String(q.value).replace(",", ".")) || 0)); kgEl.textContent = isPack && w ? "≈ " + fmtKg(v * w) : ""; sum(); };
     q.addEventListener("input", () => { chk.checked = true; upd(); }); chk.addEventListener("change", sum);
     const el = h("div", { class: "prow" }, chk, h("span", { class: "pnm" }, l[0], h("small", {}, "по заказу " + l[1] + " " + l[2])), q, kgEl);
