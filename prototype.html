@@ -102,7 +102,7 @@ body:not(.desk) .tabbar.many button{font-size:10px;padding:7px 0;overflow-wrap:a
 .opt.on{border-color:#2b8a63;background:#eaf6ef}
 .toast{position:absolute;left:12px;right:12px;bottom:70px;background:#15201d;color:#fff;border-radius:10px;padding:10px 14px;z-index:4;font-size:14px}
 .cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.dots{display:flex;gap:12px;justify-content:center;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #2b1f18}.dots i.on{background:#2b1f18}.cell{background:#f4f6f3;border-radius:8px;padding:4px 7px;min-width:0}.cell small{display:block;color:#5c6b66;font-size:11px}.cell b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.cells2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input.inl,textarea.inl{width:100%;border:1px solid #c9cfca;border-radius:8px;padding:8px;min-height:var(--btn-h);background:#fff;color:#15201d}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:0;text-align:left;border-radius:18px;padding:12px 14px;background:#fffdf9;box-shadow:0 1px 2px rgba(60,40,20,.08),0 6px 18px rgba(60,40,20,.06);cursor:pointer;display:flex;flex-direction:column;gap:2px;color:#2b1f18}.tile b{font:600 30px var(--font-head)}.tile span{font-size:13px;color:#7a6657}.tile.bad{background:#fbd9d3}.tile.warn{background:#fde8b8}.tile.ok{background:#dcefdf}.srow{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.bar{height:8px;border-radius:4px;background:#e5dccf;overflow:hidden}.bar i{display:block;height:100%}.bar.roast i{background:#c2602b}.bar.label i{background:#e0b020}.bar.pack i{background:#3d83c9}.bar.ship i{background:#3d9a5b}.ocard.lnk{border:0;text-align:left;width:100%;cursor:pointer;margin-bottom:10px;color:#2b1f18}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{border:1.5px solid #d8cdbf;background:#fffdf9;border-radius:20px;padding:6px 12px;color:#4a3a2e;cursor:pointer}.chip.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.empty{text-align:center;color:#5c6b66;padding:30px 10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.dots{display:flex;gap:12px;justify-content:center;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #2b1f18}.dots i.on{background:#2b1f18}.pindots{display:flex;gap:12px;justify-content:center;margin:8px 0}.pindots i{width:16px;height:16px;border-radius:50%;border:2px solid #2b1f18}.pindots i.on{background:#2b1f18}.cell{background:#f4f6f3;border-radius:8px;padding:4px 7px;min-width:0}.cell small{display:block;color:#5c6b66;font-size:11px}.cell b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.cells2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input.inl,textarea.inl{width:100%;border:1px solid #c9cfca;border-radius:8px;padding:8px;min-height:var(--btn-h);background:#fff;color:#15201d}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:0;text-align:left;border-radius:18px;padding:12px 14px;background:#fffdf9;box-shadow:0 1px 2px rgba(60,40,20,.08),0 6px 18px rgba(60,40,20,.06);cursor:pointer;display:flex;flex-direction:column;gap:2px;color:#2b1f18}.tile b{font:600 30px var(--font-head)}.tile span{font-size:13px;color:#7a6657}.tile.bad{background:#fbd9d3}.tile.warn{background:#fde8b8}.tile.ok{background:#dcefdf}.srow{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.bar{height:8px;border-radius:4px;background:#e5dccf;overflow:hidden}.bar i{display:block;height:100%}.bar.roast i{background:#c2602b}.bar.label i{background:#e0b020}.bar.pack i{background:#3d83c9}.bar.ship i{background:#3d9a5b}.ocard.lnk{border:0;text-align:left;width:100%;cursor:pointer;margin-bottom:10px;color:#2b1f18}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{border:1.5px solid #d8cdbf;background:#fffdf9;border-radius:20px;padding:6px 12px;color:#4a3a2e;cursor:pointer}.chip.on{background:#2b1f18;color:#fff;border-color:#2b1f18}.empty{text-align:center;color:#5c6b66;padding:30px 10px}
 table.gr{width:100%;border-collapse:collapse;font-size:14px}
 table.gr td,table.gr th{padding:6px 4px;border-bottom:1px solid #e3e6e3;text-align:left}
 
@@ -1094,7 +1094,7 @@ function markDone(o, extraF) {
   if (shift) o.packLast = { ...shift, day: TODAY, crew: crewFor("pack"), kgAll: r2(Object.values(needLeft(o)).reduce((a, v) => a + v, 0)) };
   if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || o.lines.reduce((t, l) => t + (l[2] === "шт" ? +l[1] || 0 : 0), 0) };
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
-  if (code === "pack") boxTake(boxNeedLines(o.lines), "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
+  if (code === "pack") boxTake(boxNeedLines(o.lines, o.customer), "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
   if (code === "pack") settleUsed(o, "На фасовку");
@@ -1357,7 +1357,7 @@ function partCommit(o, sel, bx) {
   o.lines0 = o.lines0 || o.lines.map(l => l.slice());
   if (code === "pack") {
     (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
-    boxTake(boxNeedLines(lines), "Сборка части · № " + o.doc.slice(-4));
+    boxTake(boxNeedLines(lines, o.customer), "Сборка части · № " + o.doc.slice(-4));
     if (!o.need) takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");
     o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
   } else {
@@ -1495,6 +1495,7 @@ const VIEWS_DETAIL = function (body) {
   if (vals.length) body.append(h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v))));
   body.append(h("div", { class: "ph3" }, "Требования клиента"), o.reqs ? h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))) : h("div", { class: "mut" }, "Нет"));
   if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
+  if (BX().byClient && BX().byClient[o.customer]) body.append(h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг"));
   if (o.bcmt) body.append(h("div", { class: "ph3" }, "Комментарий директора"), h("button", { class: "ocard", style: "text-align:left;width:100%", onclick: () => bdCmtSheet(o) }, o.bcmt.t));
   if ((o.hist || []).length) body.append(h("div", { class: "ph3" }, "История"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1]))))));
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
@@ -2087,7 +2088,7 @@ function wsRecordSheet(c) {
       if (short.length) return warn("Столько их обжаренного нет: " + short.map(([k, v]) => k.replace(/ · давальческое.*/, "") + " — есть " + fmtKg(ST.roasted[k] || 0) + ", нужно " + fmtKg(v)).join("; "));
       const ts = nowTs(); m.forEach(([l, v]) => { v = r2(v); const u = wsUse(c, l, v);
         Object.entries(u).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) - x); move("roasted", k, -x, "Опт · " + c.name + " · нед. " + o.wk + " · " + l.item); });
-        const bk = boxKind(l.item), bn = bk ? Math.ceil(v / BX().kinds[bk].cap) : 0; if (bn) boxTake({ [bk]: bn }, "Опт · " + c.name + " · нед. " + o.wk);
+        const bk = boxKind(l.item), bn = bk ? Math.ceil(v / boxCap(bk, c.name)) : 0; if (bn) boxTake({ [bk]: bn }, "Опт · " + c.name + " · нед. " + o.wk);
         const pk = Math.min(wsPacks(c)[l.id] || 0, Math.round(v / (unitKg(l.item) || 1))); wsPacks(c)[l.id] = (wsPacks(c)[l.id] || 0) - pk;
         c.log.push({ d: TODAY, ts, wk: o.wk, line: l.id, kg: v, use: u, mix: l.mix === "roasted", box: bk ? { [bk]: bn } : null, packs: pk, who: roleName(ST.role) }); });
       close(); say("Записано в заказ недели " + o.wk + ": " + fmtKg(r2(m.reduce((a, x) => a + x[1], 0)))); } }, "Записать")]);
@@ -2264,19 +2265,21 @@ function wsLabelsSheet(c, o) {
 }
 /* ---- владелец 13.12: коробки на складе. Маленькие и большие, расход считается из заказов автоматически,
    уведомление в «Сводке», когда остаётся мало (по умолчанию 10 % от запаса после последнего прихода) */
-function BOX0() { const B = { lead: 3, warnDays: 7, kinds: { small: { name: "Маленькая", cap: 7, left: 140, full: 2000, note: "пачки 250 г и меньше" }, large: { name: "Большая", cap: 10, left: 1450, full: 3000, note: "пачки 1 кг" } }, log: [] };
+function BOX0() { const B = { lead: 3, warnDays: 7, kinds: { small: { name: "Маленькая", cap: 6, left: 140, full: 2000, note: "пачки 250 г и меньше" }, large: { name: "Большая", cap: 10, left: 1450, full: 3000, note: "пачки 1 кг" } }, log: [] };
   // демо: расход за прошлые две недели (по рабочим дням), чтобы было из чего считать среднее
   for (let k = 14; k >= 1; k--) { const d = addDays(TODAY, -k); if (wdOf(d) > 4) continue; B.log.unshift({ d, kind: "small", v: -(30 + (k * 7) % 17), t: "Сборка заказов" }, { d, kind: "large", v: -(40 + (k * 13) % 25), t: "Сборка заказов" }); }
   B.log.push({ d: addDays(TODAY, -15), kind: "large", v: 3000, t: "Приход" }, { d: addDays(TODAY, -16), kind: "small", v: 2000, t: "Приход" });
+  B.byClient = {}; const c8 = (ST.orders || [])[0]; if (c8) B.byClient[c8.customer] = { small: 8 };   // 18.12 владелец: маленькая по умолчанию 6 кг, под клиента — своя (демо: первый клиент — 8 кг)
   return B; }
 const BX = () => ST.boxes || (ST.boxes = BOX0());
+const boxCap = (k, cust) => ((BX().byClient || {})[cust] || {})[k] || BX().kinds[k].cap;
 const boxKind = name => { const w = unitKg(name) || wOf(name); if (!w || w >= 5 || isKraft(name)) return null; return w <= 0.25 ? "small" : "large"; };
-function boxNeedLines(lines) { const kg = { small: 0, large: 0 }; lines.forEach(l => { const k = boxKind(l[0]), w = wOf(l[0]) || unitKg(l[0]); if (k && w) kg[k] += (+l[1] || 0) * w; });
-  const B = BX().kinds; return { small: Math.ceil(r2(kg.small) / B.small.cap), large: Math.ceil(r2(kg.large) / B.large.cap) }; }
+function boxNeedLines(lines, cust) { const kg = { small: 0, large: 0 }; lines.forEach(l => { const k = boxKind(l[0]), w = wOf(l[0]) || unitKg(l[0]); if (k && w) kg[k] += (+l[1] || 0) * w; });
+  return { small: Math.ceil(r2(kg.small) / boxCap("small", cust)), large: Math.ceil(r2(kg.large) / boxCap("large", cust)) }; }
 function boxTake(n, text) { const B = BX(); ["small", "large"].forEach(k => { if (n[k] > 0) { B.kinds[k].left -= n[k]; B.log.unshift({ d: TODAY, kind: k, v: -n[k], t: text }); } }); }
 function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
-  ST.orders.filter(o => ["new", "label", "pack"].includes(o.stage)).forEach(o => { const x = boxNeedLines(o.lines); n.small += x.small; n.large += x.large; });
-  WS().forEach(c => c.lines.forEach(l => { const k = boxKind(l.item); if (k) n[k] += Math.ceil(wsLeftLine(c, l) / B[k].cap); }));
+  ST.orders.filter(o => ["new", "label", "pack"].includes(o.stage)).forEach(o => { const x = boxNeedLines(o.lines, o.customer); n.small += x.small; n.large += x.large; });
+  WS().forEach(c => c.lines.forEach(l => { const k = boxKind(l.item); if (k) n[k] += Math.ceil(wsLeftLine(c, l) / boxCap(k, c.name)); }));
   return n; }
 // средний расход в день — по последним 10 рабочим дням; «хватит на N дней»; предупреждаем, когда дней осталось меньше, чем «за сколько предупредить»
 // средний расход на мелкие (обычные) заказы — опт сюда не входит, его считаем по его заказам
@@ -2285,7 +2288,7 @@ function boxRate(k) { const B = BX(), D = []; for (let i = 1; i <= 21 && D.lengt
 // владелец 13.12: считаем вперёд. Опт — по его заказам на будущие недели (по дням отгрузок: 15 т на следующей неделе — значит по 15 т);
 // мелкие заказы — по среднему расходу за прошлые 10 рабочих дней. День = средний расход + опт этого дня.
 function boxKnown(k) { const by = {}, B = BX().kinds, add = (d, n) => { if (n > 0) { const x = d < TODAY ? TODAY : d; by[x] = (by[x] || 0) + n; } };
-  WS().forEach(c => wsPicks(c).filter(p => !p.ok).forEach(p => p.rows.forEach(r => { if (boxKind(r.l.item) === k) add(p.d, Math.ceil((r.need - r.ready) / B[k].cap)); })));
+  WS().forEach(c => wsPicks(c).filter(p => !p.ok).forEach(p => p.rows.forEach(r => { if (boxKind(r.l.item) === k) add(p.d, Math.ceil((r.need - r.ready) / boxCap(k, c.name))); })));
   return by; }
 function boxPlan(k) { const b = BX().kinds[k], avg = boxRate(k), known = boxKnown(k), D = []; let left = b.left, out = null;
   for (let i = 0; i < 60; i++) { const d = addDays(TODAY, i), work = wdOf(d) < 5, kn = known[d] || 0, usual = work ? Math.round(avg) : 0, use = kn + usual;
@@ -2313,7 +2316,14 @@ function boxInSheet() { const B = BX(), kind = h("select", { "aria-label": "Ка
   sheet("Приход коробок", [h("label", {}, "Какие", kind), h("label", {}, "Сколько, шт", q)], close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const v = parseInt(q.value, 10);
     if (!(v > 0) || v > 100000) return warn("Сколько штук — целое число больше нуля"); const b = B.kinds[kind.value]; b.left += v; b.full = b.left; B.log.unshift({ d: TODAY, kind: kind.value, v, t: "Приход" }); close(); render(); say("Коробки приняты: " + b.name + " +" + v); } }, "Принять")]); }
 function boxSetSheet() { const B = BX(), ins = {};
-  sheet("Коробки · настройки", [...["small", "large"].map(k => h("label", {}, B.kinds[k].name + ": сколько кг в коробке", ins[k] = h("input", { class: "inl", type: "number", min: "0.5", step: "0.5", value: String(B.kinds[k].cap) }))),
+  const BC = B.byClient = B.byClient || {}, custs = [...new Set([...ST.orders.map(o => o.customer), ...WS().map(c => c.name)])].sort(), bcBox = h("div", { class: "stack" });
+  const drawBC = () => { const cl = h("select", { "aria-label": "Клиент" }, custs.filter(c => !BC[c]).map(c => h("option", { value: c }, c))), kg = h("input", { class: "inl", type: "number", min: "0.5", max: "50", step: "0.5", value: "8", "aria-label": "Кг в маленькой коробке" });
+    bcBox.replaceChildren(h("div", { class: "ph3", style: "margin:4px 0 0" }, "Под клиента"), h("div", { class: "mut" }, "Маленькая коробка у этих клиентов фасуется по-другому — расход коробок считается по этому весу."),
+      ...Object.entries(BC).map(([c, v]) => h("div", { class: "lr" }, h("span", { class: "ln" }, c), h("span", { class: "lq" }, "маленькая " + String(v.small).replace(".", ",") + " кг"), h("button", { class: "link", onclick: () => { delete BC[c]; drawBC(); } }, "убрать"))),
+      h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;align-items:center" }, cl, kg, h("span", { class: "mut" }, "кг"), h("button", { class: "b s g", onclick: () => { const v = parseFloat(kg.value); if (!cl.value) return; if (!(v > 0 && v <= 50)) return warn("Кг — от 0,5 до 50"); BC[cl.value] = { small: v }; drawBC(); } }, "+ клиент"))); };
+  drawBC();
+  sheet("Коробки · настройки", [...["small", "large"].map(k => h("label", {}, B.kinds[k].name + (k === "small" ? ": сколько кг в коробке по умолчанию" : ": сколько кг в коробке"), ins[k] = h("input", { class: "inl", type: "number", min: "0.5", step: "0.5", value: String(B.kinds[k].cap) }))),
+    bcBox,
     h("label", {}, "Сколько дней везут коробки после заказа", ins.lead = h("input", { class: "inl", type: "number", min: "1", max: "60", step: "1", value: String(B.lead) })),
     h("label", {}, "Предупредить, когда коробок останется на столько дней", ins.w = h("input", { class: "inl", type: "number", min: "1", max: "60", step: "1", value: String(B.warnDays) })),
     h("div", { class: "mut" }, "Дни считаем вперёд: опт — по его заказам на отгрузки, мелкие заказы — по среднему за 10 рабочих дней: маленьких ≈ " + Math.round(boxRate("small")) + " шт в день, больших ≈ " + Math.round(boxRate("large")) + ". Предупреждать стоит не меньше, чем за срок доставки.")],
@@ -2987,12 +2997,31 @@ function crewSheet(role) {
     ...(cands.length ? cands.map(x => h("div", { class: "opt", style: "justify-content:space-between;cursor:default" }, h("span", {}, x.name), h("button", { class: "b s", onclick: () => { crew.push(x.id); say("Добавили в смену: " + x.name); crewSheet(role); } }, "Добавить"))) : [h("div", { class: "mut" }, "Других сотрудников этой роли в списке нет. Нового сотрудника заводит менеджер.")])
   ], close => [h("button", { class: "b", onclick: asSchedule }, "Как по расписанию"), h("button", { class: "b g", onclick: close }, "Готово")]);
 }
+// 18.12 владелец: вход только по личной одноразовой ссылке. Открыл на своём телефоне — ссылка сгорела, устройство запомнено, дальше вход по ПИН.
+// На запомненном устройстве можно войти по ПИН любого сотрудника; без приглашения (чужое устройство) платформа не открывается вовсе.
+const invTok = () => Array.from({ length: 12 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
+const invUrl = x => "https://ceh.coffee/i/" + x.inv.tok;
 function inviteSheet(x) {
-  x.invite = inviteCode(); x.bound = false; x.pin = false;
-  sheet("Приглашение для входа", [
-    h("div", { class: "reqbox" }, h("div", {}, x.name + " · " + posName(x)), h("b", { style: "font-size:24px;letter-spacing:.08em" }, x.invite)),
-    h("div", { class: "mut" }, "Отправьте этот код сотруднику (в Telegram или сообщением). Он действует 24 часа. Сотрудник открывает платформу на своём телефоне, вводит код и придумывает ПИН из четырёх цифр. После этого телефон запомнен, и при следующих входах нужен только ПИН.")
-  ], close => [h("button", { class: "b g", onclick: () => { close(); render(); } }, "Понятно")]);
+  x.inv = { tok: invTok(), d: TODAY, used: null }; if (!x.bound) x.pin = false;
+  const url = invUrl(x);
+  sheet("Приглашение · " + x.name, [
+    h("div", { class: "reqbox" }, h("div", { class: "mut" }, "Личная ссылка для входа"), h("b", { style: "word-break:break-all;font-size:16px" }, url)),
+    h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, h("button", { class: "b s g", onclick: () => { try { navigator.clipboard.writeText(url); } catch (e) {} say("Ссылка скопирована — отправьте её сотруднику"); } }, "Скопировать ссылку")),
+    h("ul", { class: "lines" }, h("li", {}, "Ссылка одноразовая: как только сотрудник её открыл, она сгорает. Действует 24 часа."),
+      h("li", {}, "Телефон, на котором её открыли, запоминается; сотрудник придумывает ПИН из 4 цифр."), h("li", {}, "Дальше вход — только с запомненного телефона по ПИН. Без ссылки посторонний платформу не откроет."),
+      h("li", {}, "Прошлая ссылка этого сотрудника больше не действует.")),
+    h("div", { class: "mut" }, "Демо: можно открыть ссылку так, как её откроет сотрудник.")
+  ], close => [h("button", { class: "b", onclick: () => { close(); inviteOpen(x); } }, "Открыть как сотрудник"), h("button", { class: "b g", onclick: () => { close(); render(); } }, "Готово")]);
+}
+function pinPad(title, sub, onDone) { let pin = ""; const dots = h("div", { class: "pindots" }), keys = h("div", { class: "pad" }), msg = h("div", { class: "mut", style: "text-align:center;min-height:20px" });
+  const draw = () => { dots.replaceChildren(...[0, 1, 2, 3].map(i => h("i", { class: i < pin.length ? "on" : "" }))); keys.replaceChildren(...["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map(k => k === "" ? h("span", {}) : h("button", { class: "b", onclick: () => { if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 4) pin += k; if (pin.length === 4) { const m = onDone(pin); pin = ""; msg.textContent = m || ""; } draw(); } }, k))); };
+  draw(); return [h("div", { style: "text-align:center" }, h("b", { style: "font-size:20px" }, title), h("div", { class: "mut" }, sub)), dots, msg, keys]; }
+function inviteOpen(x) {
+  if (!x.inv || x.inv.used) { sheet("Ссылка не действует", [h("div", { class: "reqbox" }, "Эта ссылка уже использована или отозвана. Попросите у директора новую.")], close => [h("button", { class: "b", onclick: close }, "Закрыть")]); return; }
+  let first = null; const ov = sheet("Вход в платформу цеха", pinPad("Здравствуйте, " + x.name.split(" ")[0], "Этот телефон запомнен. Придумайте ПИН из 4 цифр", p => {
+    if (!first) { first = p; return "Повторите ПИН"; } if (p !== first) { first = null; return "ПИН не совпал — придумайте заново"; }
+    x.inv.used = TODAY; x.bound = true; x.pin = true; (x.devices = x.devices || []).push({ id: Date.now(), name: "Телефон " + (x.devices.length + 1), d: TODAY }); ST.trusted = true;
+    ov.remove(); render(); say("Готово: телефон запомнен, ссылка сгорела"); return ""; }), close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
 function addStaffSheet() {
   const nm = h("input", { type: "text", placeholder: "Фамилия Имя", "aria-label": "ФИО" });
@@ -3025,31 +3054,14 @@ function toggleRole(x, k) {
     say("Роль добавлена: " + title);
   }
 }
-function pinSheet() {
-  const who = staffById("s3") || ST.staff[0];
-  let pin = "";
-  const dots = h("div", { class: "dots", "aria-label": "Введено цифр" });
-  const msg = h("div", { class: "mut", style: "text-align:center;min-height:20px" });
-  const keys = h("div", { class: "pad" });
-  const locked = () => ST.pinTries >= 5;
-  const draw = () => {
-    dots.replaceChildren(...[0, 1, 2, 3].map(i => h("i", { class: i < pin.length ? "on" : "" })));
-    keys.replaceChildren(...["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map(k => k === "" ? h("span", {}) : h("button", { class: "b", disabled: locked(), onclick: () => press(k) }, k)));
-    if (locked()) msg.textContent = "Вход заблокирован после пяти ошибок. Обратитесь к менеджеру: он выдаст новую ссылку.";
-  };
-  const press = k => {
-    if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
-    if (pin.length === 4) {
-      if (pin === "1234") { ov.remove(); say("Вход выполнен: " + who.name); return; }
-      ST.pinTries++; pin = ""; msg.textContent = locked() ? "" : "Неверный ПИН. Осталось попыток: " + (5 - ST.pinTries);
-    } else msg.textContent = "";
-    draw();
-  };
-  const ov = sheet("Вход", [
-    h("div", { style: "text-align:center" }, h("div", { class: "mut" }, "Телефон запомнен"), h("b", { style: "font-size:20px" }, who.name), h("div", { class: "mut" }, "Введите ПИН из четырёх цифр")),
-    dots, msg, keys, h("div", { class: "mut", style: "text-align:center" }, "В макете верный ПИН: 1234")
-  ], close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
-  draw();
+function pinSheet(stranger) {
+  if (stranger || ST.trusted === false) { sheet("Платформа цеха", [h("div", { class: "reqbox" }, h("b", {}, "Вход только по приглашению"), h("div", {}, "Это устройство не запомнено. Попросите у директора личную ссылку и откройте её на своём телефоне.")),
+    h("div", { class: "mut" }, "Так платформу видит посторонний: ни списка сотрудников, ни поля для ПИН.")], close => [h("button", { class: "b", onclick: close }, "Закрыть")]); return; }
+  const L = ST.staff.filter(x => x.bound && x.pin); let who = staffById("s3") || L[0]; const box = h("div", { class: "stack" }); let ov;
+  const draw = () => box.replaceChildren(h("select", { "aria-label": "Кто входит", onchange: e => { who = staffById(e.target.value); draw(); } }, L.map(x => h("option", { value: x.id, selected: x === who }, x.name))),
+    ...pinPad(who.name, "Телефон запомнен · введите свой ПИН", p => { if (ST.pinTries >= 5) return "Вход заблокирован после пяти ошибок — директор выдаст новую ссылку"; if (p === "1234") { ov.remove(); ST.pinTries = 0; say("Вход выполнен: " + who.name); return ""; } ST.pinTries = (ST.pinTries || 0) + 1; return "Неверный ПИН. Осталось попыток: " + Math.max(0, 5 - ST.pinTries); }),
+    h("div", { class: "mut", style: "text-align:center" }, "В макете верный ПИН: 1234. На запомненном телефоне может войти любой сотрудник со своим ПИН."));
+  draw(); ov = sheet("Вход", [box], close => [h("button", { class: "b", onclick: () => { close(); pinSheet(true); } }, "Как видит посторонний"), h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
 // Люди, 10.12: группы ролей плитками со значком роли, у человека — кружок с инициалами
 const RICON = {
@@ -3202,7 +3214,7 @@ function roastDaySheet(sid, d) { let sh = roastShiftOf(sid, d); const box = h("d
   draw(); sheet(dayName(d) + " " + fmtD(d) + " · " + sname(sid), [box], close => [h("button", { class: "b g", onclick: () => { close(); render(); } }, "Готово")]); }
 // кто что может править
 // 18.12 владелец: каждый правит только своё расписание; старший смены ещё отмечает, кто работал с ним в его день
-const canSched = sid => { if (ST.role === "boss" || ST.role === "manager") return false; const me = meOf(ST.role); return !!me && me.id === sid; };
+const canSched = sid => { if (ST.role === "boss") return !!staffById(sid); if (ST.role === "manager") return false; const me = meOf(ST.role); return !!me && me.id === sid; };   // 18.12: директор правит любое расписание касанием
 function schedDays(n) { const W = mondayOf(TODAY); return Array.from({ length: n }, (_, i) => addDays(W, i)); }
 function schedGrid(role, opts) {
   const D = schedDays(14), ppl = ST.staff.filter(x => hasRole(x, role)), roast = role === "roaster", ed = sid => opts && opts.edit && canSched(sid);
@@ -3210,7 +3222,7 @@ function schedGrid(role, opts) {
       return h(ed(x.id) && d >= TODAY ? "button" : "span", { class: "sdc" + (sh ? " on " + sh : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: sh ? shiftName(sh) + (a ? " · ассистент " + a : "") : "выходной",
         onclick: ed(x.id) && d >= TODAY ? () => roastDaySheet(x.id, d) : null }, sh ? (sh === "day" ? "Д" : "Н") : "", sh && a ? h("small", {}, a[0]) : null); }
     const w = schedWorks(x.id, d), ov = SCH().ov[x.id + "|" + d] != null;
-    if ((SCH().pat[x.id] || {}).t === "free") return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
+    if ((SCH().pat[x.id] || {}).t === "free" && !ed(x.id)) return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
     return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : ""),
       onclick: ed(x.id) ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
   return h("div", { class: "scg", style: "--nd:" + D.length },
@@ -3311,7 +3323,7 @@ function schedEditor(role, redraw, me0) {
 }
 // у директора — только смотреть: все роли, две недели
 function schedView(body) {
-  body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Директор только ставит старших смены фасовки — один раз. Остальное ведут сами сотрудники: каждый — своё расписание, старшие — напарников, подмены — между собой."));
+  body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, ST.role === "boss" ? "Нажмите на день: ✓ — работает, пусто — выходной; оранжевая рамка — изменено вручную. Обычно расписание ведут сами сотрудники (каждый своё, старшие — напарников, подмены — между собой), но директор может поправить любое." : "Расписание ведут сами сотрудники. Здесь можно только смотреть."));
   { const P = ST.staff.filter(x => hasRole(x, "packer")), lead = t => (P.find(x => x.lead && (SCH().pat[x.id] || {}).t === t) || {}).id || "";
     const setLead = (t, sid) => { const old = lead(t); if (old === sid) return; if (old) { SCH().pat[old] = { t: "free", from: mondayOf(TODAY) }; staffById(old).lead = false; }
       if (sid) { const x = staffById(sid), other = t === "4/3" ? "3/4" : "4/3"; if (lead(other) === sid) return warn("Он уже старший другой смены"); SCH().pat[sid] = { t, from: mondayOf(TODAY) }; x.lead = true; Object.keys(SCH().ov).forEach(k => { if (k.startsWith(sid + "|")) delete SCH().ov[k]; }); }
@@ -3325,7 +3337,7 @@ function schedView(body) {
       (L => L.length ? h("div", { class: "lt" }, L.map(q => h("div", { class: "lr" }, h("span", { class: "ln" }, dayName(q.d).slice(0, 2) + " " + fmtD(q.d) + " · " + sname(q.from) + (q.by ? " → " + sname(q.by) : " просит подмену")), h("span", { class: "lq" }, q.by ? "✓" : "ждёт")))) : null)(SWAPS().filter(q => q.role === "packer" && q.d >= addDays(TODAY, -7))))); }
   [["packer", "Фасовщики"], ["roaster", "Обжарщики (Беска)"], ["labeler", "Расклейка"], ["loader", "Грузчики"], ["keeper", "Склад"]].forEach(([r, t]) => {
     if (!ST.staff.some(x => hasRole(x, r))) return;
-    body.append(h("div", { class: "ph3" }, t), h("div", { class: "scwrap" }, schedGrid(r, { edit: false }))); });
+    body.append(h("div", { class: "ph3" }, t), h("div", { class: "scwrap" }, schedGrid(r, { edit: ST.role === "boss", redraw: render }))); });
 }
 const VIEWS_STAFF0 = function (body) {
   body.append(h("div", { class: "row sp", style: "align-items:center;margin-bottom:6px" }, h("div", { class: "ph2", style: "margin:0" }, "Сотрудники"),
@@ -3353,8 +3365,9 @@ function VIEWS_EMPL(body) {
     h("div", { class: "ocard" },
       h("div", {}, h("div", { class: "mut" }, "Должность"), h("b", {}, posName(x))),
       h("div", {}, h("div", { class: "mut" }, "Связь"), h("b", {}, x.contact)),
-      h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, x.bound ? "телефон привязан, ПИН задан" : "ждёт первого входа" + (x.invite ? " · код " + x.invite : ""))),
-      h("div", { class: "acts", style: "flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { inviteSheet(x); } }, "Новая ссылка для входа"),
+      h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, x.bound ? "телефон привязан, ПИН задан" : "ждёт первого входа"), x.inv ? h("div", { class: "mut" }, "Ссылка от " + fmtD(x.inv.d) + ": " + (x.inv.used ? "использована " + fmtD(x.inv.used) + " — сгорела" : "ещё не открыта")) : null,
+        (x.devices = x.devices || (x.bound ? [{ id: 1, name: "Телефон 1", d: addDays(TODAY, -20) }] : [])).length ? h("div", { class: "lt" }, x.devices.map(dv => h("div", { class: "lr" }, h("span", { class: "ln" }, "📱 " + dv.name + " · с " + fmtD(dv.d)), ST.role === "boss" ? h("button", { class: "link", onclick: () => { x.devices = x.devices.filter(z => z !== dv); if (!x.devices.length) x.bound = false; render(); say("Устройство отвязано: войти с него больше нельзя"); } }, "отвязать") : null))) : null),
+      h("div", { class: "acts", style: "flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { inviteSheet(x); } }, x.inv && !x.inv.used ? "Новая ссылка (старая сгорит)" : "Создать приглашение"),
         h("button", { class: "b s", disabled: !x.pin, onclick: () => { x.pin = false; ST.pinTries = 0; say("ПИН сброшен: сотрудник придумает новый при входе"); } }, "Сбросить ПИН"))),
     h("div", { class: "ph3" }, "Роли"),
     h("div", { class: "mut" }, ST.role === "boss" ? "Отметьте роли сотрудника: он видит экраны этих ролей и может быть в их сменах." : "Роли сотрудника меняет директор."),
