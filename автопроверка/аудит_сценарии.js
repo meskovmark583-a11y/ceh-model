@@ -221,5 +221,37 @@ await sc(b,'#склад О1 Директор увеличивает сырьё �
     return {left:ST.roasted[n],have,same:JSON.stringify(o.need||null)===need0,msg:(document.querySelector('.toast')||{}).textContent||''}});
   eq(r.left,r.have,'склад изменился');ok(r.same,'сырьё сохранилось, хотя на складе не хватает');ok(/не хватает/.test(r.msg),'нет объяснения: '+r.msg);});
 
+// ---------- аудит ввода зерна (19.12): плохой ввод не меняет склад, зерно не исчезает без записи
+const gsum=p=>ev(p,()=>{const g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});return JSON.stringify([g,ST.roasted])});
+const recv=async(p,rows,party,doc)=>{await ev(p,()=>{ST.role='keeper';ST.tab='recv';render();receiveSheet()});
+  await ev(p,([party,doc])=>{const sh=[...document.querySelectorAll('.sheet')].pop();const sel=sh.querySelector('select[aria-label="От кого"]');sel.value=sel.options[1].value;sel.dispatchEvent(new Event('change'));sh.querySelector('input[aria-label="Документ контрагента"]').value=doc||''},[party,doc]);
+  for(let i=0;i<rows.length;i++){if(i)await ev(p,()=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('button')].find(b=>b.textContent==='+ Ещё позиция').click());
+    await ev(p,([i,r])=>{const sh=[...document.querySelectorAll('.sheet')].pop();sh.querySelectorAll('input[aria-label="Сорт"]')[i].value=r[0];sh.querySelectorAll('input[aria-label="По факту, кг"]')[i].value=r[1]},[i,rows[i]])}
+  await clickText(p,'Принять',true);const t=await ev(p,()=>{const m=document.querySelector('.sheet .sheetmsg');return m?m.textContent:(document.querySelector('.toast')||{}).textContent||''});await ev(p,()=>document.querySelectorAll('.ov').forEach(x=>x.remove()));return t};
+await sc(b,'#зерно Приёмка: опечатка в сорте не создаёт сорт-двойник; регистр не важен',async p=>{
+  const g0=await gsum(p),m=await recv(p,[['Бразилия Сантс','500']],0,'УПД 1');eq(await gsum(p),g0,'склад после опечатки');ok(/нет в списке|Такого сорта/.test(m),'нет объяснения: '+m);
+  const n0=await ev(p,()=>ST.green.length);await recv(p,[['бразилия сантос','10']],0,'УПД 2');eq(await ev(p,()=>ST.green.length),n0,'регистр создал новый сорт');});
+await sc(b,'#зерно Приёмка: лишний ноль (сверх 30 т в строке) не принимается',async p=>{
+  const g0=await gsum(p),m=await recv(p,[['Бразилия Сантос','250000']],0,'УПД 3');eq(await gsum(p),g0,'склад');ok(/Проверьте/.test(m),'нет объяснения: '+m);});
+await sc(b,'#зерно Приёмка: тот же документ второй раз не принимается (зерно не задваивается)',async p=>{
+  await recv(p,[['Бразилия Сантос','100']],0,'УПД № 512 от 02.11');const g1=await gsum(p);const m=await recv(p,[['Бразилия Сантос','100']],0,'упд №512 от 02.11');eq(await gsum(p),g1,'склад после повтора');ok(/уже принят/.test(m),'нет объяснения: '+m);});
+await sc(b,'#зерно Приёмка: минус, ноль, текст — не принимаются',async p=>{
+  const g0=await gsum(p);for(const v of ['-5','0','abc','']){await recv(p,[['Бразилия Сантос',v]],0,'УПД x'+v);await ev(p,()=>document.querySelectorAll('.ov').forEach(x=>x.remove()))}eq(await gsum(p),g0,'склад');});
+await sc(b,'#зерно Факт обжарки: загрузка сверх плановых батчей (опечатка) не списывает тонны зелёного; низкий выход — только с причиной',async p=>{
+  const k=await ev(p,()=>{const W=mondayOf(TODAY);ST.role='boss';ST.tab='rplan';render();return Object.keys(ST.plan).find(k=>{const q=kparts(k);return q.m==='Беска'&&isPos(q.s)&&ST.plan[k].prod&&!ST.plan[k].ws&&!blendGreen(ST.plan[k].prod)&&!posClosed(ST.plan[k])&&gr(ST.plan[k].prod)})});ok(k,'нет позиции для записи');
+  const g0=await gsum(p);await ev(p,k=>{factSheet(k);const sh=[...document.querySelectorAll('.sheet')].pop(),[n,inn,out]=sh.querySelectorAll('input[type=number]');n.value='1';inn.value='1000';out.value='840'},k);await clickText(p,'Записать',true);
+  eq(await gsum(p),g0,'склад после загрузки 1 000 кг на одну обжарку (батч 100 кг)');await ev(p,()=>document.querySelectorAll('.ov').forEach(x=>x.remove()));
+  await ev(p,k=>{factSheet(k);const sh=[...document.querySelectorAll('.sheet')].pop(),[n,inn,out]=sh.querySelectorAll('input[type=number]');n.value='1';inn.value='100';out.value='20'},k);await clickText(p,'Записать',true);
+  eq(await gsum(p),g0,'склад после выхода 20% без причины');});
+await sc(b,'#зерно Минус на складе виден директору в «Сводке»',async p=>{
+  const t=await ev(p,()=>{ST.roasted['Кения АА']=-12;ST.role='boss';ST.tab='sum';render();return document.getElementById('screen').innerText});ok(/Склад в минусе/.test(t)&&/Кения АА/.test(t),'директор не видит минус');});
+await sc(b,'#зерно Баланс: сквозная неделя (приёмка, обжарка, смесь, сборка, опт, отмены) — «было + журнал = стало»',async p=>{
+  const r=await ev(p,()=>{const snap=()=>{const g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});return {g,r:{...ST.roasted}}};const L0=snap(),ids=new Set(ST.moves.map(m=>m.id));
+    const o=ST.orders.find(x=>x.doc==='НФНЛ-003355');ST.role='packer';markDone(o,{pcs:o.lines.reduce((a,l)=>a+l[1],0),boxes:1});ST.role='boss';rollbackSheet(o,'pack');[...document.querySelectorAll('.sheet button')].find(b=>/вернуть зерно|Откатить/.test(b.textContent))?.click();
+    const k=Object.keys(ST.plan).find(k=>ST.plan[k].fact&&!ST.plan[k].ws);if(k){cancelFactSheet(k);[...document.querySelectorAll('.sheet button')].find(b=>b.textContent==='Да, отменить')?.click()}
+    const L=snap(),add={green:{},roasted:{}};ST.moves.filter(m=>!ids.has(m.id)).forEach(m=>{if(add[m.kind])add[m.kind][m.sort]=(add[m.kind][m.sort]||0)+m.delta});const bad=[];
+    for(const [cur,was,ad] of [[L.g,L0.g,add.green],[L.r,L0.r,add.roasted]])for(const k2 of new Set([...Object.keys(cur),...Object.keys(was),...Object.keys(ad)])){const d=(cur[k2]||0)-(was[k2]||0);if(Math.abs(d-(ad[k2]||0))>0.05)bad.push(k2+': '+d+' vs '+(ad[k2]||0))}return bad});
+  eq(r,[],'баланс зерна');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

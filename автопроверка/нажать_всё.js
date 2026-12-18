@@ -1,10 +1,15 @@
 // Автопроверка «нажать всё»: случайные нажатия по всем кнопкам для каждой роли, после каждого шага проверка правил
 const {chromium}=require('playwright');
 const URL=process.env.PROTO||'file://'+require('path').resolve(__dirname,'..','prototype.html');
-const ROLES=[['Расклейщица','labeler'],['Фасовщик (старший смены)','packer'],['Грузчик','loader'],['Менеджер по продажам','manager'],['Директор','boss']];
+const ROLES=[['Обжарщик','roaster'],['Кладовщик','keeper'],['Расклейщица','labeler'],['Фасовщик (старший смены)','packer'],['Грузчик','loader'],['Менеджер по продажам','manager'],['Директор','boss']];
 const STEPS=+process.argv[2]||400, SEEDS=(process.argv[3]||'1,2').split(',').map(Number);
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const CHECK=()=>{const bad=[];const ST_=ST;const okSt=['new','label','pack','ship','done'];const ids=new Set();
+// аудит 19.12: баланс зерна — по каждому сорту зелёного и готового «было + записи журнала движений = стало»; иначе зерно изменилось без записи (потеря)
+const LSNAP=()=>{const g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});window.__L0={g,r:{...ST.roasted},ids:ST.moves.map(m=>m.id)}};
+const CHECK=()=>{const bad=[];const ST_=ST;
+ if(window.__L0){const L=window.__L0,ids=new Set(L.ids),g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});const add={green:{},roasted:{}};
+  ST.moves.filter(m=>!ids.has(m.id)).forEach(m=>{if(add[m.kind])add[m.kind][m.sort]=(add[m.kind][m.sort]||0)+m.delta});
+  for(const [cur,was,ad,t] of [[g,L.g,add.green,'зелёное'],[ST.roasted,L.r,add.roasted,'готовое']])for(const k of new Set([...Object.keys(cur),...Object.keys(was),...Object.keys(ad)])){const d=(cur[k]||0)-(was[k]||0),j=ad[k]||0;if(Math.abs(d-j)>0.05)bad.push('баланс зерна: '+t+' «'+k+'» изменилось на '+(Math.round(d*100)/100)+' кг, а в журнале '+(Math.round(j*100)/100)+' кг')}}const okSt=['new','label','pack','ship','done'];const ids=new Set();
  for(const o of ST_.orders){
   if(ids.has(o.id))bad.push('дубль id '+o.id);ids.add(o.id);
   if(!okSt.includes(o.stage))bad.push(o.doc+': неизвестный этап '+o.stage);
@@ -49,7 +54,7 @@ for(const seed of SEEDS)for(const [label,role] of ROLES.filter(r=>!process.env.R
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('x'));
   await p.goto(URL);await p.waitForTimeout(500);
   await p.getByRole('button',{name:label,exact:true}).first().click();await p.getByRole('button',{name:dev,exact:true}).first().click();
-  const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
+  await p.evaluate(LSNAP);const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
   for(let s=0;s<STEPS;s++){
     const pk=R();const handle=await p.evaluateHandle(pk=>{const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled};
       const sheet=document.querySelector('.sheet');const root=sheet&&pk<0.85?sheet:document.body;
