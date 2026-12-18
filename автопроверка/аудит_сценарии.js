@@ -138,5 +138,31 @@ await sc(b,'#выплаты Смена графика не меняет прош
     return {R0,R1,R2,d0,d1,pat:SCH().pat.s5.t}});
   eq(r.pat,'free','график не поменялся');eq(r.d1,r.d0,'прошлые выходы после смены графика');eq(r.R1,r.R0,'заработок за прошлое после «2/2»');eq(r.R2,r.R0,'заработок за прошлое после «Без графика»');});
 
+// ---------- путь директора: каждый экран и режим, телефон и компьютер — без мусора на экране, без ошибок, без вылезания за край
+const DIR_STATES=[['sum',{}],['list',{filter:'work',lmode:'board'}],['list',{filter:'work',lmode:'gantt'}],['list',{filter:'work',lmode:'table'}],['list',{filter:'new'}],['list',{filter:'prob'}],['list',{filter:'done'}],['list',{filter:'all'}],
+  ['clients',{}],['rplan',{rgroup:''}],['rplan',{rgroup:'client'}],['rplan',{rmach:'Пробат'}],['rplan',{rmode:'log'}],['store',{}],['staff',{staffTab:'people'}],['staff',{staffTab:'sched'}],['staff',{staffTab:'pay'}],['staff',{staffTab:'shifts'}],['rep',{}]];
+for(const [w,dev] of [[420,'телефон'],[1280,'компьютер']])await sc(b,'#директор Все экраны директора ('+dev+'): без null/NaN, без ошибок, ничего не вылезает',async p=>{
+  const bad=[];for(const [tab,extra] of DIR_STATES){const r=await ev(p,([tab,extra,desk])=>{ST.role='boss';ST.device=desk?'desk':'phone';ST.detail=null;ST.open=null;ST.empl=null;Object.assign(ST,{rgroup:'',rmach:null,rmode:'plan'},extra);ST.tab=tab;
+      document.querySelectorAll('.ov').forEach(x=>x.remove());render();const sc=document.getElementById('screen'),t=sc.innerText,m=t.match(/\b(null|undefined|NaN)\b/);
+      const W=sc.getBoundingClientRect().right,over=[...sc.querySelectorAll('button,b,span,small,h2,td')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>W+2&&!e.closest('.twrap,.scwrap,.ocard[style*=overflow],.payseg,.chips,.seg2,.daynav,.v2,.gwrap,table,.clh,.tabbar,.side')}).slice(0,2).map(e=>e.tagName+':'+e.textContent.trim().slice(0,30));
+      return {junk:m?t.slice(Math.max(0,m.index-50),m.index+10).replace(/\s+/g,' '):null,over}},[tab,extra,w>1000]);
+    if(r.junk)bad.push(tab+JSON.stringify(extra)+': «'+r.junk+'»');if(r.over.length)bad.push(tab+JSON.stringify(extra)+': за краем '+r.over.join(', '))}
+  eq(bad,[],'замечания по экранам директора');},w);
+
+await sc(b,'#склад Ручная сверка: сборка заказа списывает с готового ровно его сырьё',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc==='НФНЛ-003355'),need=needOf(o).m||autoNeed(o).m,before={...ST.roasted};ST.role='packer';markDone(o,{pcs:o.lines.reduce((a,l)=>a+l[1],0),boxes:1});
+    const diff={};Object.keys({...before,...ST.roasted}).forEach(k=>{const d=Math.round(((before[k]||0)-(ST.roasted[k]||0))*1000)/1000;if(d)diff[k]=d});
+    const exp={};Object.entries(need||{}).forEach(([k,v])=>{if(v)exp[k]=Math.round(v*1000)/1000});return {diff,exp,stage:o.stage}});
+  const srt=o=>Object.fromEntries(Object.entries(o).sort());eq(r.stage,'ship','этап после сборки');eq(srt(r.diff),srt(r.exp),'списано с готового');});
+
+for(const [w,dev] of [[360,'узкий телефон'],[420,'телефон'],[1280,'компьютер']])await sc(b,'#роли Все вкладки всех ролей ('+dev+'): без null/NaN, без ошибок, ничего не вылезает',async p=>{
+  const bad=await ev(p,desk=>{const bad=[];for(const role of ['roaster','keeper','labeler','packer','loader','manager','boss'])for(const [tab] of tabsFor(role)){
+      ST.role=role;ST.device=desk?'desk':'phone';ST.detail=null;ST.open=null;ST.empl=null;ST.tab=tab;document.querySelectorAll('.ov').forEach(x=>x.remove());
+      try{render()}catch(e){bad.push(role+'/'+tab+': ошибка '+e.message);continue}
+      const sc=document.getElementById('screen'),t=sc.innerText,m=t.match(/\b(null|undefined|NaN)\b/);if(m)bad.push(role+'/'+tab+': «'+t.slice(Math.max(0,m.index-50),m.index+10).replace(/\s+/g,' ')+'»');
+      if(sc.scrollWidth>sc.clientWidth+2)bad.push(role+'/'+tab+': горизонтальная прокрутка экрана');}
+    return bad},w>1000);
+  eq(bad,[],'замечания');},w);
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
