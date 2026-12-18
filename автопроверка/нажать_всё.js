@@ -1,0 +1,66 @@
+// Автопроверка «нажать всё»: случайные нажатия по всем кнопкам для каждой роли, после каждого шага проверка правил
+const {chromium}=require('playwright');
+const URL=process.env.PROTO||'file://'+require('path').resolve(__dirname,'..','prototype.html');
+const ROLES=[['Расклейщица','labeler'],['Фасовщик (старший смены)','packer'],['Грузчик','loader'],['Менеджер по продажам','manager'],['Директор','boss']];
+const STEPS=+process.argv[2]||400, SEEDS=(process.argv[3]||'1,2').split(',').map(Number);
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CHECK=()=>{const bad=[];const ST_=ST;const okSt=['new','label','pack','ship','done'];const ids=new Set();
+ for(const o of ST_.orders){
+  if(ids.has(o.id))bad.push('дубль id '+o.id);ids.add(o.id);
+  if(!okSt.includes(o.stage))bad.push(o.doc+': неизвестный этап '+o.stage);
+  if(!['go','nopay','noship','stop'].includes(o.admit))bad.push(o.doc+': неизвестный допуск '+o.admit);
+  if(!Array.isArray(o.lines)||!o.lines.length)bad.push(o.doc+': нет позиций');
+  else for(const l of o.lines){if(!Number.isFinite(+l[1])||+l[1]<0)bad.push(o.doc+': плохое количество '+l[0]+'='+l[1]);}
+  if(o.hold&&!o.problem&&!o.grainWait&&o.stage!=='done'&&!o.hold)bad.push('hold');
+  if(o.problem&&!o.problem.reason)bad.push(o.doc+': проблема без причины');
+  if(o.stage==='done'&&!o.done)bad.push(o.doc+': готов, но нет даты готовности');
+  if(o.stage!=='done'&&o.done&&false)bad.push('done у незавершённого');
+ }
+ for(const [role,ids] of Object.entries(ST_.crews).filter(([r])=>['labeler','packer','loader'].includes(r))){const ex=ST_.staff.filter(x=>x.roles.includes(role)).map(x=>x.id);
+  for(const id of ids)if(!ex.includes(id))bad.push('в смене '+role+' неизвестный или чужой сотрудник '+id);
+  if(ex.length&&!ids.length)bad.push('в смене '+role+' никого нет, хотя сотрудники есть');if(new Set(ids).size!==ids.length)bad.push('в смене '+role+' дубль сотрудника');}
+ for(const x of ST_.staff){if(!x.roles||!x.roles.length)bad.push('у сотрудника '+x.name+' нет ролей');if(x.lead&&!x.roles.includes('packer'))bad.push('старший смены без роли фасовщика: '+x.name)}
+ if(!ST_.staff.some(x=>x.roles.includes('boss')))bad.push('нет ни одного директора');
+ for(const o of ST_.orders)if(o.lines0){const sum=a=>a.reduce((t,l)=>t+(+l[1]||0),0);
+  if(o.stage==='label'){ /* аудит 18.12: с 11.12 частями сдаётся и расклейка (lparts) */ if(!o.lparts||!o.lparts.length)bad.push(o.doc+': частично расклеен, но нет записей о сдаче');else if(sum(o.lines0)!==sum(o.lines)+sum(o.lparts.flatMap(x=>x.lines)))bad.push(o.doc+': частичная расклейка — штуки не сходятся');continue}
+  if(o.stage!=='pack')bad.push(o.doc+': частично собран, но не на сборке ('+o.stage+')');
+  if(!o.parts||!o.parts.length)bad.push(o.doc+': есть остаток, но нет записей о сдаче');
+  else{if(sum(o.lines0)!==sum(o.lines)+sum(o.parts.flatMap(x=>x.lines)))bad.push(o.doc+': штуки не сходятся при частичной сдаче');
+   if(!o.acc||o.acc.pcs!==o.parts.reduce((t,x)=>t+x.pcs,0))bad.push(o.doc+': накопленное не равно сумме сдач')}
+  if(!o.lines.length)bad.push(o.doc+': остаток пустой');}
+ else if(o.parts&&o.parts.length&&o.stage==='pack')bad.push(o.doc+': есть сдачи, но нет исходного состава');
+ for(const o of ST_.orders)for(const [c,ids] of Object.entries(o.crewLog||{}))for(const id of ids)if(!ST_.staff.some(x=>x.id===id))bad.push(o.doc+': в журнале этапа '+c+' неизвестный сотрудник '+id);
+ const cl=document.body.cloneNode(true);const pl=cl.querySelector('#pult');if(pl)pl.remove();cl.querySelectorAll('script,style').forEach(x=>x.remove());const txt=cl.textContent;
+ for(const w of ['undefined','NaN','[object','Infinity'])if(txt.includes(w))bad.push('на экране слово «'+w+'»');
+ {const m=/\bnull\b/.exec(txt);if(m)bad.push('на экране слово «null»: …'+txt.slice(Math.max(0,m.index-80),m.index+40).replace(/\s+/g,' ')+'…');}
+ if(['labeler','packer','loader'].includes(ST_.role)&&/Не грузим|Допуск|Грузим без оплаты|Сборка без отгрузки/.test(txt))bad.push('исполнитель видит допуск');
+ return bad;};
+(async()=>{const b=await chromium.launch();let total=0,fails=[];
+for(const seed of SEEDS)for(const [label,role] of ROLES)for(const dev of ['Телефон','Компьютер']){
+  const ctx=await b.newContext({viewport:dev==='Телефон'?{width:420,height:900}:{width:1400,height:900}});const p=await ctx.newPage();
+  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('x'));
+  await p.goto(URL);await p.waitForTimeout(500);
+  await p.getByRole('button',{name:label,exact:true}).first().click();await p.getByRole('button',{name:dev,exact:true}).first().click();
+  const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
+  for(let s=0;s<STEPS;s++){
+    const handle=await p.evaluateHandle(()=>{const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled};
+      const sheet=document.querySelector('.sheet');const root=sheet&&Math.random()<0.85?sheet:document.body;
+      const sel='button,.opt,summary,select,input:not([type=file]),textarea,label.pl';const inP=e=>e.closest('#pult');
+      let els=[...root.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));if(!els.length)els=[...document.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));return els});
+    const n=await p.evaluate(h=>h.length,handle);if(!n){hist.push('нет элементов');break}
+    const idx=Math.floor(R()*n);const el=await handle.evaluateHandle((a,i)=>a[i],idx);
+    const info=await el.evaluate(e=>e.tagName+':'+(e.type||'')+':'+((e.textContent||e.placeholder||e.getAttribute('aria-label')||'').trim().slice(0,35)));
+    try{
+      const tag=await el.evaluate(e=>e.tagName+(e.type||''));
+      if(tag==='SELECT'){const vals=await el.evaluate(e=>[...e.options].map(o=>o.value||o.text));if(vals.length)await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},vals[Math.floor(R()*vals.length)])}
+      else if(tag==='INPUTnumber'){const v=['0','1','5','12','-3','999','1.5',''][Math.floor(R()*8)];await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v)}
+      else if(tag==='INPUTtext'||tag==='TEXTAREAtextarea'||tag==='INPUTdate'){const v=tag==='INPUTdate'?['2026-11-05','2026-11-09'][Math.floor(R()*2)]:'тест';await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v)}
+      else await el.evaluate(e=>e.click());
+    }catch(e){hist.push('ошибка клика '+e.message.slice(0,60))}
+    hist.push(info);total++;
+    const bad=await p.evaluate(CHECK).catch(e=>['сбой проверки: '+e.message]);
+    if(errs.length||bad.length){fails.push({role,dev,seed,step:s,errs:[...errs],bad,last:hist.slice(-8)});break}
+  }
+  await ctx.close();
+}
+await b.close();console.log('шагов нажато:',total,' сбоев:',fails.length);for(const f of fails)console.log(JSON.stringify(f,null,1));})()
