@@ -1173,6 +1173,7 @@ function editSheet(o) {
       const lines = draft.filter(l => l[0] && l[1] > 0);
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines);
+      if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines; o.lines = lines; const L = settleShort(o); o.lines = l0; if (L.length) { say(shortMsg(L)); return; } }
       if (ship.value && ship.value !== o.ship) { o.ship0 = o.ship0 || o.ship; o.ship = ship.value; }
       o.customer = cust.value.trim(); o.base = base.value; o.deliv = deliv.value === "—" ? "" : deliv.value; o.addr = addr.value.trim() || "—"; o.cz = cz.checked; o.sostav = sostav.value.trim();
       const rq = reqs.value.split("\n").map(x => x.trim()).filter(Boolean); o.reqs = rq.length ? rq : null;
@@ -1549,6 +1550,9 @@ function needLeftTotals(orders) { const t = {}; orders.forEach(o => Object.entri
 function takeRoasted(o, m, why) { o.used = o.used || {}; Object.entries(m).forEach(([n, v]) => { v = r2(+v); if (!(v > 0)) return; ST.roasted[n] = r2((ST.roasted[n] || 0) - v); o.used[n] = r2((o.used[n] || 0) + v); move("roasted", n, -v, why + " · заказ " + o.doc); }); }
 function returnRoasted(o, why) { Object.entries(o.used || {}).forEach(([n, v]) => { if (!(v > 0)) return; ST.roasted[n] = r2((ST.roasted[n] || 0) + v); move("roasted", n, v, why + " · заказ " + o.doc); }); o.used = null; }
 // Собранный заказ: списано должно быть ровно по его сырью. Если сырьё или состав поправили после сборки — докладываем со склада или возвращаем излишек.
+// аудит 18.12: правка уже собранного заказа не уводит готовое в минус — если доложить нечем, правка не сохраняется
+function settleShort(o) { const f = needFull(o, true), u = o.used || {}; return Object.keys(f).map(n => [n, r2((+f[n] || 0) - (u[n] || 0)), ST.roasted[n] || 0]).filter(([, d, hv]) => d > 0.005 && d > hv + 0.005); }
+const shortMsg = L => "На складе готового не хватает: " + L.map(([n, d, hv]) => n + " — нужно доложить " + fmtKg(d) + ", есть " + fmtKg(Math.max(0, hv))).join("; ") + ". Сначала обжарьте или поправьте склад.";
 function settleUsed(o, why) { const f = needFull(o, true), u = o.used || {}, more = {};
   new Set([...Object.keys(f), ...Object.keys(u)]).forEach(n => { const d = r2((+f[n] || 0) - (u[n] || 0)); if (d > 0) more[n] = d; else if (d < 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); u[n] = r2(u[n] + d); move("roasted", n, -d, "Возврат излишка · заказ " + o.doc); } });
   o.used = u; takeRoasted(o, more, why); }
@@ -1583,12 +1587,13 @@ function needSheet(o) {
   const used = ST.raw.filter(r => auto[r.name] || draft[r.name]), rest = ST.raw.filter(r => !used.includes(r));
   box.append(...used.map(row), ...(rest.length ? [h("details", { class: "reqbox" }, h("summary", {}, "Добавить другой сорт (" + rest.length + ")"), h("div", { class: "stack", style: "margin-top:8px" }, rest.map(row)))] : []));
   const ov = sheet("Сырьё по заказу № " + o.doc, [effects("need", o), h("div", { class: "mut" }, o.customer + ". Сырьё уже посчитано по составу заказа: обжаренный кофе по сортам, кг. Поправьте, если нужно, например запас на потери."), box,
-    o.need ? h("button", { class: "b s", onclick: () => { if (!stillMine(o, tk)) { ov.remove(); say("Блокировка снята, откройте заказ заново"); return; } o.need = null; o.needBy = null; if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Корректировка сырья"); unlock(o, tk); ov.remove(); say("Вернули расчёт по составу"); } }, "Вернуть расчёт по составу") : null,
+    o.need ? h("button", { class: "b s", onclick: () => { if (!stillMine(o, tk)) { ov.remove(); say("Блокировка снята, откройте заказ заново"); return; } const pv = [o.need, o.needBy]; o.need = null; o.needBy = null; if (["ship", "done"].includes(o.stage) && o.used) { const L = settleShort(o); if (L.length) { [o.need, o.needBy] = pv; unlock(o, tk); ov.remove(); say(shortMsg(L)); return; } settleUsed(o, "Корректировка сырья"); } unlock(o, tk); ov.remove(); say("Вернули расчёт по составу"); } }, "Вернуть расчёт по составу") : null,
     h("button", { class: "b s", onclick: () => { unlock(o, tk); ov.remove(); rawListSheet(() => needSheet(o)); } }, "Список сортов сырья")],
     close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
       const same = Object.keys(draft).length === Object.keys(auto).length && Object.entries(draft).every(([k, v]) => auto[k] === v);
-      o.need = same ? null : draft; o.needBy = same ? null : fmtD(TODAY); if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Корректировка сырья"); unlock(o, tk); close(); say(same ? "Сырьё совпадает с расчётом по составу" : "Сырьё по заказу уточнено"); } }, "Сохранить")]);
+      const pv = [o.need, o.needBy]; o.need = same ? null : draft; o.needBy = same ? null : fmtD(TODAY);
+      if (["ship", "done"].includes(o.stage) && o.used) { const L = settleShort(o); if (L.length) { [o.need, o.needBy] = pv; unlock(o, tk); close(); say(shortMsg(L)); return; } settleUsed(o, "Корректировка сырья"); } unlock(o, tk); close(); say(same ? "Сырьё совпадает с расчётом по составу" : "Сырьё по заказу уточнено"); } }, "Сохранить")]);
   guardSheet(o, tk, ov);
 }
 function rawListSheet(back) {

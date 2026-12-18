@@ -215,5 +215,11 @@ await sc(b,'#п5ч Ч13 Частичная сборка списывает зе�
     const d=Object.keys(before).reduce((a,k)=>a+Math.max(0,(before[k]||0)-(ST.roasted[k]||0)),0);return d});
   ok(r>0,'частичная сборка не списала зерно');});
 
+await sc(b,'#склад О1 Директор увеличивает сырьё собранного заказа сверх склада — склад не уходит в минус, понятное сообщение',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='ship'&&x.used&&Object.keys(x.used).length),n=Object.keys(o.used)[0],have=ST.roasted[n],need0=JSON.stringify(o.need||null);ST.role='boss';needSheet(o);
+    const sh=[...document.querySelectorAll('.sheet')].pop(),inp=sh.querySelector('input[aria-label="'+n+'"]');inp.value=String((o.used[n]||0)+have+50);inp.dispatchEvent(new Event('change'));[...sh.querySelectorAll('button')].find(b=>b.textContent==='Сохранить').click();
+    return {left:ST.roasted[n],have,same:JSON.stringify(o.need||null)===need0,msg:(document.querySelector('.toast')||{}).textContent||''}});
+  eq(r.left,r.have,'склад изменился');ok(r.same,'сырьё сохранилось, хотя на складе не хватает');ok(/не хватает/.test(r.msg),'нет объяснения: '+r.msg);});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
