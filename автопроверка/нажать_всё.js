@@ -44,17 +44,17 @@ const CHECK=()=>{const bad=[];const ST_=ST;const okSt=['new','label','pack','shi
  if(['labeler','packer','loader'].includes(ST_.role)&&/Не грузим|Допуск|Грузим без оплаты|Сборка без отгрузки/.test(txt))bad.push('исполнитель видит допуск');
  return bad;};
 (async()=>{const b=await chromium.launch();let total=0,fails=[];
-for(const seed of SEEDS)for(const [label,role] of ROLES)for(const dev of ['Телефон','Компьютер']){
+for(const seed of SEEDS)for(const [label,role] of ROLES.filter(r=>!process.env.ROLE||r[1]===process.env.ROLE))for(const dev of ['Телефон','Компьютер'].filter(d=>!process.env.DEV||d===process.env.DEV)){
   const ctx=await b.newContext({viewport:dev==='Телефон'?{width:420,height:900}:{width:1400,height:900}});const p=await ctx.newPage();
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('x'));
   await p.goto(URL);await p.waitForTimeout(500);
   await p.getByRole('button',{name:label,exact:true}).first().click();await p.getByRole('button',{name:dev,exact:true}).first().click();
   const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
   for(let s=0;s<STEPS;s++){
-    const handle=await p.evaluateHandle(()=>{const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled};
-      const sheet=document.querySelector('.sheet');const root=sheet&&Math.random()<0.85?sheet:document.body;
+    const pk=R();const handle=await p.evaluateHandle(pk=>{const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled};
+      const sheet=document.querySelector('.sheet');const root=sheet&&pk<0.85?sheet:document.body;
       const sel='button,.opt,summary,select,input:not([type=file]),textarea,label.pl';const inP=e=>e.closest('#pult');
-      let els=[...root.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));if(!els.length)els=[...document.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));return els});
+      let els=[...root.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));if(!els.length)els=[...document.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));return els},pk);
     const n=await p.evaluate(h=>h.length,handle);if(!n){hist.push('нет элементов');break}
     const idx=Math.floor(R()*n);const el=await handle.evaluateHandle((a,i)=>a[i],idx);
     const info=await el.evaluate(e=>e.tagName+':'+(e.type||'')+':'+((e.textContent||e.placeholder||e.getAttribute('aria-label')||'').trim().slice(0,35)));
@@ -67,7 +67,7 @@ for(const seed of SEEDS)for(const [label,role] of ROLES)for(const dev of ['Те�
     }catch(e){hist.push('ошибка клика '+e.message.slice(0,60))}
     hist.push(info);total++;
     const bad=await p.evaluate(CHECK).catch(e=>['сбой проверки: '+e.message]);
-    if(errs.length||bad.length){fails.push({role,dev,seed,step:s,errs:[...errs],bad,last:hist.slice(-8)});break}
+    if(errs.length||bad.length){fails.push({role,dev,seed,step:s,errs:[...errs],bad,last:hist.slice(-(+process.env.HIST||8))});break}
   }
   await ctx.close();
 }

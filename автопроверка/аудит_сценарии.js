@@ -108,7 +108,7 @@ await sc(b,'#выплаты Пропорционально с 6%: сумма = �
   await ev(p,()=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('.pkr')].find(b=>b.textContent.includes('6%')).click());
   await clickText(p,'Записать выплату',true);
   const r=await ev(p,()=>{const L=PAID().filter(x=>x.d===TODAY);return {L:L.map(x=>({sid:x.sid,g:x.gross,t:x.tax,n:x.net})),after:Object.fromEntries(payBal().map(b=>[b.x.id,b.debt]))}});
-  eq(r.L.length,3,'выплат записано');const G=r.L.reduce((a,x)=>a+x.g,0);ok(Math.abs(G-100000)<=2,'сумма переводов '+G);
+  eq(r.L.length,3,'выплат записано');eq(r.L.reduce((a,x)=>a+x.t,0),6000,'налог итогом ровно 6% от 100 000');const G=r.L.reduce((a,x)=>a+x.g,0);ok(Math.abs(G-100000)<=2,'сумма переводов '+G);
   r.L.forEach(x=>{eq(x.n,x.g-x.t,'в зарплату = перевод − налог у '+x.sid);ok(Math.abs(x.t-x.g*0.06)<=1,'налог не 6% у '+x.sid);eq(before[x.sid]-r.after[x.sid],x.n,'долг уменьшился не на «в зарплату» у '+x.sid)});
   await noJunk(p,'зарплата после выплаты');});
 
@@ -160,9 +160,60 @@ for(const [w,dev] of [[360,'узкий телефон'],[420,'телефон'],[
       ST.role=role;ST.device=desk?'desk':'phone';ST.detail=null;ST.open=null;ST.empl=null;ST.tab=tab;document.querySelectorAll('.ov').forEach(x=>x.remove());
       try{render()}catch(e){bad.push(role+'/'+tab+': ошибка '+e.message);continue}
       const sc=document.getElementById('screen'),t=sc.innerText,m=t.match(/\b(null|undefined|NaN)\b/);if(m)bad.push(role+'/'+tab+': «'+t.slice(Math.max(0,m.index-50),m.index+10).replace(/\s+/g,' ')+'»');
-      if(sc.scrollWidth>sc.clientWidth+2)bad.push(role+'/'+tab+': горизонтальная прокрутка экрана');}
+      if(sc.scrollWidth>sc.clientWidth+2)bad.push(role+'/'+tab+': горизонтальная прокрутка экрана');
+      const R_=sc.getBoundingClientRect(),scrl=e=>{for(let x=e.parentElement;x&&x!==sc;x=x.parentElement){const o=getComputedStyle(x).overflowX;if(o==='auto'||o==='scroll')return true}return false};
+      const out=[...sc.querySelectorAll('b,span,small,button,h2,h3,td,th,label,i,em,strong,p,a')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&e.childElementCount===0&&e.textContent.trim()&&r.right>R_.right+1&&!scrl(e)&&!e.closest('.tabbar,.toast')}).slice(0,3).map(e=>'«'+e.textContent.trim().slice(0,24)+'»');
+      if(out.length)bad.push(role+'/'+tab+': за правым краем '+out.join(', '));}
     return bad},w>1000);
   eq(bad,[],'замечания');},w);
+
+// ---------- находки независимого проверяющего (этап 5)
+await sc(b,'#п5 Л1 Грузчик не видит и не может отгрузить заказ «Не грузим» / «Сборка без отгрузки»',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(o=>o.id==='o10');o.stage='ship';o.ship=TODAY;o.admit='stop';const o2=ST.orders.find(o=>o.doc==='НФНЛ-003048');o2.admit='noship';ST.role='loader';ST.tab='zone';render();const t=document.getElementById('screen').innerText;return [t.includes(o.doc),t.includes('003048')]});
+  eq(r,[false,false],'в зоне отгрузки видны заказы без допуска к отгрузке');});
+await sc(b,'#п5 Л2 «Смены фасовки»: выбор старшего другой смены не снимает прежнего',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.staffTab='sched';render();const s=document.querySelector('[aria-label="Старший — Смена 1 · Пн–Чт"]');s.value='s3';s.dispatchEvent(new Event('change'));return {lead:staffById('s2').lead,pat:SCH().pat.s2.t,p3:SCH().pat.s3.t}});
+  eq(r,{lead:true,pat:'4/3',p3:'3/4'},'после отказа');});
+await sc(b,'#п5 Л3 Исполнители не видят комментарий директора в карточке заказа',async p=>{
+  const r=await ev(p,()=>{ST.orders.forEach(o=>o.bcmt={t:'СЕКРЕТ-КОММЕНТ',d:TODAY,who:'менеджер по продажам'});const out={};for(const role of ['packer','labeler','loader']){ST.role=role;ST.tab='list';ST.detail=ST.orders.find(o=>o.stage!=='done'&&o.stage!=='new').id;render();out[role]=document.getElementById('screen').innerText.includes('СЕКРЕТ')}
+    ST.role='manager';render();out.mgr=document.getElementById('screen').innerText.includes('СЕКРЕТ');return out});
+  eq(r,{packer:false,labeler:false,loader:false,mgr:true},'кто видит комментарий');});
+await sc(b,'#п5 Л4 Страница 404 не пропадает через пару секунд (таймер уведомления)',async p=>{
+  await ev(p,()=>{say('уведомление');inviteOpen(staffById('s4'))});await p.waitForTimeout(2800);
+  ok(await ev(p,()=>!!document.querySelector('.blk404')),'404 пропала, видна платформа');});
+await sc(b,'#п5 «Скопировать ссылку» без доступа к буферу — без ошибки страницы',async p=>{
+  await ev(p,()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('Write permission denied'))},configurable:true});ST.role='boss';ST.tab='staff';render();inviteSheet(staffById('s4'))});
+  await clickText(p,'Скопировать ссылку',true);await p.waitForTimeout(300);});
+await sc(b,'#п5 Окно Cropster без обжарок «по плану» — без «null»',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='rplan';ST.rmode='log';render();Object.values(ST.plan).forEach(c=>{if(c.fact)c.fact.byPlan=false});odataSheet(mondayOf(TODAY))});await clickText(p,'Получить из Cropster (демо)',true);
+  const t=await ev(p,()=>document.querySelector('.sheet').innerText);ok(!/\bnull\b/.test(t),'в окне «null»');});
+
+await sc(b,'#п5ч Ч5 Опт равномерно не жарит позже последней отгрузки клиента',async p=>{
+  const bad=await ev(p,()=>{setRoastShift('s8',addDays(mondayOf(TODAY),5),'day');ST.role='boss';const E=wsEvenPlan(),bad=[];E.rows.forEach(r=>{const last=wsOpen(r.W).filter(o=>o.mon<=mondayOf(TODAY)).flatMap(o=>o.picks.map(pk=>pk.d)).sort().pop();r.got.forEach(g=>{if(last&&g.d>=last&&!(last<=TODAY&&g.d===TODAY))bad.push(r.W.name+' '+r.n+': жарим '+g.d+', последняя отгрузка '+last)})});return bad});
+  eq(bad,[],'обжарка опта позже отгрузки');});
+await sc(b,'#п5ч Ч6 В воскресенье (его нет в графике Пн–Сб) автоплан ничего не ставит',async p=>{
+  const r=await ev(p,()=>{const sun=addDays(mondayOf(TODAY),6);setRoastShift('s8',sun,'day');ST.role='boss';const E=wsEvenPlan(),P=autoRoastPlan('eve');return {ws:E.rows.reduce((a,r)=>a+r.got.filter(g=>wdOf(g.d)===6).reduce((b,g)=>b+g.n,0),0),ret:P.items.filter(x=>wdOf(x.d)===6).length}});
+  eq(r,{ws:0,ret:0},'поставлено в воскресенье');});
+await sc(b,'#п5ч Ч7 Выплата: сумма переводов ровно = введённой, налог ровно 6% от неё, после выплаты максимума долг 0 и без «переплаты 1 ₽»',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.staffTab='pay';render();payOutSheet()});
+  await ev(p,()=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('.pkr')].find(b=>b.textContent.includes('6%')).click());
+  const mx=await ev(p,()=>payBal().filter(b=>b.debt>0).reduce((a,b)=>a+b.debt+Math.round(b.debt*0.06/0.94),0)),tx=await ev(p,()=>payBal().filter(b=>b.debt>0).reduce((a,b)=>a+Math.round(b.debt*0.06/0.94),0));
+  await p.fill('.sheet input[type=number]',String(mx));await clickText(p,'Записать выплату',true);
+  const r=await ev(p,()=>{const L=PAID().filter(x=>x.d===TODAY);return {G:L.reduce((a,x)=>a+x.gross,0),T:L.reduce((a,x)=>a+x.tax,0),over:payBal().filter(b=>b.over>0).map(b=>b.x.name+' '+b.over),debt:payBal().reduce((a,b)=>a+b.debt,0)}});
+  eq(r.G,mx,'сумма переводов');eq(r.T,tx,'налог (6% сверх долга каждого)');eq(r.over,[],'переплата');eq(r.debt,0,'долг после «закрыть весь долг»');});
+await sc(b,'#п5ч Ч9 Демо-начисления фасовщиков — по их графику (Иван Пн–Чт, Пётр Пт–Вс)',async p=>{
+  const bad=await ev(p,()=>EARN().filter(e=>(e.sid==='s2'&&wdOf(e.d)>3)||(e.sid==='s3'&&wdOf(e.d)<4)).map(e=>e.sid+' '+e.d).slice(0,5));eq(bad,[],'начисления не в свой день');});
+await sc(b,'#п5ч Ч10 Ассистенты в графике обжарки — только сотрудники с ролью ассистента',async p=>{
+  const bad=await ev(p,()=>{const A=ST.staff.filter(x=>hasRole(x,'assistant')).map(x=>x.name);const set=new Set();Object.values(ST.plan).forEach(c=>{if(c.asst)set.add(c.asst)});Object.values(ST.crew||{}).forEach(c=>{if(c.asst)set.add(c.asst)});return [...set].filter(n=>!A.includes(n))});
+  eq(bad,[],'неизвестные ассистенты');});
+await sc(b,'#п5ч Ч11 Автоплан не ставит в Пробат больше, чем он успевает за день',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';const orig=coverByDay,days=orig()[0].cells.map(c=>c.d);window.coverByDay=()=>[{name:'Бразилия Сантос',cells:days.map((d,i)=>({d,miss:i===2?7000:0}))}];
+    try{const P=autoRoastPlan('eve'),by={};P.items.filter(x=>x.m==='Пробат').forEach(x=>{by[x.d]=(by[x.d]||0)+x.n});return {by,cap:probatCap()}}finally{window.coverByDay=orig}});
+  Object.entries(r.by).forEach(([d,n])=>ok(n<=r.cap,d+': Пробат '+n+' б. при мощности '+r.cap+' б./день'));});
+await sc(b,'#п5ч Ч13 Частичная сборка списывает зерно и когда директор уточнил сырьё',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='pack'&&x.lines.length>=2&&Object.keys(autoNeed({lines:[x.lines[0]]}).m||{}).length);if(!o)throw new Error('нет заказа с рецептурой на сборке');o.need={...autoNeed(o).m};const before={...ST.roasted};ST.role='packer';partCommit(o,[{i:0,qty:o.lines[0][1]}],1);
+    const d=Object.keys(before).reduce((a,k)=>a+Math.max(0,(before[k]||0)-(ST.roasted[k]||0)),0);return d});
+  ok(r>0,'частичная сборка не списала зерно');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
