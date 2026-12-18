@@ -21,6 +21,14 @@ const CHECK=()=>{const bad=[];const ST_=ST;const okSt=['new','label','pack','shi
   if(ex.length&&!ids.length)bad.push('в смене '+role+' никого нет, хотя сотрудники есть');if(new Set(ids).size!==ids.length)bad.push('в смене '+role+' дубль сотрудника');}
  for(const x of ST_.staff){if(!x.roles||!x.roles.length)bad.push('у сотрудника '+x.name+' нет ролей');if(x.lead&&!x.roles.includes('packer'))bad.push('старший смены без роли фасовщика: '+x.name)}
  if(!ST_.staff.some(x=>x.roles.includes('boss')))bad.push('нет ни одного директора');
+ /* аудит 18.12, этап 3: числа, верные всегда */
+ try{for(let i=0;i<7;i++){const d=addDays(TODAY,i);for(const sh of ['day','night']){const n=shiftBatches('Беска',d,sh);if(n>BESKA_CAP[sh])bad.push('Беска '+d+' '+sh+': '+n+' батчей > '+BESKA_CAP[sh])}}}catch(e){bad.push('проверка смен Беска: '+e.message)}
+ for(const g of ST_.green||[])if(!(g.kg>=-0.01))bad.push('зелёное в минусе или не число: '+g.name+(g.owner?' ('+g.owner+')':'')+' = '+g.kg);
+ for(const [n,v] of Object.entries(ST_.roasted||{}))if(!(v>=-0.01))bad.push('готовое в минусе или не число: '+n+' = '+v);
+ if(ST_.boxes)for(const [k,b] of Object.entries(ST_.boxes.kinds))if(!Number.isFinite(b.left))bad.push('коробки '+k+': не число');
+ if(ST_.paid){for(const q of ST_.paid){if(q.net!==q.gross-q.tax)bad.push('выплата '+q.sid+': в зарплату ≠ перевод − налог');if(q.gross<0||q.tax<0)bad.push('выплата '+q.sid+': отрицательная сумма')}
+  try{for(const b of payBal()){if(!(b.debt>=0))bad.push('долг '+b.x.name+' не число или отрицательный');if(b.paid>b.earned+1&&!Object.keys(SCH().ov).some(k=>k.startsWith(b.x.id+'|')&&k.slice(-10)<TODAY)&&!Object.keys(PAY().off).some(k=>k.startsWith(b.x.id+'|')))bad.push('выплачено больше начисленного без правки прошлых дней: '+b.x.name);if(b.over!==Math.max(0,Math.round(b.paid-b.earned)))bad.push('переплата посчитана неверно: '+b.x.name)}}catch(e){bad.push('payBal: '+e.message)}}
+ for(const q of ST_.swaps||[])if(q.by&&q.by===q.from)bad.push('подмена сам себе');
  for(const o of ST_.orders)if(o.lines0){const sum=a=>a.reduce((t,l)=>t+(+l[1]||0),0);
   if(o.stage==='label'){ /* аудит 18.12: с 11.12 частями сдаётся и расклейка (lparts) */ if(!o.lparts||!o.lparts.length)bad.push(o.doc+': частично расклеен, но нет записей о сдаче');else if(sum(o.lines0)!==sum(o.lines)+sum(o.lparts.flatMap(x=>x.lines)))bad.push(o.doc+': частичная расклейка — штуки не сходятся');continue}
   if(o.stage!=='pack')bad.push(o.doc+': частично собран, но не на сборке ('+o.stage+')');

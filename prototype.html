@@ -3043,7 +3043,7 @@ function addStaffSheet() {
       if (!picked.size) { err.textContent = "Выберите хотя бы одну роль"; err.style.display = ""; return; }
       const x = { id: "s" + Date.now(), name: nm.value.trim(), roles: allowed.map(([k]) => k).filter(k => picked.has(k)), contact: ct.value.trim() || "не указан", bound: false, pin: false };
       x.roles.forEach(r => { if (!ST.staff.some(y => hasRole(y, r)) && ["labeler", "packer", "loader"].includes(r)) crewOf(r).push(x.id); });
-      SCH().pat[x.id] = { t: x.roles.some(r => ST.staff.some(y => hasRole(y, r))) ? "free" : "5/2", from: mondayOf(TODAY) };   // аудит 18.12: иначе новый сразу считался в сегодняшней смене (график «по умолчанию Пн–Пт») и делил выработку
+      SCH().pat[x.id] = { t: x.roles.some(r => ST.staff.some(y => hasRole(y, r))) ? "free" : "5/2", from: TODAY }; ((SCH().patH = SCH().patH || {})[x.id] = [{ t: "free", from: "2000-01-01" }]);   // до сегодняшнего дня его не было — прошлые дни не оплачиваются   // аудит 18.12: иначе новый сразу считался в сегодняшней смене (график «по умолчанию Пн–Пт») и делил выработку
       ST.staff.push(x); close(); render(); inviteSheet(x);
     } }, "Добавить")]);
 }
@@ -3123,7 +3123,7 @@ function payRows(a, b) { const rows = [];
 const PAY_FROM = () => addDays(TODAY, -60), NPD = 0.06;
 const PAID = () => ST.paid || (ST.paid = payRows(PAY_FROM(), addDays(TODAY, -15)).filter(r => r.total > 0).map(r => ({ d: addDays(TODAY, -14), sid: r.x.id, gross: Math.round(r.total), tax: 0, net: Math.round(r.total), note: "за период до " + fmtD(addDays(TODAY, -15)), batch: "seed", kind: "all" })));
 function payBal() { const R = payRows(PAY_FROM(), TODAY);
-  return R.map(r => { const paid = PAID().filter(p => p.sid === r.x.id).reduce((a, p) => a + p.net, 0); return { r, x: r.x, earned: Math.round(r.total), paid, debt: Math.max(0, Math.round(r.total - paid)) }; }); }
+  return R.map(r => { const paid = PAID().filter(p => p.sid === r.x.id).reduce((a, p) => a + p.net, 0); return { r, x: r.x, earned: Math.round(r.total), paid, debt: Math.max(0, Math.round(r.total - paid)), over: Math.max(0, Math.round(paid - r.total)) }; }); }   // over — переплата (директор поправил прошлые дни после выплаты)
 function payOutSheet(only) {
   const B = payBal().filter(b => b.debt > 0), pick = new Set(only ? [only] : B.map(b => b.x.id)), box = h("div", { class: "stack" });
   const amt = h("input", { class: "inl", type: "number", min: "1", step: "1", inputmode: "numeric", placeholder: "Сумма перевода, ₽" }), npd = { checked: false };
@@ -3168,7 +3168,7 @@ function payTop() {
     h("div", { class: "pppl" }, B.map(b => { const pc = b.earned ? Math.min(100, Math.round(b.paid / b.earned * 100)) : 0;
       return h("button", { class: "ppr", onclick: () => { const R = payRows(PAY_FROM(), TODAY).find(z => z.x.id === b.x.id); if (R) payDetail(R, PAY_FROM(), TODAY); } },
         h("span", { class: "av", style: "--rt:" + (RTONE[b.r.r] || "#E7E5E4") }, initials(b.x.name)),
-        h("span", { class: "ppm" }, h("span", { class: "row sp" }, h("b", {}, b.x.name), b.debt ? h("b", { class: "ppd" }, rub(b.debt)) : h("span", { class: "pill ok" }, "в расчёте")),
+        h("span", { class: "ppm" }, h("span", { class: "row sp" }, h("b", {}, b.x.name), b.debt ? h("b", { class: "ppd" }, rub(b.debt)) : b.over ? h("span", { class: "pill warn" }, "переплата " + rub(b.over)) : h("span", { class: "pill ok" }, "в расчёте")),
           h("span", { class: "ppbar" }, h("i", { style: "width:" + pc + "%" })), h("small", {}, "выплачено " + rub(b.paid) + " из " + rub(b.earned) + (b.debt ? " · долг" : "")))); })),
     BL.length ? h("div", { class: "ph3" }, "Журнал выплат") : null,
     BL.length ? h("div", { class: "pjr" }, BL.map(g => { const G = g.L.reduce((a, p) => a + p.gross, 0), T = g.L.reduce((a, p) => a + p.tax, 0);
@@ -3217,13 +3217,16 @@ function payRatesSheet() { const R = PAY().rates, ins = {};
 const SCHED_PAT = { "4/3": { wd: [0, 1, 2, 3], t: "4/3 · Пн–Чт" }, "3/4": { wd: [4, 5, 6], t: "3/4 · Пт–Вс" }, "5/2": { wd: [0, 1, 2, 3, 4], t: "5/2 · Пн–Пт" }, "2/2": { cyc: [2, 2], t: "2/2" },
   fill: { t: "В свободные дни" }, free: { t: "Без графика" } };
 const patName = t => (SCHED_PAT[t] || {}).t || "Пн–Пт";
-const SCHED0 = () => { const W = mondayOf(TODAY); return { pat: { s1: { t: "5/2", from: W }, s2: { t: "4/3", from: W }, s3: { t: "3/4", from: W }, s4: { t: "free", from: W }, s5: { t: "5/2", from: W }, s12: { t: "5/2", from: W } }, ov: {} }; };
+const SCHED0 = () => { const W = "2000-01-01"; /* аудит 18.12: начальные графики действуют и для прошлого */ return { pat: { s1: { t: "5/2", from: W }, s2: { t: "4/3", from: W }, s3: { t: "3/4", from: W }, s4: { t: "free", from: W }, s5: { t: "5/2", from: W }, s12: { t: "5/2", from: W } }, ov: {} }; };
 const SCH = () => ST.sched || (ST.sched = SCHED0());
 const dayDiff = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
 const cameOn = (sid, d) => !!(ST.came || {})[sid + "|" + d] || EARN().some(e => e.sid === sid && e.d === d);
-function schedWorks(sid, d) { const S = SCH(), o = S.ov[sid + "|" + d]; if (o != null) return o; const p = S.pat[sid]; if (!p) return wdOf(d) < 5;
+// аудит 18.12: смена графика действует с сегодняшнего дня — прошлые дни (и оплата за них) считаются по графику, который стоял тогда
+function patAt(sid, d) { const S = SCH(), p = S.pat[sid]; if (!p || !p.from || d >= p.from) return p; const H = (S.patH || {})[sid] || []; return [...H].reverse().find(x => !x.from || x.from <= d) || H[0] || p; }
+function setPat(sid, t) { const S = SCH(), old = S.pat[sid]; if (old && old.from !== TODAY) ((S.patH = S.patH || {})[sid] = S.patH[sid] || []).push(old); S.pat[sid] = { t, from: TODAY }; }
+function schedWorks(sid, d) { const S = SCH(), o = S.ov[sid + "|" + d]; if (o != null) return o; const p = patAt(sid, d); if (!p) return wdOf(d) < 5;
   if (p.t === "free") return cameOn(sid, d);
-  if (p.t === "fill") { const x = staffById(sid); return !!x && !ST.staff.some(y => y.id !== sid && y.roles.some(r => x.roles.includes(r)) && !["fill", "free"].includes((S.pat[y.id] || {}).t) && schedWorks(y.id, d)); }   // день, где больше никто не стоит
+  if (p.t === "fill") { const x = staffById(sid); return !!x && !ST.staff.some(y => y.id !== sid && y.roles.some(r => x.roles.includes(r)) && !["fill", "free"].includes((patAt(y.id, d) || {}).t) && schedWorks(y.id, d)); }   // день, где больше никто не стоит
   const P = SCHED_PAT[p.t] || SCHED_PAT["5/2"]; if (P.wd) return P.wd.includes(wdOf(d));
   const [w, f] = P.cyc, k = ((dayDiff(p.from, d) % (w + f)) + (w + f)) % (w + f); return k < w; }
 const schedToday = role => ST.staff.filter(x => hasRole(x, role) && schedWorks(x.id, TODAY)).map(x => x.id);
@@ -3252,14 +3255,14 @@ function schedGrid(role, opts) {
       return h(ed(x.id) && d >= TODAY ? "button" : "span", { class: "sdc" + (sh ? " on " + sh : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: sh ? shiftName(sh) + (a ? " · ассистент " + a : "") : "выходной",
         onclick: ed(x.id) && d >= TODAY ? () => roastDaySheet(x.id, d) : null }, sh ? (sh === "day" ? "Д" : "Н") : "", sh && a ? h("small", {}, a[0]) : null); }
     const w = schedWorks(x.id, d), ov = SCH().ov[x.id + "|" + d] != null;
-    if ((SCH().pat[x.id] || {}).t === "free" && !ed(x.id)) return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
+    if ((patAt(x.id, d) || {}).t === "free" && !ed(x.id)) return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
     return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : ""),
       onclick: ed(x.id) ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
   return h("div", { class: "scg", style: "--nd:" + D.length },
     h("span", {}), ...D.map(d => h("b", { class: "sch" + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : "") }, dayName(d).slice(0, 2), h("small", {}, d.slice(8)))),
     ...ppl.flatMap(x => { const p = SCH().pat[x.id];
       return [h("span", { class: "scn" }, h("b", {}, x.name.split(" ")[0] + (x.lead ? " ★" : "")),
-          !roast && ed(x.id) ? h("select", { class: "scp", "aria-label": "График " + x.name, onchange: e => { const v = e.target.value; if (v === "own") delete SCH().pat[x.id]; else SCH().pat[x.id] = { t: v, from: e.target.dataset.from || mondayOf(TODAY) };
+          !roast && ed(x.id) ? h("select", { class: "scp", "aria-label": "График " + x.name, onchange: e => { setPat(x.id, e.target.value);
             Object.keys(SCH().ov).forEach(k => { if (k.startsWith(x.id + "|") && k.slice(-10) >= TODAY) delete SCH().ov[k]; }); delete ST.crews[role]; (opts.redraw || render)(); } },
             [...Object.keys(SCHED_PAT), "own"].map(t => h("option", { value: t, selected: (p ? p.t : "own") === t }, t === "own" ? "свой" : patName(t)))) : h("small", {}, roast ? "Беска" : p ? patName(p.t) : "Пн–Пт")),
         ...D.map(d => cell(x, d))]; }));
@@ -3344,7 +3347,7 @@ function schedEditor(role, redraw, me0) {
   const out = [...(me0 && canSched(me0.id) && ppl.length > 1 ? [swapBlock(role, me0, redraw)] : []), h("div", { class: "ph3", style: "margin:4px 0 0" }, "Кто работает, человек в день"), cov(D.slice(0, 7)), cov(D.slice(7)),
     h("div", { class: gaps.length ? "reqbox" : "mut" }, gaps.length ? "Свободные дни — никто не стоит: " + gaps.map(d => dayName(d).slice(0, 2) + " " + fmtD(d)).join(", ") + ". Поставьте кому-то «3/4» или «В свободные дни»." : "Все дни закрыты.")];
   [...ppl].sort((a, b) => (b.id === (me0 || {}).id) - (a.id === (me0 || {}).id)).forEach(x => { const p = S.pat[x.id], cur = p ? p.t : "own", ed = canSched(x.id), ovs = Object.keys(S.ov).filter(k => k.startsWith(x.id + "|") && k.slice(-10) >= TODAY);
-    const setPat = t => { if (t === "own") delete S.pat[x.id]; else S.pat[x.id] = { t, from: mondayOf(TODAY) }; ovs.forEach(k => { delete S.ov[k]; }); done(); };
+    const setP = t => { setPat(x.id, t); ovs.forEach(k => { delete S.ov[k]; }); done(); };
     const mates = d => ppl.filter(y => y.id !== x.id && schedWorks(y.id, d)).map(y => y.name[0]).join("");
     const day = d => { const w = schedWorks(x.id, d), key = x.id + "|" + d, ov = S.ov[key] != null, fr = cur === "free", lead = x.lead && role === "packer", can = ed && (lead || (!fr && d >= TODAY)), m = lead && w ? mates(d) : "";
       if (lead && can) return h("button", { class: "sdd" + (w ? " on" : !cnt(d) ? " gap" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : ""), title: w ? "работаю" + (m ? " · со мной: " + ppl.filter(y => y.id !== x.id && schedWorks(y.id, d)).map(y => y.name).join(", ") : "") : "выходной", onclick: () => schedDaySheet(role, x, d, redraw) },
@@ -3355,7 +3358,7 @@ function schedEditor(role, redraw, me0) {
     out.push(h("div", { class: "sdp" },
       h("div", { class: "row sp" }, h("b", {}, x.name + (x.lead ? " ★" : "") + (ed ? " · это вы" : "")), h("span", { class: "mut" }, cur === "own" ? "Пн–Пт" : patName(cur))),
       ed && x.lead && role === "packer" ? h("div", { class: "mut" }, "Нажмите на свой день: работаю или выходной, и кто был с вами. Под ✓ — первые буквы имён напарников.") : null,
-      ed ? h("div", { class: "sdpat" }, ["4/3", "3/4", "5/2", "2/2", "fill", "free"].map(t => h("button", { class: cur === t ? "on" : "", onclick: () => setPat(t) }, patName(t)))) : null,
+      ed ? h("div", { class: "sdpat" }, ["4/3", "3/4", "5/2", "2/2", "fill", "free"].map(t => h("button", { class: cur === t ? "on" : "", onclick: () => setP(t) }, patName(t)))) : null,
       cur === "free" ? h("div", { class: "mut" }, "Без графика: день засчитается, когда человек запишет объём или старший смены отметит его в своём дне.") : null,
       h("div", { class: "sdwk" }, D.slice(0, 7).map(day)), h("div", { class: "sdwk" }, D.slice(7).map(day)),
       ovs.length && ed ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { ovs.forEach(k => { delete S.ov[k]; }); done(); } }, "Вернуть как по графику (" + ovs.length + " дн. изменено)") : null)); });
@@ -3365,8 +3368,8 @@ function schedEditor(role, redraw, me0) {
 function schedView(body) {
   body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, ST.role === "boss" ? "Нажмите на день: ✓ — работает, пусто — выходной; оранжевая рамка — изменено вручную. Обычно расписание ведут сами сотрудники (каждый своё, старшие — напарников, подмены — между собой), но директор может поправить любое." : "Расписание ведут сами сотрудники. Здесь можно только смотреть."));
   { const P = ST.staff.filter(x => hasRole(x, "packer")), lead = t => (P.find(x => x.lead && (SCH().pat[x.id] || {}).t === t) || {}).id || "";
-    const setLead = (t, sid) => { const old = lead(t); if (old === sid) return; if (old) { SCH().pat[old] = { t: "free", from: mondayOf(TODAY) }; staffById(old).lead = false; }
-      if (sid) { const x = staffById(sid), other = t === "4/3" ? "3/4" : "4/3"; if (lead(other) === sid) return warn("Он уже старший другой смены"); SCH().pat[sid] = { t, from: mondayOf(TODAY) }; x.lead = true; Object.keys(SCH().ov).forEach(k => { if (k.startsWith(sid + "|")) delete SCH().ov[k]; }); }
+    const setLead = (t, sid) => { const old = lead(t); if (old === sid) return; if (old) { setPat(old, "free"); staffById(old).lead = false; }
+      if (sid) { const x = staffById(sid), other = t === "4/3" ? "3/4" : "4/3"; if (lead(other) === sid) return warn("Он уже старший другой смены"); setPat(sid, t); x.lead = true; Object.keys(SCH().ov).forEach(k => { if (k.startsWith(sid + "|") && k.slice(-10) >= TODAY) delete SCH().ov[k]; }); }
       delete ST.crews.packer; render(); };
     const D = schedDays(14), strip = (t, name) => h("div", { class: "shs" }, h("div", { class: "row sp", style: "align-items:center;gap:8px" }, h("b", {}, name),
         ST.role === "boss" ? h("select", { "aria-label": "Старший — " + name, onchange: e => setLead(t, e.target.value) }, h("option", { value: "" }, "— не назначен"), P.map(x => h("option", { value: x.id, selected: lead(t) === x.id }, x.name))) : h("span", {}, lead(t) ? sname(lead(t)) : "—")),

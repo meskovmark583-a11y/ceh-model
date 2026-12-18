@@ -48,5 +48,95 @@ await sc(b,'#состав Два старших смены: второго ст�
   const t=await ev(p,()=>[...document.querySelector('.sheet').querySelectorAll('.opt')].find(x=>x.textContent.includes('Пётр')).innerText);
   ok(/Убрать/.test(t)&&!/вы/.test(t),'у второго старшего: '+t.replace(/\s+/g,' '));});
 
+// ---------- новое 17–18.12
+const capCheck=p=>ev(p,()=>{const bad=[];for(let i=0;i<7;i++){const d=addDays(TODAY,i);['day','night'].forEach(sh=>{const n=shiftBatches('Беска',d,sh);if(n>BESKA_CAP[sh])bad.push(d+' '+sh+': '+n+' > '+BESKA_CAP[sh]);
+  const auto=shiftKeys('Беска',d,sh).filter(k=>ST.plan[k].auto&&!ST.plan[k].fact);if(auto.length&&!shCrew('Беска',d,sh).roaster)bad.push(d+' '+sh+': автоплан поставил в смену без обжарщика')})}return bad});
+
+await sc(b,'#опт «Опт равномерно»: розница и опт встают, смены не переполнены, в смены без людей не ставится',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='rplan';render();ST.apMode='ws';autoPlanSheet()});await noJunk(p,'окно плана');
+  await clickText(p,'Поставить в график',true);const t=await ev(p,()=>document.getElementById('screen').innerText);
+  eq(await capCheck(p),[],'переполненные смены');});
+
+await sc(b,'#опт «Опт равномерно»: в день один сорт опта (второй — только когда первый кончился)',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';const E=wsEvenPlan();return E.R.map(d=>{const L=E.daySort[d]||[];return {d,n:L.length,first:L[0]?L[0].nbAll-L[0].placed:null,firstShort:L[0]?!!L[0].greenShort:false}})});
+  r.forEach(x=>{if(x.n>1)ok(x.first===0||x.firstShort,x.d+': два сорта опта, хотя первый не кончился')});});
+
+await sc(b,'#автоплан Большая нужда (900 и 300 кг): без ошибки, Беска, смены не переполнены',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';const orig=coverByDay,days=orig()[0].cells.map(c=>c.d);window.coverByDay=()=>[{name:'Бразилия Сантос',cells:days.map((d,i)=>({d,miss:i===2?900:i===4?300:0}))}];
+    try{const P=autoRoastPlan('eve');ST.apMode='eve';autoPlanSheet();[...document.querySelectorAll('.sheet button')].find(b=>b.textContent.includes('Поставить')).click();return {beska:P.items.filter(x=>x.m==='Беска').reduce((a,x)=>a+x.n,0),late:P.items.filter(x=>x.d>x.for).length}}finally{window.coverByDay=orig}});
+  ok(r.beska>=12,'на Беску встало мало батчей: '+r.beska);eq(r.late,0,'обжарок позже срока отгрузки');eq(await capCheck(p),[],'переполненные смены');});
+
+await sc(b,'#клиенты Неделя по клиентам: итоги строк = батчи в графике, «Свободно» не отрицательное',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='rplan';render();ST.apMode='ws';autoPlanSheet();[...document.querySelectorAll('.sheet button')].find(b=>b.textContent.includes('Поставить')).click();document.querySelectorAll('.ov').forEach(x=>x.remove());ST.rgroup='client';render()});await noJunk(p,'неделя по клиентам');
+  const r=await ev(p,()=>{const W=mondayOf(TODAY),D=[0,1,2,3,4,5,6].map(i=>addDays(W,i)),tot={};D.forEach(d=>['day','night'].forEach(sh=>shiftKeys('Беска',d,sh).forEach(k=>{const b=blockOf(ST.plan[k]);tot[b]=(tot[b]||0)+(ST.plan[k].batches||0)})));
+    const g=document.querySelector('.cwg'),cells=[...g.children],names=[...g.querySelectorAll('.cwn')].map(e=>e.textContent),shown={};names.forEach(n=>{const i=cells.findIndex(c=>c.textContent===n&&c.classList.contains('cwn'));if(i>=0&&cells[i+8])shown[n]=+cells[i+8].textContent});
+    const free=[...g.querySelectorAll('.cwf')].map(e=>e.textContent);return {tot,shown,free}});
+  ok(Object.entries(r.shown).some(([n,v])=>n!=='Розница'&&n!=='Свободно'&&v>0),'опт не появился в неделе по клиентам: '+JSON.stringify(r.shown));
+  Object.entries(r.shown).forEach(([n,v])=>{if(n==='Свободно')return;const key=Object.keys(r.tot).find(k=>k===n);eq(v,key?r.tot[key]:0,'итог «'+n+'»')});
+  ok(r.free.every(x=>x==='—'||+x>=0),'отрицательное «Свободно»: '+r.free.join(','));});
+
+await sc(b,'#доска Комментарий директора: добавить, видно одной строкой, правка, удалить',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='list';ST.lmode='board';ST.filter='work';render()});
+  await ev(p,()=>document.querySelector('.bdc.add').click());await p.fill('.sheet textarea','Клиент просил к 10:00');await clickText(p,'Сохранить',true);
+  const t=await ev(p,()=>[...document.querySelectorAll('.bdc')].map(e=>e.textContent).find(x=>x.includes('10:00')));ok(t,'комментарий не виден на доске');
+  const o=await ev(p,()=>{const x=ST.orders.find(o=>o.bcmt);return x&&{doc:x.doc,t:x.bcmt.t}});eq(o&&o.t,'Клиент просил к 10:00','комментарий в заказе');
+  await ev(p,()=>[...document.querySelectorAll('.bdc')].find(e=>e.textContent.includes('10:00')).click());await clickText(p,'Удалить',true);
+  eq(await ev(p,()=>ST.orders.some(o=>o.bcmt)),false,'комментарий не удалился');
+  await ev(p,()=>{ST.role='packer';ST.tab='list';render()});ok(!(await ev(p,()=>document.querySelector('.bdc'))),'фасовщик видит комментарии директора');});
+
+await sc(b,'#расписание 4/3 и 3/4 закрывают неделю; «В свободные дни» встаёт туда, где никого',async p=>{
+  const r=await ev(p,()=>{const W=mondayOf(TODAY),D=[0,1,2,3,4,5,6].map(i=>addDays(W,i));const S=SCH();S.pat.s2={t:'4/3',from:W};S.pat.s3={t:'3/4',from:W};S.pat.s4={t:'fill',from:W};
+    const iv=D.map(d=>schedWorks('s2',d)),pt=D.map(d=>schedWorks('s3',d));schedSet('s2',D[1],false);const ol=schedWorks('s4',D[1]);return {iv,pt,ol}});
+  eq(r.iv,[true,true,true,true,false,false,false],'Иван 4/3');eq(r.pt,[false,false,false,false,true,true,true],'Пётр 3/4');eq(r.ol,true,'«В свободные дни» не встал на день, где Иван выходной');});
+
+await sc(b,'#расписание Подмена: попросил → другой взял → расписание поменялось само, второй раз взять нельзя',async p=>{
+  const r=await ev(p,()=>{const d=addDays(mondayOf(TODAY),4);ST.role='packer';SWAPS().push({id:1,role:'packer',from:'s3',d,note:'',by:null});const q=SWAPS()[0];
+    const before=[schedWorks('s3',d),schedWorks('s4',d)];swapTake(q,'s4');const after=[schedWorks('s3',d),schedWorks('s4',d)];swapTake(q,'s2');return {before,after,by:q.by,iv:schedWorks('s2',d)}});
+  eq(r.before,[true,false],'до подмены');eq(r.after,[false,true],'после подмены');eq(r.by,'s4','кто взял');eq(r.iv,false,'взятую подмену смог взять второй');});
+
+await sc(b,'#расписание Директор правит касанием: ✓ → выходной, пусто → рабочий',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.staffTab='sched';render()});
+  const d=await ev(p,()=>{const b=document.querySelector('.scwrap button.sdc.on');if(!b)throw new Error('у директора нет нажимаемых дней');const row=[...b.parentNode.children];return true});
+  const r=await ev(p,()=>{const W=mondayOf(TODAY),before=schedWorks('s2',W);const btns=[...document.querySelectorAll('.scwrap')][0].querySelectorAll('button.sdc');btns[0].click();return {before,after:schedWorks('s2',W)}});
+  eq(r.after,!r.before,'день Ивана после нажатия директора');await noJunk(p,'расписание у директора');});
+
+await sc(b,'#выплаты Пропорционально с 6%: сумма = введённой, налог 6%, в зарплату = перевод − налог, долг уменьшился ровно на это',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.staffTab='pay';render()});
+  const before=await ev(p,()=>Object.fromEntries(payBal().map(b=>[b.x.id,b.debt])));
+  await ev(p,()=>payOutSheet());await p.fill('.sheet input[type=number]','100000');await clickText(p,'Никого',true);
+  for(const n of ['Иван Смирнов','Пётр Кузнецов','Анна Петрова'])await ev(p,n=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('.pkr')].find(b=>b.textContent.includes(n)).click(),n);
+  await ev(p,()=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('.pkr')].find(b=>b.textContent.includes('6%')).click());
+  await clickText(p,'Записать выплату',true);
+  const r=await ev(p,()=>{const L=PAID().filter(x=>x.d===TODAY);return {L:L.map(x=>({sid:x.sid,g:x.gross,t:x.tax,n:x.net})),after:Object.fromEntries(payBal().map(b=>[b.x.id,b.debt]))}});
+  eq(r.L.length,3,'выплат записано');const G=r.L.reduce((a,x)=>a+x.g,0);ok(Math.abs(G-100000)<=2,'сумма переводов '+G);
+  r.L.forEach(x=>{eq(x.n,x.g-x.t,'в зарплату = перевод − налог у '+x.sid);ok(Math.abs(x.t-x.g*0.06)<=1,'налог не 6% у '+x.sid);eq(before[x.sid]-r.after[x.sid],x.n,'долг уменьшился не на «в зарплату» у '+x.sid)});
+  await noJunk(p,'зарплата после выплаты');});
+
+await sc(b,'#выплаты Нельзя выплатить больше долга',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.staffTab='pay';render();payOutSheet()});await p.fill('.sheet input[type=number]','99999999');
+  const n0=await ev(p,()=>PAID().length);await clickText(p,'Записать выплату',true);eq(await ev(p,()=>PAID().length),n0,'записана выплата больше долга');});
+
+await sc(b,'#коробки Маленькая коробка: по умолчанию 6 кг, у клиента с настройкой — свой вес',async p=>{
+  const r=await ev(p,()=>{const L=[['Тест, 250 гр',48,'шт']];window.wOf0=wOf;const B=BX();B.byClient['Кл8']={small:8};
+    const k=boxKind('Бразилия Сантос, СТМ, 250 гр');return {k,cap:B.kinds.small.cap,def:boxCap('small','Нет такого'),c8:boxCap('small','Кл8')}});
+  eq(r.cap,6,'маленькая по умолчанию');eq(r.def,6,'для клиента без настройки');eq(r.c8,8,'для клиента с настройкой');});
+
+await sc(b,'#вход Приглашение: открыли — сгорело; второй раз и посторонний — одна пустая 404',async p=>{
+  await ev(p,()=>{ST.role='boss';ST.tab='staff';ST.empl='s4';render();inviteSheet(staffById('s4'))});
+  ok(/ceh\.coffee\/i\/[a-z0-9]{12}/.test(await ev(p,()=>document.querySelector('.sheet').innerText)),'нет ссылки');
+  await clickText(p,'Открыть как сотрудник',true);for(let k=0;k<2;k++)for(const c of '2580')await ev(p,c=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('.pad button')].find(b=>b.textContent===c).click(),c);
+  const s4=await ev(p,()=>{const x=staffById('s4');return {used:!!x.inv.used,bound:x.bound}});eq(s4,{used:true,bound:true},'после первого входа');
+  await ev(p,()=>inviteOpen(staffById('s4')));const t=await ev(p,()=>{const d=document.querySelector('.blk404');return d?d.innerText:null});eq(t&&t.replace(/\s+/g,' '),'404 Страница не найдена','повторное открытие ссылки');
+  eq(await ev(p,()=>document.querySelectorAll('.sheet').length),0,'под 404 видно окно');
+  await ev(p,()=>{document.querySelector('.blk404').remove();pinSheet(true)});eq(await ev(p,()=>document.querySelectorAll('.sheet').length),0,'посторонний видит окно');ok(await ev(p,()=>!!document.querySelector('.blk404')),'посторонний не видит 404');});
+
+await sc(b,'#выплаты Смена графика не меняет прошлое: заработок за прошлые дни и прошлые выходы те же',async p=>{
+  const r=await ev(p,()=>{const R0=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total,d0=[...Array(14)].map((_,i)=>schedWorks('s5',addDays(TODAY,-14+i)));
+    ST.role='loader';ST.tab='me';render();const b=[...document.querySelectorAll('.sdpat button')].find(x=>x.textContent==='2/2');b.click();
+    const R1=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total,d1=[...Array(14)].map((_,i)=>schedWorks('s5',addDays(TODAY,-14+i)));
+    [...document.querySelectorAll('.sdpat button')].find(x=>x.textContent==='Без графика').click();const R2=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total;
+    return {R0,R1,R2,d0,d1,pat:SCH().pat.s5.t}});
+  eq(r.pat,'free','график не поменялся');eq(r.d1,r.d0,'прошлые выходы после смены графика');eq(r.R1,r.R0,'заработок за прошлое после «2/2»');eq(r.R2,r.R0,'заработок за прошлое после «Без графика»');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
