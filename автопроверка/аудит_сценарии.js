@@ -260,5 +260,12 @@ await sc(b,'#коробки О2: «+ клиент» и «убрать» в на�
     boxSetSheet();add();save();const afterSave=Object.keys(BX().byClient).length;return {was,afterCancel,afterSave,n0:Object.keys(JSON.parse(was)).length}});
   eq(r.afterCancel,r.was,'после «Отмена» настройки клиентов');eq(r.afterSave,r.n0+1,'после «Сохранить» клиентов');});
 
+await sc(b,'#смеси Смесь «в зелёном» (№4): нехватку жарят смесью, а не сортами; нет «смешать»; нехватка видна',async p=>{
+  const r=await ev(p,()=>{ST.roasted['Смесь №4']=0;ST.role='boss';const P=autoRoastPlan();const prods=[...new Set(P.items.map(x=>x.prod))];
+    ST.tab='rplan';render();const mixCells=[...document.querySelectorAll('.cvqc.mix, td.mixcell')].length,txt=document.getElementById('screen').innerText;
+    const rows=coverByDay(),r4=rows.find(x=>x.name==='Смесь №4');return {prods,mixCells,hasRow:!!r4,short:!!(r4&&r4.firstShort),smesh:/смешать \d/.test(txt),rc:recipeOf('Смесь №4, СТМ, 1000 гр').mix}});
+  ok(r.hasRow&&r.short,'нехватка Смеси №4 не видна в покрытии');ok(r.prods.includes('Смесь №4'),'автоплан не жарит Смесь №4 смесью: '+r.prods.join(', '));
+  eq(r.mixCells,0,'клеток «смешать» для смеси в зелёном');ok(!r.smesh,'на экране «смешать N» для смеси в зелёном');eq(r.rc,'в зелёном','способ в рецептуре');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

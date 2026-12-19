@@ -1933,7 +1933,7 @@ function recipeOf(name) { const w = wOf(name); if (!w) return null;
     return { w, green: gt, yield: NORM_YIELD, mix: R.mix === "green" ? "в зелёном" : R.mix === "roasted" ? "после обжарки" : "", rows, edited: R }; } const m = autoNeed({ lines: [[name, 1, "шт"]] }).m, ks = Object.keys(m); if (!ks.length) return null;
   let green = {}; if (ks.length === 1 && DEMO_BLEND[ks[0]]) green = { ...DEMO_BLEND[ks[0]] }; else { const t = Object.values(m).reduce((a, v) => a + v, 0); ks.forEach(n => { green[n] = Math.round(m[n] / t * 1000 / (NORM_YIELD / 100)); }); }
   const gt = Object.values(green).reduce((a, v) => a + v, 0);
-  return { w, green: gt, yield: Math.round(1000 / gt * 100), mix: ks.length === 1 && DEMO_BLEND[ks[0]] ? "после обжарки" : "", rows: Object.entries(green).sort((a, b) => b[1] - a[1]).map(([n, g]) => ({ n, share: g / gt, green: g, g: Math.round(g / gt * 1000) })) }; }
+  return { w, green: gt, yield: Math.round(1000 / gt * 100), mix: ks.length === 1 && DEMO_BLEND[ks[0]] ? (blendGreen(ks[0]) ? "в зелёном" : "после обжарки") : "", rows: Object.entries(green).sort((a, b) => b[1] - a[1]).map(([n, g]) => ({ n, share: g / gt, green: g, g: Math.round(g / gt * 1000) })) }; }
 // Владелец 12.12: история заказов клиента — как часто заказывает, сколько, когда ждать следующий. В демо прошлое выдумано (детерминированно)
 // 16.12: история клиента — вся, хранится данными (в демо прошлые заказы выдуманы один раз; в платформе — из 1С и цеха).
 // Все цифры считаются из этого списка: всего кг, средний заказ, как часто заказывает, следующий, вовремя.
@@ -2523,7 +2523,7 @@ function shiftPlan() {
       const ready = Math.max(0, Math.min(avail[n] || 0, v)), rest = r2(v - ready);
       take[n] = ready;
       if (rest > 0.001) {
-        const rc = DEMO_BLEND[n];
+        const rc = isMixB(n) ? DEMO_BLEND[n] : null;          // 19.12: смесь «в зелёном» фасовщик не мешает — её жарят смесью
         if (!rc) { miss.push([n, rest]); continue; }
         const tot = Object.values(rc).reduce((a, x) => a + x, 0);
         for (const [c, g] of Object.entries(rc)) { const q = r2(rest * g / tot); take[c] = r2((take[c] || 0) + q); }
@@ -2953,7 +2953,7 @@ const VIEWS = {
           short.some(x => x[4] >= 0) ? h("button", { class: "link", style: "padding:0;align-self:flex-start", onclick: () => { ST.rawAll = !ST.rawAll; render(); } }, ST.rawAll ? "Скрыть, где хватает" : "Где хватает — ещё " + short.filter(x => x[4] >= 0).length + " сортов ›") : null,
           h("div", { class: "mut" }, RM === "active" ? "Все заказы, которые сейчас в цеху (переданы, ещё не собраны), с любой датой отгрузки: нужно по составу против готового на складе сейчас. Если не хватает — сколько можно дожарить из своего зелёного." : RM === "today" ? "Заказы с отгрузкой сегодня и просроченные, ещё не собранные: нужно (по составу) против «есть готового сейчас»." : "Отгрузка сегодня, завтра и просроченные: нужно (по составу) против «есть готового + обжарим по графику сегодня». Опт на неделю — блоком «Опт» ниже."),
           h("div", { class: "row" }, h("button", { class: "b s", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rweek = 0; render(); } }, "График обжарки ›"), h("button", { class: "b s", onclick: () => rawListSheet() }, "Сорта сырья"))) : h("div", { class: "mut" }, RM === "today" ? "На сегодня несобранных заказов с сырьём нет" : "Нет заказов с сырьём из списка")); }
-    { const holes = coverByDay().filter(r => !DEMO_BLEND[r.name]).map(r => { const c = r.cells.find(x => x.day && x.v > 0); return c ? { n: r.name, c } : null; }).filter(Boolean)
+    { const holes = coverByDay().filter(r => !isMixB(r.name)).map(r => { const c = r.cells.find(x => x.day && x.v > 0); return c ? { n: r.name, c } : null; }).filter(Boolean)
         .sort((a, b) => a.c.d.localeCompare(b.c.d)).slice(0, 5);
       if (holes.length && isMgr()) body.append(h("div", { class: "holeb" }, h("div", { class: "row sp" }, h("b", {}, "⚠ Дыра в расписании обжарки — заказы не отгрузить"), h("button", { class: "b s", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; render(); setTimeout(autoPlanSheet, 50); } }, "Закрыть автопланом")),
         h("div", { class: "holel" }, holes.map(x => { const os = toPack().filter(o => (x.c.d === TODAY ? o.ship <= TODAY : o.ship === x.c.d) && needLeft(o)[x.n]);
@@ -4146,7 +4146,7 @@ function coverTable() {
     (c.day || c.arr) ? h("span", { class: c.bal < 0 ? "cvbal neg" : "cvbal" }, c.bal < 0 ? "−" + (-c.bal) : "ост. " + c.bal) : null);
   const V = "b";   // владелец 17.12: как раньше — одна подробная таблица (вид «Остаток» и вывод сверху убраны)
   // владелец 16.12: вердикт сверху — чтобы не вчитываться в таблицу
-  const shortR = rows.filter(r => r.firstShort && !DEMO_BLEND[r.name]), last = days[days.length - 1];
+  const shortR = rows.filter(r => r.firstShort && !isMixB(r.name)), last = days[days.length - 1];
   const verdict = h("div", { class: "cvv" }, shortR.length ? [h("b", { class: "bad" }, "Не хватит:"), ...shortR.map(r => h("span", {}, r.name + " −" + r.firstShort.v + " к " + (r.firstShort.d === TODAY ? "сегодня" : dayName(r.firstShort.d).slice(0, 2) + " " + fmtD(r.firstShort.d))))]
     : [h("b", { class: "ok" }, "✓ Кофе хватает на все отгрузки до " + dayName(last).toLowerCase() + " " + fmtD(last) + "."), h("span", { class: "mut" }, "Склад + обжарка по графику ≥ заказы по каждому сорту.")]);
   // вид «Остаток»: одна цифра — сколько останется после дня; зелёный — хватает, жёлтый — останется меньше, чем нужно на следующий день, красный — не хватит
@@ -4159,7 +4159,7 @@ function coverTable() {
       days.map((d, i) => h("th", { class: i === 0 ? "td" : "" }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, i === 0 ? fmtD(d) + " + просроч." : fmtD(d)))), h("th", { class: "wk" }, "Неделя", h("small", {}, "нужно · обжарим · итог")), h("th", {}, "Позже", h("small", {}, "кг")))),
     h("tbody", {}, rows.map(r => h("tr", { class: r.firstShort ? "sh" : "" }, h("td", { class: "l" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), r.name, DEMO_BLEND[r.name] ? h("span", { class: "cvtag" }, "смесь") : null),
       h("td", {}, h("span", { class: "cvst" + (r.firstShort ? " low" : "") }, r.stock)),
-      r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (V === "b" ? (c.bal < 0 && (c.day || c.arr) ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : "") : (c.day && c.v > 0 ? (DEMO_BLEND[r.name] ? "mixcell" : "bad") : "")), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, V === "b" ? cellB(c) : cell(c.day, Math.max(0, c.v), !!DEMO_BLEND[r.name]))),
+      r.cells.map((c, i) => h("td", { class: (i === 0 ? "td " : "") + (V === "b" ? (c.bal < 0 && (c.day || c.arr) ? (isMixB(r.name) ? "mixcell" : "bad") : "") : (c.day && c.v > 0 ? (isMixB(r.name) ? "mixcell" : "bad") : "")), title: "в этот день " + c.day + " кг; к этому дню всего " + c.need + " кг, будет " + c.have + " кг" }, V === "b" ? cellB(c) : cell(c.day, Math.max(0, c.v), isMixB(r.name)))),
       (() => { const nd = r.cells.reduce((a, c) => a + c.day, 0), ar = r.cells.reduce((a, c) => a + (c.arr || 0), 0), end = r.cells[r.cells.length - 1].bal;
         return h("td", { class: "wk" }, h("div", { class: "cvc" }, h("b", {}, nd), h("span", { class: "cvarr" }, ar ? "↑ +" + ar : ""), h("span", { class: end < 0 ? "cvbal neg" : "cvbal" }, end < 0 ? "−" + (-end) : "ост. " + end))); })(),
       h("td", { class: "mutc" }, r.later || "·")))),
@@ -4168,12 +4168,12 @@ function coverTable() {
   // вариант «Клетки» (владелец 12.12, для сравнения): каждая клетка — цветной квадрат с крупной цифрой
   const tiles = h("div", { class: "cvq", style: "grid-template-columns:150px repeat(" + days.length + ",86px)" }, h("div", {}), days.map((d, i) => h("div", { class: "cvqh" + (i === 0 ? " td" : "") }, i === 0 ? "Сегодня" : dayName(d), h("small", {}, fmtD(d)))),
     rows.flatMap(r => [h("div", { class: "cvqn" }, h("i", { class: "cvbar", style: "background:" + pcol(r.name) }), h("span", {}, r.name), h("small", {}, "есть " + r.stock)),
-      ...r.cells.map(c => h("div", { class: "cvqc" + (c.day ? (c.v > 0 ? (DEMO_BLEND[r.name] ? " mix" : " bad") : " ok") : ""), title: "в этот день " + c.day + " кг" }, c.day ? h("b", {}, c.day) : "", c.day && c.v > 0 ? h("small", {}, DEMO_BLEND[r.name] ? "смешать " + c.v : "−" + c.v) : null))]));
+      ...r.cells.map(c => h("div", { class: "cvqc" + (c.day ? (c.v > 0 ? (isMixB(r.name) ? " mix" : " bad") : " ok") : ""), title: "в этот день " + c.day + " кг" }, c.day ? h("b", {}, c.day) : "", c.day && c.v > 0 ? h("small", {}, isMixB(r.name) ? "смешать " + c.v : "−" + c.v) : null))]));
   const cutSel = h("select", { class: "inl", onchange: e => { ST.cutoff = e.target.value; render(); } }, ["08:00", "12:00", "16:00", "20:00", "22:00"].map(t => { const o = h("option", { value: t }, t); if (t === cutoff()) o.selected = true; return o; }));
   return h("div", { class: "fullw" }, h("div", { class: "row", style: "gap:10px;flex-wrap:wrap" }, 
       h("label", { class: "mut", style: "display:flex;gap:6px;align-items:center" }, "Обжарка успевает к отгрузке, если закончится до", cutSel, "этого дня")),
     h("div", { class: "cvwrap" }, tbl),
-    h("div", { class: "mut", style: "font-size:12px" }, "Смеси разложены по сортам: если готовой смеси не хватает, нужное зерно добавлено к Бразилии, Робусте и другим сортам рецептуры. Смешивание — забота фасовщика, здесь его нет."),
+    h("div", { class: "mut", style: "font-size:12px" }, "Смеси, которые мешают после обжарки (" + (Object.keys(DEMO_BLEND).filter(isMixB).join(", ") || "сейчас таких нет") + "), разложены по сортам рецептуры — их мешает фасовщик. Смеси «в зелёном» (" + (Object.keys(DEMO_BLEND).filter(blendGreen).join(", ") || "нет") + ") жарятся одной смесью и стоят отдельной строкой."),
     V === "o" ? h("div", { class: "cvleg" }, h("span", {}, h("span", { class: "cvo2 ok" }, "320"), " — столько останется после дня"), h("span", {}, h("span", { class: "cvo2 lo" }, "40"), " — останется, но на завтра мало"), h("span", {}, h("span", { class: "cvo2 bad" }, "−103"), " — не хватит"), h("span", { class: "mut" }, "Нажмите «Подробно» — откуда цифра: нужно, придёт с обжарки, останется")) :
     V === "b" ? h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "490"), " — нужно в этот день"), h("span", {}, h("span", { class: "cvarr" }, "↑ +246"), " — придёт с обжарки"), h("span", {}, h("span", { class: "cvbal" }, "ост. 128"), " — останется после дня"), h("span", {}, h("span", { class: "cvbal neg" }, "−103"), " — не хватит к этому дню")) :
     h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "90"), " — сколько готового нужно в этот день"), h("span", {}, h("span", { class: "cvp" }, "−40"), " — сколько всего не хватит к этому дню (с учётом склада и обжарки по графику)"),  h("span", {}, h("span", { class: "cv0" }, "·"), " — в этот день не нужно")));
@@ -4191,7 +4191,7 @@ function autoRoastPlan(mode) {
   const roastDay = d => { if (d <= TODAY) return TODAY; let p = addDays(d, -1); if (mode === "early") { p = addDays(p, -1); while (wdOf(p) > 4) p = addDays(p, -1); } /* сегодняшнее — жарим сегодня, остальное — накануне */ return p < TODAY ? TODAY : new Date(p + "T12:00:00Z").getUTCDay() === 0 ? addDays(p, -1) : p; };
   const need = {};                                                          // сорт → день → сколько готового дожарить
   rows.forEach(r => r.cells.forEach(c => { if (!c.miss) return;
-    const rc = DEMO_BLEND[r.name];
+    const rc = isMixB(r.name) ? DEMO_BLEND[r.name] : null;     // 19.12: смесь «в зелёном» жарим смесью, не раскладываем по сортам
     if (rc) { const tot = Object.values(rc).reduce((a, x) => a + x, 0); Object.entries(rc).forEach(([n, g]) => { (need[n] = need[n] || {})[c.d] = ((need[n] || {})[c.d] || 0) + c.miss * g / tot; }); }
     else (need[r.name] = need[r.name] || {})[c.d] = ((need[r.name] || {})[c.d] || 0) + c.miss; }));
   let FOR = TODAY; const addB = {}, addP = {}, over = {};
@@ -4199,7 +4199,11 @@ function autoRoastPlan(mode) {
   const freeB = (d, sh) => BESKA_CAP[sh] - shiftBatches("Беска", d, sh) + softB("Беска", d, sh) - (addB[d + sh] || 0);
   Object.entries(need).forEach(([n, byDay]) => Object.entries(byDay).sort().forEach(([d, kgOut]) => {
     const rd = roastDay(d); FOR = d; let g = Math.ceil(kgOut / Y) + 1;
-    const take = gk => { const have = green[n] || 0, t = Math.min(have, gk); green[n] = have - t; if (gk - t > 0.5) buy[n] = (buy[n] || 0) + (gk - t); return t; };
+    const take = gk => { if (blendGreen(n)) {                  // 19.12: смесь «в зелёном» — берём сорта рецептуры по долям, жарим одной смесью
+        const R = DEMO_BLEND[n], T = Object.values(R).reduce((x, v) => x + v, 0), P = Object.entries(R).map(([c, v]) => [c, v / T]);
+        const t = Math.max(0, Math.min(gk, ...P.map(([c, sh]) => (green[c] || 0) / sh)));
+        P.forEach(([c, sh]) => { green[c] = (green[c] || 0) - t * sh; if ((gk - t) * sh > 0.5) buy[c] = (buy[c] || 0) + (gk - t) * sh; }); return t; }
+      const have = green[n] || 0, t = Math.min(have, gk); green[n] = have - t; if (gk - t > 0.5) buy[n] = (buy[n] || 0) + (gk - t); return t; };
     let big = Math.floor(g / BATCH_KG);
     // от 100 кг зелёного — Беска: сначала дневная смена, не влезло — ночная (если успеет к отгрузке).
     // 18.12: исправлено — расчёт «сколько влезает» был закомментирован, и при 100+ кг автоплан падал. Нет людей или места в день обжарки — берём день раньше (до сегодня), и только потом Пробат.
