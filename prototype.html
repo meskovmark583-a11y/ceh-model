@@ -732,6 +732,11 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .rc .bn{font-weight:600;font-size:12px;opacity:.75}.rc>b,.rc>span,.rc>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:none}.rc .rcw{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:5px;border-radius:50%;background:#e0a030;color:#fff;font:700 10px/1 sans-serif;vertical-align:1px}.rc .rcx{font-size:12px;font-weight:600;border-left:3px solid var(--xc);padding-left:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .frow{border:1px solid #E2DBD0;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.frh{display:flex;gap:8px;align-items:center}.frh i{width:10px;height:10px;border-radius:3px}.frh .mut{margin-left:auto;font-size:12px}
 .frg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frg label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+.odh{background:#fffdf9;border-radius:18px;padding:14px 16px;margin:2px 0 8px;box-shadow:0 1px 2px rgba(60,40,20,.08)}.odn{font-size:13px;color:#78716C}.odc{font-size:20px;font-weight:700;line-height:1.25;margin:2px 0 8px}
+.odchips{display:flex;flex-wrap:wrap;gap:6px}.odchips span{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}.odst{background:var(--sc);color:#fff}.odship{background:#F1ECE4;color:#44403C}.odship.late{background:#FDE8E6;color:#B42318}.odtk{background:#EEF2F7;color:#3d5a80}
+.odtot{display:flex;flex-direction:column;gap:2px;border-top:1px solid #eee;padding-top:8px;margin-top:2px}.odbx{font-size:13px;color:#57534E}.odbx.warn{color:#B45309;font-weight:600}
+.odrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.odrow b{text-align:right;font-weight:600}.odedit{margin:6px 0 10px;width:100%}
+.odmore{margin:4px 0 10px}.odmore>summary{cursor:pointer;color:#3d6aa8;font-size:14px;padding:8px 0;list-style:none}.odmore>summary::-webkit-details-marker{display:none}.odmore>summary::before{content:"▸ "}.odmore[open]>summary::before{content:"▾ "}
 </style>
 </head>
 <body>
@@ -1102,7 +1107,7 @@ function markDone(o, extraF) {
   if (shift) o.packLast = { ...shift, day: TODAY, crew: crewFor("pack"), kgAll: r2(Object.values(needLeft(o)).reduce((a, v) => a + v, 0)) };
   if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || o.lines.reduce((t, l) => t + (l[2] === "шт" ? +l[1] || 0 : 0), 0) };
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
-  if (code === "pack") boxTake(boxNeedLines(o.lines, o.customer), "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
+  if (code === "pack") boxPack(o, boxNeedLines(o.lines, o.customer), shift.boxes, "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
   if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say("По учёту готового не хватило: " + ng.map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
@@ -1367,7 +1372,7 @@ function partCommit(o, sel, bx) {
   o.lines0 = o.lines0 || o.lines.map(l => l.slice());
   if (code === "pack") {
     (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
-    boxTake(boxNeedLines(lines, o.customer), "Сборка части · № " + o.doc.slice(-4));
+    boxPack(o, boxNeedLines(lines, o.customer), bx, "Сборка части · № " + o.doc.slice(-4));
     takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");   // аудит 18.12: и при уточнённом сырье — в конце сборки разница сверяется
     o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
   } else {
@@ -1481,35 +1486,45 @@ function printOrder(o) {
 }
 function printBtn(o, cls) { return h("button", { class: cls || "b s", title: "Распечатать заказ на А4", onclick: e => { e.stopPropagation(); printOrder(o); } }, "🖨 Печать"); }
 const VIEWS_DETAIL = function (body) {
+  // владелец 19.12: карточка заказа «слишком важная» — главное сверху и крупно, второстепенное — в «Подробнее»
   const o = ST.orders.find(x => x.id === ST.detail), st = stageOn(o, TODAY), tot = planKg(o);
   body.append(h("div", { class: "row", style: "margin-bottom:8px" }, h("button", { class: "b s", onclick: () => { ST.detail = null; render(); } }, "‹ Назад"), printBtn(o),
     h("button", { class: "b s", title: "Состав заказа в Excel", onclick: () => { const rows = RSRC.lines.rows().filter(r => r["№ заказа"] === o.doc); repDownload({ src: "lines" }, { cols: ["№ заказа", "Клиент", "Отгрузка", "Позиция", "Сорт", "Количество", "Ед.", "Вес, кг"], rows }); } }, "⇩ Excel")));
-  body.append(h("div", { class: "ph2" }, "Заказ № " + o.doc), h("div", { class: "mut" }, o.customer + " · этап «" + stageTitle(st) + "»" + (o.taker ? " · в работе: " + roleName(o.taker) : "")));
+  const late = o.stage !== "done" && o.ship < TODAY, SCOL = { new: "#78716C", label: "#8a63c7", pack: "#2b8a63", ship: "#c98a1e", done: "#3d9a5b" };
+  body.append(h("div", { class: "odh" }, h("div", { class: "odn" }, "Заказ № " + o.doc), h("div", { class: "odc" }, o.customer),
+    h("div", { class: "odchips" }, h("span", { class: "odst", style: "--sc:" + (SCOL[st] || "#78716C") }, st === "done" ? "Готово" : stageTitle(st)),
+      h("span", { class: "odship" + (late ? " late" : "") }, "Отгрузка " + fmtD(o.ship) + (late ? " · просрочен" : "") + (o.ship0 ? " (было " + fmtD(o.ship0) + ")" : "")),
+      o.taker ? h("span", { class: "odtk" }, "в работе: " + roleName(o.taker)) : null, lockPill(o))));
   if (o.edited) body.append(h("div", { class: "pill blue", style: "align-self:flex-start" }, "Исправлен: " + o.edited));
   if (o.resolution) body.append(h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution));
   if (o.problem) body.append(h("div", { class: "pill bad", style: "align-self:flex-start;white-space:normal" }, o.problem.reason + (o.problem.text ? ": " + o.problem.text : "")));
+  const pcsAll = o.lines0 ? o.lines0.reduce((a, l) => a + (+l[1] || 0), 0) : planPcs(o), bx = boxLine(o);
+  body.append(h("div", { class: "ph3" }, o.lines0 ? "Что в заказе · осталось собрать" : "Что в заказе"), h("div", { class: "ocard" }, linesView(o),
+    h("div", { class: "odtot" }, h("b", {}, "Всего " + fmtNum(pcsAll) + " шт" + (tot != null ? " · ≈ " + fmtKg(tot) : "")), bx ? h("span", { class: bx.warn ? "odbx warn" : "odbx" }, bx.text) : null,
+      o.diff ? h("span", { class: "mut" }, "собрано с разницей " + (o.diff > 0 ? "+" : "−") + Math.abs(o.diff) + " шт") : null)));
   if (o.parts && o.parts.length) body.append(h("div", { class: "ph3" }, "Сборка по сменам"), h("div", { class: "ocard" }, o.parts.map(pt => h("div", {}, h("b", {}, fmtD(pt.date) + " · " + pt.pcs + " шт" + (pt.kg != null ? " (≈ " + fmtKg(pt.kg) + ")" : "") + (pt.boxes ? ", " + pt.boxes + " кор." : "")), h("div", { class: "mut" }, "Смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", "))))));
-  body.append(h("div", { class: "blk pack" }, h("span", {}, o.lines0 ? "Осталось собрать" : "Позиции"), h("i", {}, o.lines.length)), h("div", { class: "ocard" }, linesView(o), h("div", { class: "mut" }, "Итого по заказу: " + (o.lines0 ? o.lines0.reduce((a, l) => a + (+l[1] || 0), 0) : planPcs(o)) + " шт" + (tot != null ? " (≈ " + fmtKg(tot) + ")" : "") + (o.diff ? " · собрано с разницей " + (o.diff > 0 ? "+" : "−") + Math.abs(o.diff) + " шт" : ""))));
-  const rows = [["Отгрузка", fmtD(o.ship) + (o.ship0 ? " (было " + fmtD(o.ship0) + ")" : "")], ["База", o.base], ["Доставка", (o.deliv || "—") + (o.addr && o.addr !== "—" ? " · " + o.addr : "")], ["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
+  const rows = [["Доставка", (o.deliv || "—") + (o.addr && o.addr !== "—" ? " · " + o.addr : "")], ["База", o.base]];
   if (isMgr()) rows.push(["Допуск", o.stage !== "done" ? admitSelect(o) : ADMIT[o.admit][0]]);   // аудит 18.12: у заказа в работе допуск можно было только прочитать — «Не грузим» нельзя было снять
-  body.append(h("div", { class: "ph3" }, "Сведения"), h("div", { class: "ocard" }, rows.map(r => h("div", { class: "row sp", style: "gap:12px;flex-wrap:nowrap;align-items:baseline" }, h("span", { class: "mut" }, r[0]), h("b", { style: "text-align:right;font-weight:600" }, r[1])))));
-  { const l = lockOf(o); if (l && l.by !== ST.role && isMgr()) body.append(h("div", { class: "pill warn", style: "align-self:flex-start" }, "Сейчас правит: " + roleName(l.by) + " (с " + l.at + ")")); }
-  body.append(h("div", { class: "ph3" }, "Состав и объём по сортам"), h("div", { class: "ocard" },
+  body.append(h("div", { class: "ph3" }, "Куда и как"), h("div", { class: "ocard" }, rows.map(r => h("div", { class: "odrow" }, h("span", { class: "mut" }, r[0]), h("b", {}, r[1])))));
+  if (o.reqs) body.append(h("div", { class: "ph3" }, "Требования клиента"), h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))));
+  if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
+  if (o.bcmt && isMgr()) body.append(h("div", { class: "ph3" }, "Комментарий · " + (o.bcmt.who || "директор")), h("button", { class: "ocard", style: "text-align:left;width:100%", onclick: () => bdCmtSheet(o) }, o.bcmt.t));   // аудит 18.12: исполнители его не видят
+  if (isMgr()) body.append(h("button", { class: "b g odedit", onclick: () => editSheet(o) }, "Изменить заказ"));
+  const vals = Object.entries(o.f).flatMap(([sc, fs]) => Object.entries(fs).map(([k, v]) => ((STAGES.find(x => x.code === sc) || { fields: [] }).fields.find(x => x.code === k) || {}).title + ": " + v)).filter(x => !x.startsWith("undefined"));
+  const more = [["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
+  body.append(h("details", { class: "odmore" }, h("summary", {}, "Подробнее: сырьё, состав по сортам, история"),
+    h("div", { class: "ocard" }, more.map(r => h("div", { class: "odrow" }, h("span", { class: "mut" }, r[0]), h("b", {}, r[1])))),
+    h("div", { class: "ph3" }, "Состав и объём по сортам"), h("div", { class: "ocard" },
     h("div", { class: "row sp", style: "gap:12px;flex-wrap:nowrap;align-items:baseline" }, h("span", { class: "mut" }, "Состав (как в таблице)"), h("b", { style: "text-align:right;font-weight:600" }, o.sostav || "—")),
     h("div", { class: "lt" }, sortVolumes(o).map(([n, e]) => h("div", { class: "lr" }, h("span", { class: "ln" }, n), h("span", { class: "lq" }, e.pcs + " шт"), h("span", { class: "lw" }, e.unknown ? "вес не задан" : fmtKg(e.kg))))),
     isMgr() ? (() => { const N = needOf(o), e = needEntries(o);   // владелец 16.12: сырьё считается само из рецептуры, как только заказ пришёл из 1С; директор только проверяет и правит
       return h("div", { class: "row sp", style: "gap:8px;flex-wrap:wrap;align-items:baseline;margin-top:6px;border-top:1px solid #eee;padding-top:6px" },
         h("span", {}, h("span", { class: "mut" }, N.src === "manual" ? "Сырьё (поправил директор " + (o.needBy || "") + "): " : "Сырьё по рецептуре: "), e.length ? h("b", { style: "font-weight:600" }, e.map(([n, v]) => n + " " + fmtNum(v)).join(" · ") + " кг") : h("span", { class: "mut" }, "нет сортов из списка")),
-        ST.role === "boss" ? h("button", { class: "link", style: "padding:0", onclick: () => needSheet(o) }, "✎ поправить") : null); })() : null));
-  const vals = Object.entries(o.f).flatMap(([sc, fs]) => Object.entries(fs).map(([k, v]) => ((STAGES.find(x => x.code === sc) || { fields: [] }).fields.find(x => x.code === k) || {}).title + ": " + v)).filter(x => !x.startsWith("undefined"));
-  if (vals.length) body.append(h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v))));
-  body.append(h("div", { class: "ph3" }, "Требования клиента"), o.reqs ? h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))) : h("div", { class: "mut" }, "Нет"));
-  if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
-  if (BX().byClient && BX().byClient[o.customer]) body.append(h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг"));
-  if (o.bcmt && isMgr()) body.append(h("div", { class: "ph3" }, "Комментарий · " + (o.bcmt.who || "директор")), h("button", { class: "ocard", style: "text-align:left;width:100%", onclick: () => bdCmtSheet(o) }, o.bcmt.t));   // аудит 18.12: исполнители его не видят
-  if ((o.hist || []).length) body.append(h("div", { class: "ph3" }, "История"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1]))))));
+        ST.role === "boss" ? h("button", { class: "link", style: "padding:0", onclick: () => needSheet(o) }, "✎ поправить") : null); })() : null),
+    vals.length ? [h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v)))] : null,
+    BX().byClient && BX().byClient[o.customer] ? h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг") : null,
+    (o.hist || []).length ? [h("div", { class: "ph3" }, "История"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1])))))] : null));
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
-  if (isMgr()) body.append(h("div", { class: "stack", style: "margin-top:10px" }, h("button", { class: "b g", onclick: () => editSheet(o) }, "Изменить заказ")));
 };
 
 /* ============================================================ блокировка карточки при правке (как в 1С: один редактор на заказ) */
@@ -2292,6 +2307,15 @@ const boxCap = (k, cust) => ((BX().byClient || {})[cust] || {})[k] || BX().kinds
 const boxKind = name => { const w = unitKg(name) || wOf(name); if (!w || w >= 5 || isKraft(name)) return null; return w <= 0.25 ? "small" : "large"; };
 function boxNeedLines(lines, cust) { const kg = { small: 0, large: 0 }; lines.forEach(l => { const k = boxKind(l[0]), w = wOf(l[0]) || unitKg(l[0]); if (k && w) kg[k] += (+l[1] || 0) * w; });
   return { small: Math.ceil(r2(kg.small) / boxCap("small", cust)), large: Math.ceil(r2(kg.large) / boxCap("large", cust)) }; }
+// владелец 19.12: последняя неполная коробка списывается целой (62 кг по 6 → 11 коробок). Списываем по расчёту, а число от фасовщика сверяем:
+// разница видна в истории коробок и в карточке заказа
+function boxPack(o, n, said, text) { const c = (n.small || 0) + (n.large || 0), sd = Math.round(+said || 0);
+  boxTake(n, text + (sd && sd !== c ? " · фасовщик указал " + sd : "")); const b = o.boxCalc || { small: 0, large: 0, said: 0 };
+  o.boxCalc = { small: b.small + (n.small || 0), large: b.large + (n.large || 0), said: b.said + sd }; }
+function boxLine(o) { const fmt = n => [n.small ? n.small + " мал." : "", n.large ? n.large + " бол." : ""].filter(Boolean).join(" + ");
+  if (o.boxCalc) { const c = o.boxCalc.small + o.boxCalc.large, sd = o.boxCalc.said;
+    return { text: "Коробок списано " + c + (fmt(o.boxCalc) ? " (" + fmt(o.boxCalc) + ")" : "") + (sd && sd !== c ? " · фасовщик указал " + sd : ""), warn: !!(sd && sd !== c) }; }
+  const n = boxNeedLines(o.lines0 || o.lines, o.customer), c = n.small + n.large; return c ? { text: "Коробок понадобится " + c + " (" + fmt(n) + ")", warn: false } : null; }
 function boxTake(n, text) { const B = BX(); ["small", "large"].forEach(k => { if (n[k] > 0) { B.kinds[k].left -= n[k]; B.log.unshift({ d: TODAY, kind: k, v: -n[k], t: text }); } }); }
 function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
   ST.orders.filter(o => ["new", "label", "pack"].includes(o.stage)).forEach(o => { const x = boxNeedLines(o.lines, o.customer); n.small += x.small; n.large += x.large; });

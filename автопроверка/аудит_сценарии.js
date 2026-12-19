@@ -267,5 +267,12 @@ await sc(b,'#смеси Смесь «в зелёном» (№4): нехватк�
   ok(r.hasRow&&r.short,'нехватка Смеси №4 не видна в покрытии');ok(r.prods.includes('Смесь №4'),'автоплан не жарит Смесь №4 смесью: '+r.prods.join(', '));
   eq(r.mixCells,0,'клеток «смешать» для смеси в зелёном');ok(!r.smesh,'на экране «смешать N» для смеси в зелёном');eq(r.rc,'в зелёном','способ в рецептуре');});
 
+await sc(b,'#коробки Неполная последняя коробка списывается целой; число от фасовщика сверяется',async p=>{
+  const r=await ev(p,()=>{const B=BX(),cap=boxCap('large','Нет такого'),n=boxNeedLines([['Бразилия Сантос, СТМ, 1000 гр',Math.round(cap*10+2),'шт']],'Нет такого');
+    const o=ST.orders.find(x=>x.stage==='pack'&&!x.lines0)||ST.orders.find(x=>x.stage==='pack');const need=boxNeedLines(o.lines,o.customer),c=need.small+need.large;
+    ST.role='packer';markDone(o,{pcs:o.lines.reduce((a,l)=>a+l[1],0),boxes:c+2});ST.role='boss';ST.detail=o.id;render();
+    return {large:n.large,log:B.log[0].t,txt:document.getElementById('screen').innerText,c}});
+  eq(r.large,11,'10 полных + 2 кг → коробок');ok(/фасовщик указал/.test(r.log),'в истории коробок нет сверки: '+r.log);ok(/фасовщик указал/.test(r.txt),'в карточке заказа нет сверки');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
