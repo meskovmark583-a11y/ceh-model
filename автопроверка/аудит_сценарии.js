@@ -299,5 +299,16 @@ await sc(b,'#смена Профиль фасовщика: одна сетка, 
     return {grids,cards,mark,took:!!take,s4:schedWorks('s4',d),s2:schedWorks('s2',d),title:roleName('packer')}});
   eq(r.grids,1,'сеток в профиле');eq(r.cards,0,'старых карточек расписания');ok(r.mark>0,'просьба о подмене не видна в сетке');ok(r.took,'нет «Возьму» у другого');eq([r.s4,r.s2],[true,false],'после подмены');eq(r.title,'Фасовщик','шапка');});
 
+await sc(b,'#опт Дозатор/конвейер: наклейки и пакеты только на дозаторе; часть можно перевести на дозатор',async p=>{
+  const r=await ev(p,()=>{const c=WS()[0],lc=c.lines.find(l=>wsVia(c,l)==='conveyor'),ld=c.lines.find(l=>wsVia(c,l)==='doser');const o=wsWorking(c);
+    const need=wsLabelNeed(c,o),exp=Math.round(o.plan[ld.id]/(unitKg(ld.item)||1));
+    ST.role='packer';const bc0=wsPacks(c)[lc.id],bd0=wsPacks(c)[ld.id];wsRecordSheet(c);let sh=[...document.querySelectorAll('.sheet')].pop();
+    const rowC=[...sh.querySelectorAll('label.wsr')].find(x=>x.textContent.includes(lc.item.slice(0,10)));[...rowC.querySelectorAll('.wsvia button')].find(b=>b.textContent==='Дозатор').click();
+    sh=[...document.querySelectorAll('.sheet')].pop();const rowC2=[...sh.querySelectorAll('label.wsr')].find(x=>x.textContent.includes(lc.item.slice(0,10))),rowD=[...sh.querySelectorAll('label.wsr')].find(x=>x.textContent.includes(ld.item.slice(0,10)));
+    const kg=(row,v)=>{const i=[...row.querySelectorAll('input')].pop();i.value=String(v)};kg(rowC2,10);kg(rowD,10);[...sh.querySelectorAll('button')].find(b=>b.textContent==='Записать').click();
+    const L=c.log.slice(-2);ST.role='labeler';wsPacksSheet(c);const ls=[...document.querySelectorAll('.sheet')].pop(),ins=ls.querySelectorAll('input[type=number]').length;
+    return {need,exp,via:L.map(e=>e.via),bc:bc0-wsPacks(c)[lc.id],bd:bd0-wsPacks(c)[ld.id],ins,doser:c.lines.filter(l=>wsVia(c,l)==='doser').length}});
+  eq(r.need,r.exp,'наклеек нужно — только дозатор');eq(r.via,['doser','doser'],'на чём фасовали');ok(r.bd>0,'пакеты дозатора не списались');eq(r.ins,r.doser,'полей у расклейщицы (только дозатор)');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
