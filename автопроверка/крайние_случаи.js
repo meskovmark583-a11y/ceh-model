@@ -1,7 +1,7 @@
 // Крайние случаи: очень длинные названия и заказ на 40 позиций, на узком телефоне. Проверяем, что ничего не вылезает за экран и не обрезается.
 const {chromium}=require('playwright');
 const URL=process.env.PROTO||'file://'+require('path').resolve(__dirname,'..','prototype.html');
-const ROLES=[['Расклейщица','labeler',['list','orders']],['Фасовщик (старший смены)','packer',['list','orders']],['Грузчик','loader',['list','orders']],['Менеджер по продажам','manager',['new','list','prob','staff']],['Директор','boss',['sum','list','orders','prob','staff']]];
+const ROLES=[['Расклейщица','labeler',['list','orders']],['Фасовщик','packer',['list','orders']],['Грузчик','loader',['list','orders']],['Менеджер по продажам','manager',['new','list','prob','staff']],['Директор','boss',['sum','list','orders','prob','staff']]];
 (async()=>{const b=await chromium.launch();const bad=[];let checked=0;
 for(const width of [360,420]){for(const [label,role,tabs] of ROLES){const p=await b.newPage({viewport:{width,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(URL);await p.waitForTimeout(300);
  await p.evaluate(()=>{const long='ООО «Научно-производственное объединение кофейных и чайных изделий имени Очень Длинного Названия» (э) / ек';

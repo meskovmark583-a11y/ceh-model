@@ -1,7 +1,7 @@
 // Автопроверка «нажать всё»: случайные нажатия по всем кнопкам для каждой роли, после каждого шага проверка правил
 const {chromium}=require('playwright');
 const URL=process.env.PROTO||'file://'+require('path').resolve(__dirname,'..','prototype.html');
-const ROLES=[['Обжарщик','roaster'],['Кладовщик','keeper'],['Расклейщица','labeler'],['Фасовщик (старший смены)','packer'],['Грузчик','loader'],['Менеджер по продажам','manager'],['Директор','boss']];
+const ROLES=[['Обжарщик','roaster'],['Кладовщик','keeper'],['Расклейщица','labeler'],['Фасовщик','packer'],['Грузчик','loader'],['Менеджер по продажам','manager'],['Директор','boss']];
 const STEPS=+process.argv[2]||400, SEEDS=(process.argv[3]||'1,2').split(',').map(Number);
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // аудит 19.12: баланс зерна — по каждому сорту зелёного и готового «было + записи журнала движений = стало»; иначе зерно изменилось без записи (потеря)

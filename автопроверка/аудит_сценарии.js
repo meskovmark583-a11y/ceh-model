@@ -132,9 +132,9 @@ await sc(b,'#вход Приглашение: открыли — сгорело;
 
 await sc(b,'#выплаты Смена графика не меняет прошлое: заработок за прошлые дни и прошлые выходы те же',async p=>{
   const r=await ev(p,()=>{const R0=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total,d0=[...Array(14)].map((_,i)=>schedWorks('s5',addDays(TODAY,-14+i)));
-    ST.role='loader';ST.tab='me';render();const b=[...document.querySelectorAll('.sdpat button')].find(x=>x.textContent==='2/2');b.click();
+    ST.role='loader';ST.tab='me';render();const pick=v=>{const s=document.querySelector('#screen select.scp');s.value=v;s.dispatchEvent(new Event('change'))};pick('2/2');
     const R1=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total,d1=[...Array(14)].map((_,i)=>schedWorks('s5',addDays(TODAY,-14+i)));
-    [...document.querySelectorAll('.sdpat button')].find(x=>x.textContent==='Без графика').click();const R2=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total;
+    pick('free');const R2=(payRows(PAY_FROM(),addDays(TODAY,-1)).find(r=>r.x.id==='s5')||{total:0}).total;
     return {R0,R1,R2,d0,d1,pat:SCH().pat.s5.t}});
   eq(r.pat,'free','график не поменялся');eq(r.d1,r.d0,'прошлые выходы после смены графика');eq(r.R1,r.R0,'заработок за прошлое после «2/2»');eq(r.R2,r.R0,'заработок за прошлое после «Без графика»');});
 
@@ -290,6 +290,14 @@ await sc(b,'#заказы У директора в «Заказах» один �
     const out={};for(const f of ['new','done','all']){ST.filter=f;render();out[f]={tiles:document.querySelectorAll('#screen .ocard.click, #screen .ord').length,rows:document.querySelectorAll('#screen .bdr').length}}
     ST.filter='work';ST.detail=ST.orders.find(o=>o.stage==='new').id;render();const mv=[...document.querySelectorAll('#screen button')].some(b=>/Перенос/.test(b.textContent));ST.detail=null;return {rows,seg,out,mv}});
   eq(r.seg,false,'сегмент справа от поиска');ok(r.rows<=3,'рядов кнопок: '+r.rows);for(const f of ['new','done','all']){ok(r.out[f].rows>0,f+': нет строк');eq(r.out[f].tiles,0,f+': плитки')}ok(r.mv,'в карточке нет «Перенос»');});
+
+await sc(b,'#смена Профиль фасовщика: одна сетка, подмена — из окна своего дня, другой берёт «Возьму»',async p=>{
+  const r=await ev(p,()=>{ST.role='packer';(ST.meId=ST.meId||{}).packer='s2';ST.tab='me';render();const grids=document.querySelectorAll('#screen .scg').length,cards=document.querySelectorAll('#screen .sdp').length;
+    const d=schedDays(14).find(x=>x>TODAY&&schedWorks('s2',x));schedDaySheet('packer',staffById('s2'),d,render);const sh=[...document.querySelectorAll('.sheet')].pop();[...sh.querySelectorAll('button')].find(b=>/Попросить подмену/.test(b.textContent)).click();
+    document.querySelectorAll('.ov').forEach(x=>x.remove());render();const mark=[...document.querySelectorAll('#screen .sdc.swp')].length;
+    ST.meId.packer='s4';render();const take=[...document.querySelectorAll('#screen button')].find(b=>b.textContent==='Возьму');take&&take.click();
+    return {grids,cards,mark,took:!!take,s4:schedWorks('s4',d),s2:schedWorks('s2',d),title:roleName('packer')}});
+  eq(r.grids,1,'сеток в профиле');eq(r.cards,0,'старых карточек расписания');ok(r.mark>0,'просьба о подмене не видна в сетке');ok(r.took,'нет «Возьму» у другого');eq([r.s4,r.s2],[true,false],'после подмены');eq(r.title,'Фасовщик','шапка');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

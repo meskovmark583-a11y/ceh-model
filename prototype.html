@@ -737,7 +737,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .odtot{display:flex;flex-direction:column;gap:2px;border-top:1px solid #eee;padding-top:8px;margin-top:2px}.odbx{font-size:13px;color:#57534E}.odbx.warn{color:#B45309;font-weight:600}
 .odrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.odrow b{text-align:right;font-weight:600}.odedit{margin:6px 0 10px;width:100%}
 .odmore{margin:4px 0 10px}.odmore>summary{cursor:pointer;color:#3d6aa8;font-size:14px;padding:8px 0;list-style:none}.odmore>summary::-webkit-details-marker{display:none}.odmore>summary::before{content:"▸ "}.odmore[open]>summary::before{content:"▾ "}
-.sdc.hlp{font-size:10.5px;font-weight:600;overflow:hidden}.sdc.hlp.on{background:#E6EEF8;color:#2f4f7a}.sdc.hlp.ask{outline:2px dashed #d97706}
+.sdc.hlp{font-size:10.5px;font-weight:600;overflow:hidden}.sdc.hlp.on{background:#E6EEF8;color:#2f4f7a}.sdc.swp{background:#FEF3C7;color:#B45309;font-weight:700}.sdc.hlp.ask{outline:2px dashed #d97706}
 </style>
 </head>
 <body>
@@ -779,7 +779,7 @@ const STAGES = [
   { code: "pack", title: "Сборка", role: "packer", fields: [{ code: "boxes", title: "Коробок" }, { code: "pcs", title: "Фактически собрано, шт" }] },
   { code: "ship", title: "Отгрузка", role: "loader", fields: [] }
 ];
-const ROLES = [["roaster", "Обжарщик"], ["assistant", "Ассистент обжарщика"], ["keeper", "Кладовщик"], ["labeler", "Расклейщица"], ["packer", "Фасовщик (старший смены)"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
+const ROLES = [["roaster", "Обжарщик"], ["assistant", "Ассистент обжарщика"], ["keeper", "Кладовщик"], ["labeler", "Расклейщица"], ["packer", "Фасовщик"], ["loader", "Грузчик"], ["manager", "Менеджер по продажам"], ["boss", "Директор"]];
 const ADMIT = { go: ["Грузим", "ok"], nopay: ["Грузим без оплаты", "ok"], noship: ["Сборка без отгрузки", "warn"], stop: ["Не грузим", "bad"] };
 // «Не грузим»: цех не собирает и не отгружает; «Сборка без отгрузки»: собирают, но грузчику не отдают; «Грузим без оплаты»: как «Грузим», менеджер и директор видят пометку
 function lockedFor(o, code) { return (o.admit === "stop" && (code === "pack" || code === "ship")) || (o.admit === "noship" && code === "ship"); }
@@ -3341,7 +3341,10 @@ function schedGrid(role, opts) {
         onclick: ed(x.id) && d >= TODAY ? () => roastDaySheet(x.id, d) : null }, sh ? (sh === "day" ? "Д" : "Н") : "", sh && a ? h("small", {}, a[0]) : null); }
     const w = schedWorks(x.id, d), ov = SCH().ov[x.id + "|" + d] != null;
     if ((patAt(x.id, d) || {}).t === "free" && !ed(x.id)) return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
-    return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : ""),
+    const sw = SWAPS().find(q => q.from === x.id && q.d === d && !q.by), self = ST.role !== "boss" && ed(x.id) && d >= TODAY;
+    if (self) return h("button", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (sw ? " swp" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работаю" : "выходной") + (sw ? " · прошу подмену" : ""),
+      onclick: () => schedDaySheet(role, x, d, opts.redraw || render) }, sw ? "?" : w ? "✓" : "");
+    return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (sw ? " swp" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : "") + (sw ? " · просит подмену" : ""),
       onclick: ed(x.id) ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
   const hcell = d => { const L = leadOn(d), hp = helperOf(d), can = L && d >= addDays(TODAY, -6) && (ST.role === "boss" || canSched(L.id));
     return h(can ? "button" : "span", { class: "sdc hlp" + (hp ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : "") + (L && d <= TODAY && !helperChosen(d) ? " ask" : ""), title: L ? (hp ? "помощник: " + hp.name : "без помощника") : "",
@@ -3394,9 +3397,12 @@ VIEWS.me = function (body) {
 function schedNodes(role, me, redraw) {
   const roast = role === "roaster";
   const hint = roast ? "Нажмите на свой день — выберите смену (день или ночь) и ассистента. Буква под Д/Н — первая буква имени ассистента. Смены сразу встают в график обжарки."
-    : role === "packer" ? "Каждый ведёт своё расписание: выберите график — дни встанут сами, нажатие на день меняет его один раз. Старшие смены работают 4/3 (Пн–Чт) и 3/4 (Пт–Вс). Старший нажимает на свой день и отмечает, кто работал с ним."
+    : role === "packer" ? "Нажмите на свой день: работаю или выходной, помощник (у старшего) и «Попросить подмену». Строка «Помощник» — кто выходит со старшим, выработка 50/50."
     : "Выберите график и при необходимости поменяйте отдельный день.";
-  const out = [h("div", { class: "mut" }, hint), roast ? schedGrid(role, { edit: true, redraw }) : schedEditor(role, redraw, me)];
+  // владелец 19.12: в профиле — одна сетка, как у директора (месяц, вбок). Свой день — нажатием: работаю/выходной, помощник, «Попросить подмену»
+  const asks = !roast && me ? SWAPS().filter(q => q.role === role && q.d >= TODAY && !q.by && q.from !== me.id) : [];
+  const out = [h("div", { class: "mut" }, hint), ...asks.map(q => h("div", { class: "swr" }, h("span", {}, h("b", {}, sname(q.from)), " просит подмену · " + dayName(q.d).slice(0, 2) + " " + fmtD(q.d) + (q.note ? " · " + q.note : "")),
+      h("button", { class: "b s g", onclick: () => { swapTake(q, me.id); redraw(); } }, "Возьму"))), h("div", { class: "scwrap" }, schedGrid(role, { edit: true, redraw, me }))];
   if (roast && me) { const D = schedDays(14).filter(d => d >= TODAY && roastShiftOf(me.id, d)), sel = h("select", { "aria-label": "Ассистент на все смены" }, asstNames().map(n => h("option", { value: n }, n)));
     out.push(h("div", { class: "scasst" }, h("b", {}, "Если ассистент всю неделю один"),
       D.length ? h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;align-items:center" }, sel, h("button", { class: "b s g", onclick: () => { D.forEach(d => setRoastAsst(d, roastShiftOf(me.id, d), sel.value)); say("Ассистент " + sel.value + " — во всех ваших сменах: " + D.length); redraw(); } }, "Поставить во все мои смены (" + D.length + ")"))
@@ -3424,10 +3430,12 @@ function schedDaySheet(role, me, d, redraw) { const S = SCH(), box = h("div", { 
   const flip = (sid, v) => { const key = sid + "|" + d; delete S.ov[key]; if (schedWorks(sid, d) !== v) S.ov[key] = v; delete ST.crews[role]; };
   const draw = () => { const w = schedWorks(me.id, d);
     box.replaceChildren(h("div", { class: "seg2" }, [[true, "Работаю"], [false, "Выходной"]].map(([v, t]) => h("button", { class: w === v ? "on" : "", onclick: () => { flip(me.id, v); draw(); } }, t))),
-      w ? h("label", {}, "Помощник в этот день") : h("div", { class: "mut" }, "Выходной: в этот день вас в смене нет."),
-      w ? h("div", { class: "sdpat" }, [...others.filter(x => !x.lead).map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: ((helperOf(d) || {}).id || "") === id ? "on" : "", onclick: () => { setHelper(d, id); draw(); } }, t))) : null,
-      w ? h("div", { class: "mut" }, "Выработка смены делится 50/50. На все смены недели — кнопкой ниже.") : null,
-      w && role === "packer" ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { const id = (helperOf(d) || {}).id || "", W = schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(me.id, x)); W.forEach(x => setHelper(x, id)); draw(); say((id ? sname(id).split(" ")[0] : "Без помощника") + " — на все ваши смены недели: " + W.length); } }, "Этого помощника — на все мои смены недели") : null); };
+      !w ? h("div", { class: "mut" }, "Выходной: в этот день вас в смене нет.") : null, w && role === "packer" && me.lead ? h("label", {}, "Помощник в этот день") : null,
+      w && role === "packer" && me.lead ? h("div", { class: "sdpat" }, [...others.filter(x => !x.lead).map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: ((helperOf(d) || {}).id || "") === id ? "on" : "", onclick: () => { setHelper(d, id); draw(); } }, t))) : null,
+      w && role === "packer" && me.lead ? h("div", { class: "mut" }, "Выработка смены делится 50/50. На все смены недели — кнопкой ниже.") : null,
+      w && d >= TODAY && ST.role !== "boss" ? (q => q ? h("div", { class: "swr" }, h("span", {}, q.by ? "Подмена: выходит " + sname(q.by) + " ✓" : "Вы просите подмену — ждём, кто возьмёт"), q.by ? null : h("button", { class: "b s", onclick: () => { ST.swaps = SWAPS().filter(z => z !== q); draw(); } }, "Отменить"))
+        : h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { SWAPS().push({ id: Date.now(), role, from: me.id, d, note: "", by: null }); draw(); say("Просьба о подмене отправлена: её увидят остальные"); } }, "Попросить подмену на этот день"))(SWAPS().find(q => q.from === me.id && q.d === d)) : null,
+      w && role === "packer" && me.lead ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { const id = (helperOf(d) || {}).id || "", W = schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(me.id, x)); W.forEach(x => setHelper(x, id)); draw(); say((id ? sname(id).split(" ")[0] : "Без помощника") + " — на все ваши смены недели: " + W.length); } }, "Этого помощника — на все мои смены недели") : null); };
   draw(); sheet(dayName(d) + " " + fmtD(d) + " · " + me.name.split(" ")[0], [box], close => [h("button", { class: "b g", onclick: () => { close(); redraw(); } }, "Готово")]); }
 function schedEditor(role, redraw, me0) {
   const D = schedDays(14), ppl = ST.staff.filter(x => hasRole(x, role)), S = SCH(), done = () => { delete ST.crews[role]; redraw(); };
