@@ -2332,7 +2332,7 @@ function boxInSheet() { const B = BX(), kind = h("select", { "aria-label": "Ка
   sheet("Приход коробок", [h("label", {}, "Какие", kind), h("label", {}, "Сколько, шт", q)], close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const v = parseInt(q.value, 10);
     if (!(v > 0) || v > 100000) return warn("Сколько штук — целое число больше нуля"); const b = B.kinds[kind.value]; b.left += v; b.full = b.left; B.log.unshift({ d: TODAY, kind: kind.value, v, t: "Приход" }); close(); render(); say("Коробки приняты: " + b.name + " +" + v); } }, "Принять")]); }
 function boxSetSheet() { const B = BX(), ins = {};
-  const BC = B.byClient = B.byClient || {}, custs = [...new Set([...ST.orders.map(o => o.customer), ...WS().map(c => c.name)])].sort(), bcBox = h("div", { class: "stack" });
+  const BC = JSON.parse(JSON.stringify(B.byClient || {})), custs = [...new Set([...ST.orders.map(o => o.customer), ...WS().map(c => c.name)])].sort(), bcBox = h("div", { class: "stack" });
   const drawBC = () => { const cl = h("select", { "aria-label": "Клиент" }, custs.filter(c => !BC[c]).map(c => h("option", { value: c }, c))), kg = h("input", { class: "inl", type: "number", min: "0.5", max: "50", step: "0.5", value: "8", "aria-label": "Кг в маленькой коробке" });
     bcBox.replaceChildren(h("div", { class: "ph3", style: "margin:4px 0 0" }, "Под клиента"), h("div", { class: "mut" }, "Маленькая коробка у этих клиентов фасуется по-другому — расход коробок считается по этому весу."),
       ...Object.entries(BC).map(([c, v]) => h("div", { class: "lr" }, h("span", { class: "ln" }, c), h("span", { class: "lq" }, "маленькая " + String(v.small).replace(".", ",") + " кг"), h("button", { class: "link", onclick: () => { delete BC[c]; drawBC(); } }, "убрать"))),
@@ -2346,7 +2346,7 @@ function boxSetSheet() { const B = BX(), ins = {};
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const s = parseFloat(ins.small.value), l = parseFloat(ins.large.value), ld = parseInt(ins.lead.value, 10), w = parseInt(ins.w.value, 10);
       if (!(s > 0 && s <= 50 && l > 0 && l <= 50)) return warn("Кг в коробке — от 0,5 до 50"); if (!(ld >= 1 && ld <= 60 && w >= 1 && w <= 60)) return warn("Дни — от 1 до 60");
       if (w < ld) return warn("Предупреждать нужно не позже, чем за срок доставки (" + ld + " дн.)");
-      B.kinds.small.cap = s; B.kinds.large.cap = l; B.lead = ld; B.warnDays = w; close(); render(); } }, "Сохранить")]); }
+      B.kinds.small.cap = s; B.kinds.large.cap = l; B.lead = ld; B.warnDays = w; B.byClient = BC; close(); render(); } }, "Сохранить")]); }
 function boxLogSheet() { const B = BX();
   sheet("Коробки · история", [h("div", { class: "wshl" }, h("span", { class: "wshh" }, "Дата"), h("span", { class: "wshh" }, "Что было"), h("span", { class: "wshh n" }, "шт"), h("span", { class: "wshh n" }, "какие"),
     B.log.slice(0, 80).map(x => [h("span", { class: "mut" }, fmtD(x.d)), h("span", {}, x.t), h("b", { class: "n " + (x.v > 0 ? "wsplus" : "wsminus") }, (x.v > 0 ? "+" : "−") + fmtNum(Math.abs(x.v))), h("span", { class: "n mut" }, B.kinds[x.kind].name)]).flat())],

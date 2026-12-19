@@ -253,5 +253,12 @@ await sc(b,'#зерно Баланс: сквозная неделя (приём�
     for(const [cur,was,ad] of [[L.g,L0.g,add.green],[L.r,L0.r,add.roasted]])for(const k2 of new Set([...Object.keys(cur),...Object.keys(was),...Object.keys(ad)])){const d=(cur[k2]||0)-(was[k2]||0);if(Math.abs(d-(ad[k2]||0))>0.05)bad.push(k2+': '+d+' vs '+(ad[k2]||0))}return bad});
   eq(r,[],'баланс зерна');});
 
+await sc(b,'#коробки О2: «+ клиент» и «убрать» в настройках — только по «Сохранить»; «Отмена» их не применяет',async p=>{
+  const r=await ev(p,()=>{const B=BX(),was=JSON.stringify(B.byClient);ST.role='boss';render();boxSetSheet();const sh=()=>[...document.querySelectorAll('.sheet')].pop();
+    const add=()=>[...sh().querySelectorAll('button')].find(x=>x.textContent==='+ клиент').click(),cancel=()=>[...sh().querySelectorAll('button')].find(x=>x.textContent==='Отмена').click(),save=()=>[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();
+    add();[...sh().querySelectorAll('button')].filter(x=>x.textContent==='убрать')[0].click();cancel();const afterCancel=JSON.stringify(B.byClient);
+    boxSetSheet();add();save();const afterSave=Object.keys(BX().byClient).length;return {was,afterCancel,afterSave,n0:Object.keys(JSON.parse(was)).length}});
+  eq(r.afterCancel,r.was,'после «Отмена» настройки клиентов');eq(r.afterSave,r.n0+1,'после «Сохранить» клиентов');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
