@@ -6,6 +6,13 @@ const STEPS=+process.argv[2]||400, SEEDS=(process.argv[3]||'1,2').split(',').map
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // аудит 19.12: баланс зерна — по каждому сорту зелёного и готового «было + записи журнала движений = стало»; иначе зерно изменилось без записи (потеря)
 const LSNAP=()=>{const g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});window.__L0={g,r:{...ST.roasted},ids:ST.moves.map(m=>m.id)}};
+// аудит 19.12: журнал действий — изменились данные цеха, а записи «кто что сделал» нет → действие не попало в историю
+const DSNAP=()=>{audInit();const O=ST.orders.map(o=>{const {pk,...r}=o;return r});const W=(ST.ws||[]).map(c=>({log:c.log.length,packs:c.packs,via:[c.via,...c.lines.map(l=>l.via)],lab:(c.labLog||[]).length,rc:c.lines.map(l=>l.parts),lb:c.weeks.map(w=>(w.labels||[]).length)}));
+  const S={orders:O,moves:ST.moves.length,plan:ST.plan,crew:ST.crew,sched:ST.sched,swaps:ST.swaps,paid:ST.paid,staff:ST.staff.map(x=>[x.id,x.roles,x.lead,x.noApp,x.contact,x.name]),boxes:ST.boxes&&[ST.boxes.kinds,ST.boxes.byClient,ST.boxes.lead,ST.boxes.warnDays],ws:W,shifts:(ST.shifts||[]).length,rc:ST.rcOver,bm:ST.blendMode,raw:(ST.raw||[]).map(r=>r.name),green:ST.green,greenIn:ST.greenIn};
+  const out={};for(const [k,v] of Object.entries(S))out[k]=JSON.stringify(v===undefined?null:v);return out};
+const ASNAP=()=>{window.__D0=window.DSNAP();window.__A0=(ST.audit||[]).length};
+const ACHECK=()=>{if(!window.__D0)return ['журнал: нет снимка'];const D=window.DSNAP(),ch=Object.keys(D).filter(k=>D[k]!==window.__D0[k]),n=(ST.audit||[]).length;const r=ch.length&&n===window.__A0?['изменилось без записи в журнал действий: '+ch.join(', ')]:[];
+  const last=(ST.audit||[]).slice(0,n-window.__A0).filter(e=>!e.sid);if(last.length)r.push('запись журнала без сотрудника: '+last.map(e=>e.act).join(', '));window.__D0=D;window.__A0=n;return r};
 const CHECK=()=>{const bad=[];const ST_=ST;
  if(window.__L0){const L=window.__L0,ids=new Set(L.ids),g={};ST.green.forEach(x=>{const k=gkey(x);g[k]=(g[k]||0)+x.kg});const add={green:{},roasted:{}};
   ST.moves.filter(m=>!ids.has(m.id)).forEach(m=>{if(add[m.kind])add[m.kind][m.sort]=(add[m.kind][m.sort]||0)+m.delta});
@@ -54,7 +61,7 @@ for(const seed of SEEDS)for(const [label,role] of ROLES.filter(r=>!process.env.R
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept('x'));
   await p.goto(URL);await p.waitForTimeout(500);
   await p.getByRole('button',{name:label,exact:true}).first().click();await p.getByRole('button',{name:dev,exact:true}).first().click();
-  await p.evaluate(LSNAP);const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
+  await p.evaluate(LSNAP);await p.evaluate('window.DSNAP='+DSNAP.toString());await p.evaluate(ASNAP);const R=rng(seed*1000+role.length*7+dev.length);const hist=[];
   for(let s=0;s<STEPS;s++){
     const pk=R();const handle=await p.evaluateHandle(pk=>{const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&!e.disabled};
       const sheet=document.querySelector('.sheet');const root=sheet&&pk<0.85?sheet:document.body;
@@ -72,8 +79,9 @@ for(const seed of SEEDS)for(const [label,role] of ROLES.filter(r=>!process.env.R
     }catch(e){hist.push('ошибка клика '+e.message.slice(0,60))}
     hist.push(info);total++;
     const bad=await p.evaluate(CHECK).catch(e=>['сбой проверки: '+e.message]);
+    {const ab=await p.evaluate(ACHECK).catch(e=>['сбой проверки журнала: '+e.message]);if(ab.length){if(process.env.AUDIT_COLLECT){for(const x of ab)(global.__miss=global.__miss||{})[role+' · '+info+' → '+x]=1}else bad.push(...ab)}}
     if(errs.length||bad.length){fails.push({role,dev,seed,step:s,errs:[...errs],bad,last:hist.slice(-(+process.env.HIST||8))});break}
   }
   await ctx.close();
 }
-await b.close();console.log('шагов нажато:',total,' сбоев:',fails.length);for(const f of fails)console.log(JSON.stringify(f,null,1));})()
+await b.close();if(global.__miss)console.log('ПРОПУСКИ ЖУРНАЛА:\n'+Object.keys(global.__miss).join('\n'));console.log('шагов нажато:',total,' сбоев:',fails.length);for(const f of fails)console.log(JSON.stringify(f,null,1));})()

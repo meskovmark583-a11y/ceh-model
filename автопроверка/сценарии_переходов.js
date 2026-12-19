@@ -129,7 +129,7 @@ await sc(b,'Роли: директор добавляет и убирает ро
   await p.locator('#screen .chip',{hasText:'Грузчик'}).click();
   yes(/хотя бы одна роль/.test(await p.locator('.toast').innerText()),'убрана последняя роль');
   eq(await p.evaluate(()=>ST.staff.find(x=>x.id==='s3').roles.join(',')),'loader','последняя роль сохранена')});
-const partial=async p=>{const doc=await p.evaluate(()=>{const o=ST.orders.find(x=>x.stage==='pack'&&x.lines.length>=2&&!x.hold&&!x.problem&&x.admit==='go');return o&&o.doc});yes(!!doc,'нет заказа на сборке из двух позиций');
+const partial=async p=>{const doc=await p.evaluate(()=>{ST.orders.forEach(x=>{if(x.taker==='packer')x.taker=null});const o=ST.orders.find(x=>x.stage==='pack'&&!x.taker&&x.lines.length>=2&&!x.hold&&!x.problem&&x.admit==='go');return o&&o.doc});yes(!!doc,'нет заказа на сборке из двух позиций');
   await take(p,'packer',doc);await p.getByRole('button',{name:/Собрать заказ/}).first().click();
   await p.getByRole('button',{name:/Сделано частично/}).click();
   const q=await p.evaluate(d=>ST.orders.find(x=>x.doc===d).lines[0][1],doc);

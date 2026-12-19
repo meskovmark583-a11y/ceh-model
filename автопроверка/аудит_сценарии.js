@@ -310,5 +310,13 @@ await sc(b,'#опт Дозатор/конвейер: наклейки и пак�
     return {need,exp,via:L.map(e=>e.via),bc:bc0-wsPacks(c)[lc.id],bd:bd0-wsPacks(c)[ld.id],ins,doser:c.lines.filter(l=>wsVia(c,l)==='doser').length}});
   eq(r.need,r.exp,'наклеек нужно — только дозатор');eq(r.via,['doser','doser'],'на чём фасовали');ok(r.bd>0,'пакеты дозатора не списались');eq(r.ins,r.doser,'полей у расклейщицы (только дозатор)');});
 
+await sc(b,'#журнал Каждое действие — в журнале с сотрудником и временем; правка заказа — в истории заказа',async p=>{
+  const r=await ev(p,()=>{ST.role='manager';const o=ST.orders.find(x=>x.stage==='label');ST.detail=null;render();editSheet(o);const sh=[...document.querySelectorAll('.sheet')].pop();
+    const q=sh.querySelector('input[type=number]');q.value=String(+q.value+2);q.dispatchEvent(new Event('change',{bubbles:true}));[...sh.querySelectorAll('button')].find(b=>b.textContent==='Сохранить').click();
+    const e=AUD()[0];ST.role='packer';render();const o2=ST.orders.find(x=>x.stage==='pack'&&!x.taker);[...document.querySelectorAll('#screen button')];takeOrder(o2);render();
+    ST.role='boss';ST.tab='staff';ST.staffTab='audit';render();const txt=document.getElementById('screen').innerText;ST.detail=o.id;ST.tab='list';render();const hist=document.getElementById('screen').textContent;
+    return {act:e.act,sid:e.sid,text:e.text,ts:!!e.ts,hasAudTab:/Каждое действие в приложении/.test(txt),inHist:/История действий/.test(hist)&&/Правка заказа/.test(hist),last:AUD()[0].sid}});
+  eq(r.act,'order.edit','запись правки');eq(r.sid,'s6','кто правил');ok(/→/.test(r.text),'в записи нет «было → стало»: '+r.text);ok(r.ts,'нет времени');ok(r.hasAudTab,'нет журнала у директора');ok(r.inHist,'нет истории в заказе');ok(r.last,'последняя запись без сотрудника');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

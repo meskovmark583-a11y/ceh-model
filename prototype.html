@@ -77,7 +77,7 @@ body:not(.desk) .tabbar.many button{font-size:10px;padding:7px 0;overflow-wrap:a
 .lines{margin:0;padding-left:16px;font-size:14px}
 .pill{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;background:#e8ebe8;color:#33403b}
 .pill.ok{background:#dcefe8;color:#1d6b58}.pill.warn{background:#fdf0d5;color:#8a5200}.pill.bad{background:#fbe3e0;color:#b0281c}.pill.blue{background:#dbe9f7;color:#1f4f82}
-.acts{display:flex;gap:8px;margin-top:4px}
+.acts{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
 .b{flex:1;border:1px solid #c9cfca;background:#fff;border-radius:10px;min-height:var(--btn-h);padding:4px 8px;cursor:pointer;font-weight:500}
 .b.g{background:#2b8a63;color:#fff;border-color:#2b8a63}
 .b.s{flex:0 0 auto;min-height:36px;font-weight:400;font-size:14px}
@@ -740,6 +740,8 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .sdc.hlp{font-size:10.5px;font-weight:600;overflow:hidden}.sdc.hlp.on{background:#E6EEF8;color:#2f4f7a}.sdc.swp{background:#FEF3C7;color:#B45309;font-weight:700}.sdc.hlp.ask{outline:2px dashed #d97706}
 .olink{padding:0;font-weight:700;text-decoration:underline dotted;color:#3d6aa8}
 .wsrc{border-top:1px solid #eee;padding:8px 0 4px;display:flex;flex-direction:column;gap:4px}.wsrg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wsrg small{display:block;color:#78716C;font-size:11.5px}.wsrg b{font-size:15px}.wsvia{margin:4px 0}
+.audl{display:flex;flex-direction:column;gap:6px}.audr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline;font-size:13px;border-bottom:1px dashed #eee;padding-bottom:4px}.audt{color:#78716C;white-space:nowrap;font-variant-numeric:tabular-nums}.audw{white-space:nowrap}.audx{min-width:0}
+@media (max-width:520px){.ov{position:fixed}}   /* 19.12: на телефоне окно — по видимой части экрана, а не по всей высоте макета */
 </style>
 </head>
 <body>
@@ -1118,6 +1120,7 @@ function markDone(o, extraF) {
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
   if (code === "pack") boxPack(o, boxNeedLines(o.lines, o.customer), shift.boxes, "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
+  audit("stage.done", stageTitle(code) + " сдана · № " + o.doc.slice(-4) + (shift ? ": " + (shift.pcs || o.lines.reduce((a, l) => a + (+l[1] || 0), 0)) + " шт" + (shift.boxes ? ", коробок " + shift.boxes : "") : "") + " · смена: " + crewFor(code).map(id => sname(id).split(" ")[0]).join(" + "), [o.id]);
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
   if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say("По учёту готового не хватило: " + ng.map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
@@ -1186,13 +1189,17 @@ function editSheet(o) {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
       const lines = draft.filter(l => l[0] && l[1] > 0);
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
-      const changed = JSON.stringify(lines) !== JSON.stringify(o.lines);
+      const changed = JSON.stringify(lines) !== JSON.stringify(o.lines), before = JSON.parse(JSON.stringify({ lines: o.lines, ship: o.ship, customer: o.customer, addr: o.addr, deliv: o.deliv, cz: o.cz, reqs: o.reqs }));
       if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines; o.lines = lines; const L = settleShort(o); o.lines = l0; if (L.length) { say(shortMsg(L)); return; } }
       if (ship.value && ship.value !== o.ship) { o.ship0 = o.ship0 || o.ship; o.ship = ship.value; }
       o.customer = cust.value.trim(); o.base = base.value; o.deliv = deliv.value === "—" ? "" : deliv.value; o.addr = addr.value.trim() || "—"; o.cz = cz.checked; o.sostav = sostav.value.trim();
       const rq = reqs.value.split("\n").map(x => x.trim()).filter(Boolean); o.reqs = rq.length ? rq : null;
       if (changed) { o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Досборка после правки заказа"); }
       o.edited = roleName(ST.role) + ", " + fmtD(TODAY);
+      { const was = Object.fromEntries(before.lines.map(l => [l[0], +l[1]])), now = Object.fromEntries(o.lines.map(l => [l[0], +l[1]])), short = n => n.replace(/, СТМ, /, " ").replace(/ гр$/, " г");
+        const dl = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(n => was[n] !== now[n]).map(n => short(n) + " " + (was[n] == null ? "добавлено " + now[n] : now[n] == null ? "убрано (было " + was[n] + ")" : was[n] + " → " + now[n]) + " шт");
+        const other = [before.ship !== o.ship ? "отгрузка " + fmtD(before.ship) + " → " + fmtD(o.ship) : "", before.customer !== o.customer ? "клиент: " + o.customer : "", before.addr !== o.addr ? "адрес: " + o.addr : "", before.deliv !== o.deliv ? "доставка: " + (o.deliv || "—") : "", before.cz !== o.cz ? "Честный знак: " + (o.cz ? "да" : "нет") : "", JSON.stringify(before.reqs) !== JSON.stringify(o.reqs) ? "требования клиента" : ""].filter(Boolean);
+        audit("order.edit", "Правка заказа № " + o.doc.slice(-4) + ": " + ([...dl, ...other].join("; ") || "без изменений"), [o.id]); }
       unlock(o, tk); close(); say("Заказ исправлен"); } }, "Сохранить")]);
   guardSheet(o, tk, ovE);
 }
@@ -1540,7 +1547,8 @@ const VIEWS_DETAIL = function (body) {
         ST.role === "boss" ? h("button", { class: "link", style: "padding:0", onclick: () => needSheet(o) }, "✎ поправить") : null); })() : null),
     vals.length ? [h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v)))] : null,
     BX().byClient && BX().byClient[o.customer] ? h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг") : null,
-    (o.hist || []).length ? [h("div", { class: "ph3" }, "История"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1])))))] : null));
+    (o.hist || []).length ? [h("div", { class: "ph3" }, "Этапы"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1])))))] : null));
+  { const L = AUD().filter(e => (e.ref || []).includes(o.id)); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
 };
 
@@ -2112,7 +2120,7 @@ function wsPacksSheet(c) { const ins = {};
     c.lines.some(l => wsVia(c, l) === "conveyor") ? h("div", { class: "mut" }, "На конвейере (наклейки не нужны): " + c.lines.filter(l => wsVia(c, l) === "conveyor").map(l => l.item).join(", ")) : null],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const m = c.lines.filter(l => ins[l.id]).map(l => [l, parseInt(ins[l.id].value, 10) || 0]).filter(x => x[1]);
       if (!m.length) return warn("Впишите, сколько пакетов наклеили"); if (m.some(x => !(x[1] > 0) || x[1] > 100000)) return warn("Пакетов — целое число больше нуля");
-      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item); }); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
+      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item); }); audit("labels", "Наклеила пакеты · " + c.name + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " — " + v + " шт").join("; ")); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
 // фасовщику и расклейщице в «Опте» вместо зерна — когда жарят их зерно, сколько готового и пакетов
 function wsReadyBox(c) { const P = wsPacks(c), R = Object.keys(ST.plan).filter(k => { const q = ST.plan[k]; return q.ws === c.id && !posClosed(q) && kparts(k).d >= TODAY; }).sort((a, b) => kparts(a).d.localeCompare(kparts(b).d));
   // владелец 19.12: читаемее — по позиции: способ фасовки, сколько осталось, обжарено, пакетов с наклейкой против нужного
@@ -2173,6 +2181,7 @@ function wsRecordSheet(c) {
         const bk = boxKind(l.item), bn = bk ? Math.ceil(v / boxCap(bk, c.name)) : 0; if (bn) boxTake({ [bk]: bn }, "Опт · " + c.name + " · нед. " + o.wk);
         const pk = via[l.id] === "doser" ? Math.min(wsPacks(c)[l.id] || 0, Math.round(v / (unitKg(l.item) || 1))) : 0; wsPacks(c)[l.id] = (wsPacks(c)[l.id] || 0) - pk;
         c.log.push({ d: TODAY, ts, wk: o.wk, line: l.id, kg: v, use: u, mix: l.mix === "roasted", box: bk ? { [bk]: bn } : null, packs: pk, via: via[l.id], who: roleName(ST.role), crew: crewOf("packer").slice() }); });
+      audit("ws.record", "Опт · " + c.name + " · нед. " + o.wk + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " " + fmtKg(v) + " (" + WSVIA[via[l.id]].toLowerCase() + ")").join("; ") + " · смена: " + crewOf("packer").map(id => sname(id).split(" ")[0]).join(" + "));
       close(); say("Записано в заказ недели " + o.wk + ": " + fmtKg(r2(m.reduce((a, x) => a + x[1], 0)))); } }, "Записать")]);
 }
 function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
@@ -3193,7 +3202,7 @@ const PAYR = { roaster: ["Обжарщик", "₽ за кг готового"], 
 const EARN = () => ST.earn || (ST.earn = EARN0());
 const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
 function earnAdd(d, sid, kind, qty, note, key) { if (!sid || !(qty > 0)) return 0; const rate = PAY().rates[kind] || 0, sum = Math.round(qty * rate * 100) / 100;
-  if (key && EARN().some(e => e.key === key)) return 0; EARN().push({ d, sid, kind, qty: r2(qty), rate, sum, note, key: key || null }); return sum; }
+  if (key && EARN().some(e => e.key === key)) return 0; EARN().push({ d, sid, kind, qty: r2(qty), rate, sum, note, key: key || null, ts: d === TODAY ? nowTs() : null }); return sum; }
 const asstId = name => (ST.staff.find(x => hasRole(x, "assistant") && x.name.split(" ")[0] === (name || "").split(" ")[0]) || {}).id;
 // демо: начисления за прошлые три недели
 function EARN0() { const E = [], R = PAY0().rates; let seed = 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -3349,7 +3358,7 @@ function setRoastAsst(d, sh, name) { const C = ST.crew = ST.crew || {}, k = ckey
   shiftKeys("Беска", d, sh).forEach(q => { const p = ST.plan[q]; if (!p.fact) p.asst = name || null; }); }
 // владелец 16.12: обжарщик нажимает на день — и выбирает смену и ассистента в одном окне
 function roastDaySheet(sid, d) { let sh = roastShiftOf(sid, d); const box = h("div", { class: "stack" });
-  const draw = () => { const a = sh ? shCrew("Беска", d, sh).asst || "" : "", taken = x => { const r = shCrew("Беска", d, x).roaster; return r && r !== sid ? sname(r) : null; };
+  const draw = () => { audTick(); const a = sh ? shCrew("Беска", d, sh).asst || "" : "", taken = x => { const r = shCrew("Беска", d, x).roaster; return r && r !== sid ? sname(r) : null; };
     box.replaceChildren(...[h("div", { class: "seg2" }, [["day", "День 10–20"], ["night", "Ночь 20–6"], [null, "Выходной"]].map(([k, t]) => h("button", { class: sh === k ? "on" : "", disabled: !!(k && taken(k)), title: k && taken(k) ? "уже взял " + taken(k) : "", onclick: () => { setRoastShift(sid, d, k); sh = roastShiftOf(sid, d); draw(); } }, t + (k && taken(k) ? " · " + taken(k) : "")))),
       sh ? h("label", {}, "Ассистент в эту смену") : h("div", { class: "mut" }, "Выходной: в эту смену вас в графике нет."),
       sh ? h("select", { "aria-label": "Ассистент", onchange: e => { setRoastAsst(d, sh, e.target.value); } }, h("option", { value: "" }, "— без ассистента"), asstNames().map(n => h("option", { value: n, selected: n === a }, n))) : null].filter(Boolean)); };
@@ -3430,7 +3439,8 @@ VIEWS.me = function (body) {
     h("div", { class: "row sp", style: "align-items:center;margin-top:6px" }, h("div", { class: "ph3", style: "margin:0" }, "Моё расписание"),
       free ? h("button", { class: "b s" + (cameOn(me.id, TODAY) ? "" : " g"), onclick: () => { const C = ST.came = ST.came || {}, k = me.id + "|" + TODAY; if (C[k]) delete C[k]; else C[k] = true; delete ST.crews[role]; render(); } }, cameOn(me.id, TODAY) ? "✓ Я на смене сегодня" : "Я пришёл на смену") : null),
     ...schedNodes(role, me, () => render()),
-    h("div", { class: "ph3" }, "Что я сделал"), Em.length ? h("div", { class: "ocard" }, [...Em].reverse().slice(0, 12).map(e => h("div", { class: "row sp", style: "gap:8px;flex-wrap:nowrap" }, h("span", { class: "mut", style: "flex:none" }, fmtD(e.d)), h("span", { style: "flex:1;min-width:0" }, e.note || e.kind), h("b", { style: "flex:none" }, rub(e.sum))))) : h("div", { class: "mut" }, free ? "Без графика: смена засчитывается, когда вы записали объём." : "За 30 дней записей нет.")].filter(Boolean));
+    h("div", { class: "ph3" }, "Что я сделал"), Em.length ? h("div", { class: "ocard" }, [...Em].reverse().slice(0, 12).map(e => h("div", { class: "row sp", style: "gap:8px;flex-wrap:nowrap" }, h("span", { class: "mut", style: "flex:none" }, fmtD(e.d) + (e.ts ? " " + mskTime(e.ts) : "")), h("span", { style: "flex:1;min-width:0" }, e.note || e.kind), h("b", { style: "flex:none" }, rub(e.sum))))) : h("div", { class: "mut" }, free ? "Без графика: смена засчитывается, когда вы записали объём." : "За 30 дней записей нет."),
+    h("div", { class: "ph3" }, "Мои действия"), h("div", { class: "ocard" }, audRows(AUD().filter(e => e.sid === me.id).slice(0, 15), false))].filter(Boolean));
 };
 // расписание для профиля и окна «📅»: сетка + пояснение, у обжарщика — ассистент на все смены одной кнопкой
 function schedNodes(role, me, redraw) {
@@ -3467,7 +3477,7 @@ function swapAsk(role, me, redraw) { const D = schedDays(14).filter(d => d >= TO
 // старший смены: его день — работаю / выходной и «кто со мной» (отметка ставит человеку этот день в расписание и в смену для оплаты)
 function schedDaySheet(role, me, d, redraw) { const S = SCH(), box = h("div", { class: "stack" }), others = ST.staff.filter(x => hasRole(x, role) && x.id !== me.id);
   const flip = (sid, v) => { const key = sid + "|" + d; delete S.ov[key]; if (schedWorks(sid, d) !== v) S.ov[key] = v; delete ST.crews[role]; };
-  const draw = () => { const w = schedWorks(me.id, d);
+  const draw = () => { audTick(); const w = schedWorks(me.id, d);
     box.replaceChildren(h("div", { class: "seg2" }, [[true, "Работаю"], [false, "Выходной"]].map(([v, t]) => h("button", { class: w === v ? "on" : "", onclick: () => { flip(me.id, v); draw(); } }, t))),
       !w ? h("div", { class: "mut" }, "Выходной: в этот день вас в смене нет.") : null, w && role === "packer" && me.lead ? h("label", {}, "Помощник в этот день") : null,
       w && role === "packer" && me.lead ? h("div", { class: "sdpat" }, [...others.filter(x => !x.lead).map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: ((helperOf(d) || {}).id || "") === id ? "on" : "", onclick: () => { setHelper(d, id); draw(); } }, t))) : null,
@@ -3533,9 +3543,9 @@ const VIEWS_STAFF0 = function (body) {
   })));
 };
 VIEWS.staff = function (body) {
-  const T = [["people", "Список"], ["sched", "Расписание"], ...(ST.role === "boss" ? [["pay", "Зарплата"]] : []), ...(["boss", "manager"].includes(ST.role) ? [["shifts", "Журнал смен"]] : [])], cur = T.some(t => t[0] === ST.staffTab) ? ST.staffTab : "people";
-  if (T.length > 1) body.append(h("div", { class: "seg2", style: "margin-bottom:10px" }, T.map(([k, t]) => h("button", { class: cur === k ? "on" : "", onclick: () => { ST.staffTab = k; render(); } }, t))));
-  if (cur === "pay") payView(body); else if (cur === "sched") schedView(body); else if (cur === "shifts") { body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Кто нажал «Завершить смену», сколько собрали и сколько начислено. Это основание для зарплаты; исправить запись нельзя.")); shiftsTable(body); } else VIEWS_STAFF0(body); };   // владелец 12.12: закрытые смены
+  const T = [["people", "Список"], ["sched", "Расписание"], ...(ST.role === "boss" ? [["pay", "Зарплата"]] : []), ...(["boss", "manager"].includes(ST.role) ? [["shifts", "Журнал смен"]] : []), ...(ST.role === "boss" ? [["audit", "Действия"]] : [])], cur = T.some(t => t[0] === ST.staffTab) ? ST.staffTab : "people";
+  if (T.length > 1) body.append(h("div", { class: "seg2", style: "margin-bottom:10px;flex-wrap:wrap" }, T.map(([k, t]) => h("button", { class: cur === k ? "on" : "", onclick: () => { ST.staffTab = k; render(); } }, t))));
+  if (cur === "pay") payView(body); else if (cur === "audit") auditView(body); else if (cur === "sched") schedView(body); else if (cur === "shifts") { body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Кто нажал «Завершить смену», сколько собрали и сколько начислено. Это основание для зарплаты; исправить запись нельзя.")); shiftsTable(body); } else VIEWS_STAFF0(body); };   // владелец 12.12: закрытые смены
 function VIEWS_EMPL(body) {
   const x = staffById(ST.empl), tasks = tasksOf(x.id);
   body.append(h("button", { class: "link", onclick: () => { ST.empl = null; render(); } }, "‹ Все сотрудники"),
@@ -3560,6 +3570,7 @@ function VIEWS_EMPL(body) {
   tasks.forEach(t => body.append(h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + t.o.doc), h("span", { class: "mut" }, fmtD(t.date))), h("div", { class: "mut" }, t.o.customer + " · " + stageTitle(t.code) + (t.kind === "part" ? " · частично" : "") + (t.qty ? " · " + t.qty : "")))));
   if (hasRole(x, "roaster")) { const W = mondayOf(TODAY), mine = weekCells(W).filter(k => ST.plan[k].roaster === x.id).sort((p, q) => kparts(p).d.localeCompare(kparts(q).d) || cellOrder(p) - cellOrder(q));
     body.append(h("div", { class: "ph3" }, "Обжарка на этой неделе"), mine.length ? h("div", { class: "ocard" }, mine.map(k => h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, cellTitle(k)), h("span", { class: "mut", style: "white-space:nowrap" }, ST.plan[k].prod + (ST.plan[k].asst ? " · с " + ST.plan[k].asst : ""))))) : h("div", { class: "mut" }, "В графике этой недели не стоит")); }
+  if (["boss", "manager"].includes(ST.role)) body.append(h("div", { class: "ph3" }, "Действия сотрудника"), h("div", { class: "ocard" }, audRows(AUD().filter(e => e.sid === ST.empl).slice(0, 30), false)));   // 19.12
 }
 
 /* ---- «Что изменится»: короткая справка в окне действия — какие показатели поменяет это нажатие */
@@ -3585,6 +3596,7 @@ function effects(key, o) {
   return h("details", { class: "why" }, h("summary", {}, "ⓘ Что изменится"), h("ul", { class: "lines" }, L.map(t => h("li", {}, t))));
 }
 function render() {
+  audTick();   // 19.12: изменение мимо нажатия тоже попадёт в журнал
   try { planPost(); } catch (e) { console.error(e); }   // 17.12: начавшиеся смены — по плану
   WS();   // оптовые: их давальческое зерно лежит на общем складе
   const scr = document.getElementById("screen");
@@ -3762,7 +3774,37 @@ const hm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(
 const yldOf = f => f.inKg ? f.outKg / f.inKg * 100 : 0;
 const pct1 = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
 const r2 = n => Math.round(n * 100) / 100;
-const move = (kind, sort, delta, text, extra) => ST.moves.unshift({ id: Date.now() + Math.random(), ts: nowTs(), kind, sort, delta: r2(delta), text, ...(extra || {}) });
+// владелец 19.12: вся история — с сотрудником. who() — кто сейчас в приложении (роль + выбранный человек), audit() — запись в журнал действий
+const who = () => (meOf(ST.role) || {}).id || null;
+const AUD = () => ST.audit || (ST.audit = []);
+const mskTime = ts => new Date(ts).toLocaleTimeString("ru-RU", { timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit" });
+// любое нажатие, после которого изменились данные цеха, пишется само: кто, когда (МСК), какая кнопка, что изменилось.
+// Важные действия (правка заказа и т. п.) дополнительно пишут понятную запись сами — тогда автоматическая не дублируется.
+const AUDK = { orders: "заказы", moves: "журнал зерна", plan: "график обжарки", crew: "смены обжарки", sched: "расписание", swaps: "подмены", paid: "выплаты", staff: "сотрудники", boxes: "коробки", ws: "опт", shifts: "закрытие смен", rc: "рецептуры", bm: "смеси", raw: "сорта", green: "зелёное зерно", greenIn: "приход зелёного", earn: "начисления" };
+function audInit() { BX(); WS(); SWAPS(); PAID(); SCH(); EARN(); blendGreen("Смесь №2"); ST.crew = ST.crew || {}; ST.greenIn = ST.greenIn || []; ST.rcOver = ST.rcOver || {}; }   // ленивые данные — заранее, чтобы открытие экрана не считалось действием
+function audSnap() { audInit(); const S = { orders: ST.orders, moves: ST.moves.length, plan: ST.plan, crew: ST.crew, sched: ST.sched, swaps: ST.swaps, paid: ST.paid, staff: ST.staff, boxes: ST.boxes,
+    ws: ST.ws && ST.ws.map(c => [c.log.length, c.packs, c.via, c.lines, c.labLog, c.weeks.map(w => (w.labels || []).length), c.given]), shifts: (ST.shifts || []).length, rc: ST.rcOver, bm: ST.blendMode, raw: ST.raw, green: ST.green, greenIn: ST.greenIn, earn: (ST.earn || []).length };
+  const o = {}; Object.entries(S).forEach(([k, v]) => { o[k] = v === undefined ? undefined : JSON.stringify(v); }); o._ord = Object.fromEntries((ST.orders || []).map(x => [x.id, JSON.stringify(x)])); o._mv = ST.moves[0] && ST.moves[0].id; return o; }
+function audTick() { if (typeof ST === "undefined" || !ST.orders) return; const A = ST._audB, B = audSnap(), n = AUD().length;
+  if (A && n === ST._audN && ST._audL) { const ch = Object.keys(AUDK).filter(k => A[k] !== B[k]);
+    if (ch.length) { const ords = ST.orders.filter(o => A._ord[o.id] !== B._ord[o.id]), k0 = ST.moves.findIndex(m => m.id === A._mv), mv = ST.moves.slice(0, k0 < 0 ? 0 : k0);
+      const det = [ords.length ? "заказ" + (ords.length > 1 ? "ы" : "") + " № " + ords.map(o => o.doc.slice(-4)).join(", ") : "", mv.length ? mv.slice(0, 3).map(m => m.sort + " " + (m.delta > 0 ? "+" : "−") + fmtKg(Math.abs(m.delta))).join(", ") : "",
+        ...ch.filter(k => !["orders", "moves"].includes(k)).map(k => AUDK[k])].filter(Boolean);
+      audit("click", "«" + (ST._audL || "действие") + "» — " + det.join("; "), ords.map(o => o.id)); } }
+  ST._audB = B; ST._audN = AUD().length; }
+if (typeof window !== "undefined") {
+  const lab = e => { const t = e.target.closest && e.target.closest("button, select, input, label, .opt, summary"); if (!t || t.closest("#pult")) return null; return ((t.tagName === "SELECT" ? (t.getAttribute("aria-label") || "выбор") + ": " + (t.selectedOptions[0] || {}).text : t.textContent || t.getAttribute("aria-label") || t.placeholder || "") + "").replace(/\s+/g, " ").trim().slice(0, 50) || (t.type === "checkbox" ? (t.checked ? "поставил отметку" : "снял отметку") : "кнопка"); };
+  ["click", "change"].forEach(ev => { window.addEventListener(ev, e => { const l = lab(e); if (l == null) return; audTick(); ST._audL = l; }, true);   // прошлые изменения — на прошлое нажатие
+    window.addEventListener(ev, () => audTick(), false); }); }
+const audWho = e => { const x = staffById(e.sid); return x ? x.name.split(" ")[0] + " " + (x.name.split(" ")[1] || "")[0] + "." : roleName(e.role); };
+function audRows(L, withWho) { return L.length ? h("div", { class: "audl" }, L.map(e => h("div", { class: "audr" }, h("span", { class: "audt" }, fmtD(e.d) + " " + mskTime(e.ts)),
+  withWho ? h("b", { class: "audw" }, audWho(e)) : null, h("span", { class: "audx" }, e.text)))) : h("div", { class: "mut" }, "Пока нет записей."); }
+function auditView(body) { const sel = ST.audSid || "", L = AUD().filter(e => !sel || e.sid === sel);
+  body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Каждое действие в приложении: кто, когда (время московское — можно сверить с камерами) и что изменилось."),
+    h("label", { class: "mut", style: "display:flex;gap:6px;align-items:center;margin-bottom:8px" }, "Сотрудник", h("select", { "aria-label": "Чьи действия", onchange: e => { ST.audSid = e.target.value; render(); } }, h("option", { value: "" }, "все"), ST.staff.map(x => h("option", { value: x.id, selected: sel === x.id }, x.name)))),
+    h("div", { class: "ocard" }, audRows(L.slice(0, 200), true))); }
+function audit(act, text, ref) { AUD().unshift({ id: Date.now() + Math.random(), ts: nowTs(), d: TODAY, sid: who(), role: ST.role, act, text, ref: ref || null }); }
+const move = (kind, sort, delta, text, extra) => ST.moves.unshift({ id: Date.now() + Math.random(), ts: nowTs(), kind, sort, delta: r2(delta), text, sid: who(), ...(extra || {}) });
 const dmy = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear(); };
 const sgn = n => (n > 0 ? "+" : "−") + String(Math.abs(r2(n))).replace(".", ",") + " кг";
 const canFix = f => ST.role === "boss" || (ST.role === "roaster" && nowTs() - f.ts < FIX_MIN * 60000);
