@@ -274,5 +274,16 @@ await sc(b,'#коробки Неполная последняя коробка �
     return {large:n.large,log:B.log[0].t,txt:document.getElementById('screen').innerText,c}});
   eq(r.large,11,'10 полных + 2 кг → коробок');ok(/фасовщик указал/.test(r.log),'в истории коробок нет сверки: '+r.log);ok(/фасовщик указал/.test(r.txt),'в карточке заказа нет сверки');});
 
+await sc(b,'#смена Помощник фасовки: старший выбирает на день и на все смены недели; без выбора смену не закрыть; оплата 50/50',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';const d=TODAY,L=leadOn(d);setHelper(d,'');const before=helperChosen(d);delete ST.helperSet[d];helpersAll().forEach(y=>{delete SCH().ov[y.id+'|'+d]});
+    const asked=!helperChosen(d);ST.role='packer';render();shiftSheet();const sh=[...document.querySelectorAll('.sheet')].pop();const q=/С кем вы работали/.test(sh.innerText);
+    const n0=ST.shifts.length;[...sh.querySelectorAll('button')].find(b=>/закрыть смену/.test(b.textContent)).click();const blocked=ST.shifts.length===n0;
+    [...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('button')].find(b=>b.textContent==='Максим').click();const crew=crewOf('packer').slice();
+    ST.role='boss';const W=schedDays(42).filter(x=>mondayOf(x)===mondayOf(d)&&x>=TODAY&&schedWorks(L.id,x));helperSheet(d);const s2=[...document.querySelectorAll('.sheet')].pop();
+    [...s2.querySelectorAll('button')].find(b=>b.textContent==='Олег').click();[...s2.querySelectorAll('button')].find(b=>/На все смены недели/.test(b.textContent)).click();
+    return {L:L&&L.id,asked,q,blocked,crew,week:W.map(x=>(helperOf(x)||{}).id),pos:posName(staffById('s2')),noApp:staffById('s13').noApp}});
+  ok(r.asked&&r.q,'в конце смены нет вопроса «С кем вы работали»');ok(r.blocked,'смена закрылась без ответа');eq(r.crew.sort(),[r.L,'s15'].sort(),'смена после ответа');
+  ok(r.week.length>1&&r.week.every(x=>x==='s4'),'на все смены недели: '+r.week);eq(r.pos,'Фасовщик','должность');eq(r.noApp,true,'ассистент без приложения');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -278,7 +278,7 @@ body:not(.desk) .rawsw button{white-space:nowrap;font-size:12.5px;padding:6px 9p
 .fmc{height:34px;border-radius:7px;background:#f7f3ee;display:grid;place-items:center;font-size:12.5px;font-weight:700;white-space:nowrap}.fmc.t{box-shadow:inset 0 0 0 1.5px rgba(200,121,58,.55)}.fmc.sum{background:#efe7dc;color:#1C1917}
 .fmt{display:flex;flex-direction:column;text-align:right}.fmt b{font-size:14px}.fmt small{font-size:10.5px;color:#78716C}
 body:not(.desk) .fmg{grid-template-columns:76px repeat(var(--nd),minmax(0,1fr)) 52px;gap:3px}body:not(.desk) .fmn{font-size:11px}body:not(.desk) .fmc{height:30px;font-size:10.5px;border-radius:5px}body:not(.desk) .fmt b{font-size:12px}body:not(.desk) .fmt small{font-size:9px}
-.scg{display:grid;grid-template-columns:minmax(96px,auto) repeat(var(--nd),minmax(22px,1fr));gap:3px;align-items:center;min-width:560px}.scwrap{overflow-x:auto;background:#fff;border:1px solid #e8e0d4;border-radius:12px;padding:8px;margin-bottom:8px}
+.scg{display:grid;grid-template-columns:minmax(96px,auto) repeat(var(--nd),minmax(22px,1fr));gap:3px;align-items:center;min-width:calc(110px + var(--nd) * 27px)}.scwrap{overflow-x:auto;background:#fff;border:1px solid #e8e0d4;border-radius:12px;padding:8px;margin-bottom:8px}
 .sch{text-align:center;font-size:11px;color:#57534E;display:flex;flex-direction:column;line-height:1.1}.sch small{font-weight:400;color:#a8a29e}.sch.t{color:#C8793A}.sch.we{color:#b8a99a}
 .scn{display:flex;flex-direction:column;font-size:12.5px;min-width:0}.scn small{color:#78716C;font-size:11px}.scp{font-size:12px!important;padding:0 4px!important;border-radius:6px;border:1px solid #d6cfc5;max-width:72px;min-height:0!important;height:24px!important}
 .sdc{overflow:visible!important;text-overflow:clip!important;white-space:nowrap;flex-direction:column!important;min-width:0;height:30px;border-radius:6px;background:#f3ede4;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-size:12px;font-weight:800;color:#166534;padding:0;line-height:1}.sdc.we{background:#f7f3ee}.sdc.on{background:#cfe9d7}.sdc.on.night{background:#cbd5ee;color:#1e3a8a}.sdc.man{box-shadow:inset 0 0 0 2px #C8793A}.sdc.t{outline:2px solid #C8793A;outline-offset:-2px}.sdc small{font-size:9px;font-weight:700;color:#57534E}
@@ -737,6 +737,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .odtot{display:flex;flex-direction:column;gap:2px;border-top:1px solid #eee;padding-top:8px;margin-top:2px}.odbx{font-size:13px;color:#57534E}.odbx.warn{color:#B45309;font-weight:600}
 .odrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.odrow b{text-align:right;font-weight:600}.odedit{margin:6px 0 10px;width:100%}
 .odmore{margin:4px 0 10px}.odmore>summary{cursor:pointer;color:#3d6aa8;font-size:14px;padding:8px 0;list-style:none}.odmore>summary::-webkit-details-marker{display:none}.odmore>summary::before{content:"▸ "}.odmore[open]>summary::before{content:"▾ "}
+.sdc.hlp{font-size:10.5px;font-weight:600;overflow:hidden}.sdc.hlp.on{background:#E6EEF8;color:#2f4f7a}.sdc.hlp.ask{outline:2px dashed #d97706}
 </style>
 </head>
 <body>
@@ -810,15 +811,18 @@ const STAFF0 = () => [
   { id: "s8", name: "Игорь Белов", roles: ["roaster"], contact: "+7 900 210-10-10", bound: true, pin: true },
   { id: "s9", name: "Андрей Сомов", roles: ["roaster"], contact: "@a_somov", bound: true, pin: true },
   { id: "s12", name: "Ольга Зуева", roles: ["keeper"], contact: "+7 900 210-30-30", bound: true, pin: true },
-  { id: "s13", name: "Денис Ершов", roles: ["assistant"], contact: "+7 900 210-40-40", bound: true, pin: true },     // 11.12: два основных ассистента обжарщика
-  { id: "s14", name: "Кирилл Лебедев", roles: ["assistant"], contact: "@k_lebedev", bound: true, pin: true }
+  { id: "s13", name: "Денис Ершов", roles: ["assistant"], contact: "+7 900 210-40-40", bound: false, pin: false, noApp: true },     // 11.12: два основных ассистента обжарщика
+  { id: "s14", name: "Кирилл Лебедев", roles: ["assistant"], contact: "@k_lebedev", bound: false, pin: false, noApp: true },
+  // владелец 19.12: сменные помощники фасовки — без приложения, только учёт и зарплата (с кем работал, отмечает старший смены)
+  { id: "s15", name: "Максим Егоров", roles: ["packer"], contact: "+7 900 515-15-15", bound: false, pin: false, noApp: true },
+  { id: "s16", name: "Дмитрий Фомин", roles: ["packer"], contact: "не указан", bound: false, pin: false, noApp: true }
 ];
 const CREWS0 = () => ({ labeler: ["s1"], packer: ["s2", "s3"], loader: ["s5"] });
 const hasRole = (x, r) => (x.roles || []).includes(r);
 const multi = role => ST.staff.filter(x => hasRole(x, role)).length > 1;
 const crewOf = role => ST.crews[role] = ST.crews[role] || (typeof schedToday === "function" && ST.staff ? (L => L.length || !ST.staff.some(x => hasRole(x, role)) ? L : [meOf(role).id])(schedToday(role)) : []);   // 16.12: по расписанию, «Состав смены» может поправить на сегодня; 18.12: по расписанию никого, а человек работает — он и в смене
 const staffById = id => ST.staff.find(x => x.id === id);
-const posName = x => x.roles.map(r => r === "packer" ? (x.lead ? "Фасовщик, старший смены" : "Фасовщик") : roleName(r)).join(", ");
+const posName = x => x.roles.map(r => r === "packer" ? "Фасовщик" : roleName(r)).join(", ");
 function crewFor(code) {
   const role = roleOfStage(code);
   return crewOf(role).slice();
@@ -1268,7 +1272,12 @@ function shiftSheet() {
   // заработок за смену: объём делим поровну на тех, кто в смене
   const ids = crewOf(ST.role).filter(id => staffById(id)), nP = Math.max(1, ids.length), mixKg = r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0) + R.mixes.reduce((t, m) => t + m.kg, 0)), pcs = R.labels.reduce((t, x) => t + (x.pcs || 0), 0);
   const PR = PAY().rates, my = ST.role === "labeler" ? pcs * PR.label / nP : (kg * PR.pack + mixKg * PR.mix) / nP;
-  sheet("Завершить смену · " + fmtD(TODAY), [h("div", { onclick: e => { if (e.target.closest(".chip")) setTimeout(() => { document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(); }, 0); } }, crewChips(ST.role === "labeler" ? "labeler" : "packer")),
+  // владелец 19.12: помощника на сегодня не выбрали — старший отвечает, с кем работал (иначе смену не закрыть)
+  const askH = ST.role === "packer" && leadOn(TODAY) && !helperChosen(TODAY);
+  const askBox = askH ? h("div", { class: "reqbox" }, h("b", {}, "С кем вы работали эту смену?"), h("div", { class: "sdpat", style: "margin-top:6px" },
+    [...helpersAll().map(x => [x.id, x.name.split(" ")[0]]), ["", "Был один"]].map(([id, t]) => h("button", { onclick: () => { setHelper(TODAY, id); document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(); } }, t))),
+    h("div", { class: "mut" }, "От этого зависит зарплата: выработка делится 50/50.")) : null;
+  sheet("Завершить смену · " + fmtD(TODAY), [askBox, h("div", { onclick: e => { if (e.target.closest(".chip")) setTimeout(() => { document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(); }, 0); } }, askH ? null : crewChips(ST.role === "labeler" ? "labeler" : "packer")),
     h("div", { class: "paymy" }, h("small", {}, "Заработок за смену" + (nP > 1 ? " · каждому из " + nP : "")), h("b", {}, rub(my)),
       h("span", {}, ST.role === "labeler" ? fmtNum(pcs) + " наклеек × " + String(PR.label).replace(".", ",") + " ₽" + (nP > 1 ? " ÷ " + nP : "") : fmtNum(kg) + " кг × " + PR.pack + " ₽" + (mixKg ? " + смешали " + fmtNum(mixKg) + " кг × " + PR.mix + " ₽" : "") + (nP > 1 ? " ÷ " + nP : ""))),
     h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Собрано за смену: " + fmtKg(kg)), h("div", { class: "mut" }, "Смена: " + (crew.join(", ") || roleName(ST.role))),
@@ -1281,6 +1290,7 @@ function shiftSheet() {
     h("details", { class: "reqbox" }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
     h("div", { class: "reqbox" }, "После подтверждения смена закрыта: собранное попадает в статистику и в расчёт зарплаты, исправить или вернуть его будет нельзя.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (askH) return warn("Отметьте, с кем вы работали эту смену");
       ST.shifts.unshift({ id: Date.now(), day: TODAY, role: ST.role, crew, ts: nowTs(), kg, orders: R.full.length, parts: R.parts.length, mixes: R.mixes.map(m => [m.sort, m.kg]),
         rows: [...rows.map(x => ["№ " + x.o.doc.slice(-4), x.o.customer, x.what, x.kg]), ...R.opt.map(x => ["Опт", x.c.name, (x.c.lines.find(l => l.id === x.e.line) || {}).item, x.kg])], keys: [...rows.map(x => x.key), ...R.mixes.map(m => m.key), ...R.labels.map(x => x.key)], pcs, pay: Math.round(my * nP) });
       R.full.forEach(x => { x.o.closedShift = true; }); R.opt.forEach(x => { x.e.closed = true; });
@@ -3073,14 +3083,16 @@ function addStaffSheet() {
   const draw = () => chips.replaceChildren(...allowed.map(([k, t]) => h("button", { class: "chip" + (picked.has(k) ? " on" : ""), "aria-pressed": String(picked.has(k)), onclick: () => { picked.has(k) ? picked.delete(k) : picked.add(k); draw(); } }, roleShort(k))));
   draw();
   const err = h("div", { class: "pill bad", style: "display:none;align-self:flex-start;white-space:normal" }, "");
-  sheet("Новый сотрудник", [h("label", {}, "ФИО"), nm, h("label", {}, "Роли (можно несколько)"), chips, h("label", {}, "Telegram или телефон, для быстрой связи"), ct, err],
+  const noApp = h("input", { type: "checkbox", "aria-label": "Без доступа к приложению" });
+  sheet("Новый сотрудник", [h("label", {}, "ФИО"), nm, h("label", {}, "Роли (можно несколько)"), chips, h("label", {}, "Telegram или телефон, для быстрой связи"), ct,
+    h("label", { class: "mut", style: "display:flex;gap:8px;align-items:center" }, noApp, "Без доступа к приложению — только учёт и зарплата (например, сменный помощник или ассистент обжарщика)"), err],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!nm.value.trim()) { err.textContent = "Укажите фамилию и имя"; err.style.display = ""; return; }
       if (!picked.size) { err.textContent = "Выберите хотя бы одну роль"; err.style.display = ""; return; }
-      const x = { id: "s" + Date.now(), name: nm.value.trim(), roles: allowed.map(([k]) => k).filter(k => picked.has(k)), contact: ct.value.trim() || "не указан", bound: false, pin: false };
+      const x = { id: "s" + Date.now(), name: nm.value.trim(), roles: allowed.map(([k]) => k).filter(k => picked.has(k)), contact: ct.value.trim() || "не указан", bound: false, pin: false, ...(noApp.checked ? { noApp: true } : {}) };
       x.roles.forEach(r => { if (!ST.staff.some(y => hasRole(y, r)) && ["labeler", "packer", "loader"].includes(r)) crewOf(r).push(x.id); });
       SCH().pat[x.id] = { t: x.roles.some(r => ST.staff.some(y => hasRole(y, r))) ? "free" : "5/2", from: TODAY }; ((SCH().patH = SCH().patH || {})[x.id] = [{ t: "free", from: "2000-01-01" }]);   // до сегодняшнего дня его не было — прошлые дни не оплачиваются   // аудит 18.12: иначе новый сразу считался в сегодняшней смене (график «по умолчанию Пн–Пт») и делил выработку
-      ST.staff.push(x); close(); render(); inviteSheet(x);
+      ST.staff.push(x); close(); render(); if (!x.noApp) inviteSheet(x); else say("Сотрудник добавлен без приложения: учёт и зарплата");
     } }, "Добавить")]);
 }
 function toggleRole(x, k) {
@@ -3264,7 +3276,7 @@ function payRatesSheet() { const R = PAY().rates, ins = {};
 const SCHED_PAT = { "4/3": { wd: [0, 1, 2, 3], t: "4/3 · Пн–Чт" }, "3/4": { wd: [4, 5, 6], t: "3/4 · Пт–Вс" }, "5/2": { wd: [0, 1, 2, 3, 4], t: "5/2 · Пн–Пт" }, "2/2": { cyc: [2, 2], t: "2/2" },
   fill: { t: "В свободные дни" }, free: { t: "Без графика" } };
 const patName = t => (SCHED_PAT[t] || {}).t || "Пн–Пт";
-const SCHED0 = () => { const W = "2000-01-01"; /* аудит 18.12: начальные графики действуют и для прошлого */ return { pat: { s1: { t: "5/2", from: W }, s2: { t: "4/3", from: W }, s3: { t: "3/4", from: W }, s4: { t: "free", from: W }, s5: { t: "5/2", from: W }, s12: { t: "5/2", from: W } }, ov: {} }; };
+const SCHED0 = () => { const W = "2000-01-01"; /* аудит 18.12: начальные графики действуют и для прошлого */ return { pat: { s1: { t: "5/2", from: W }, s2: { t: "4/3", from: W }, s3: { t: "3/4", from: W }, s4: { t: "free", from: W }, s15: { t: "free", from: W }, s16: { t: "free", from: W }, s5: { t: "5/2", from: W }, s12: { t: "5/2", from: W } }, ov: {} }; };
 const SCH = () => ST.sched || (ST.sched = SCHED0());
 const dayDiff = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
 const cameOn = (sid, d) => !!(ST.came || {})[sid + "|" + d] || EARN().some(e => e.sid === sid && e.d === d);
@@ -3292,12 +3304,27 @@ function roastDaySheet(sid, d) { let sh = roastShiftOf(sid, d); const box = h("d
       sh ? h("label", {}, "Ассистент в эту смену") : h("div", { class: "mut" }, "Выходной: в эту смену вас в графике нет."),
       sh ? h("select", { "aria-label": "Ассистент", onchange: e => { setRoastAsst(d, sh, e.target.value); } }, h("option", { value: "" }, "— без ассистента"), asstNames().map(n => h("option", { value: n, selected: n === a }, n))) : null].filter(Boolean)); };
   draw(); sheet(dayName(d) + " " + fmtD(d) + " · " + sname(sid), [box], close => [h("button", { class: "b g", onclick: () => { close(); render(); } }, "Готово")]); }
+// владелец 19.12: в смене фасовки двое — старший (Иван 4/3, Пётр 3/4) и помощник. Помощников несколько, выходят кто как может;
+// помощника на день выбирает старший (заранее или в конце смены). Выработка смены — поровну, 50/50.
+const leadOn = d => ST.staff.find(x => hasRole(x, "packer") && x.lead && schedWorks(x.id, d)) || null;
+const helpersAll = () => ST.staff.filter(x => hasRole(x, "packer") && !x.lead);
+const helperOf = d => helpersAll().find(x => schedWorks(x.id, d)) || null;
+const helperChosen = d => !!(ST.helperSet || {})[d] || !!helperOf(d);
+function setHelper(d, sid) { (ST.helperSet = ST.helperSet || {})[d] = sid || "none"; helpersAll().forEach(y => schedSet(y.id, d, y.id === sid)); if (d === TODAY) delete ST.crews.packer; }
+function helperSheet(d, redraw) { const L = leadOn(d), H = helpersAll(); let pick = (helperOf(d) || {}).id || ""; const box = h("div", { class: "stack" });
+  const week = L ? schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(L.id, x)) : [];
+  const draw = () => box.replaceChildren(h("div", { class: "sdpat" }, [...H.map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: pick === id ? "on" : "", onclick: () => { pick = id; draw(); } }, t))),
+    h("div", { class: "mut" }, pick ? "Выработка смены делится 50/50: " + (L ? L.name.split(" ")[0] : "старший") + " и " + sname(pick).split(" ")[0] + "." : "Один в смене: вся выработка — старшему."));
+  draw(); sheet(dayName(d) + " " + fmtD(d) + " · помощник" + (L ? " у " + L.name.split(" ")[0] : ""), [box], close => [h("button", { class: "b", onclick: close }, "Отмена"),
+    week.length > 1 ? h("button", { class: "b", onclick: () => { week.forEach(x => setHelper(x, pick)); close(); (redraw || render)(); say("Помощник на все смены недели: " + week.length); } }, "На все смены недели (" + week.length + ")") : null,
+    h("button", { class: "b g", onclick: () => { setHelper(d, pick); close(); (redraw || render)(); } }, "На этот день")]); }
 // кто что может править
 // 18.12 владелец: каждый правит только своё расписание; старший смены ещё отмечает, кто работал с ним в его день
 const canSched = sid => { if (ST.role === "boss") return !!staffById(sid); if (ST.role === "manager") return false; const me = meOf(ST.role); return !!me && me.id === sid; };   // 18.12: директор правит любое расписание касанием
 function schedDays(n) { const W = mondayOf(TODAY); return Array.from({ length: n }, (_, i) => addDays(W, i)); }
 function schedGrid(role, opts) {
-  const D = schedDays(14), ppl = ST.staff.filter(x => hasRole(x, role)), roast = role === "roaster", ed = sid => opts && opts.edit && canSched(sid);
+  // владелец 19.12: расписание на месяц — листается вбок; у фасовки строки только старших (и тех, у кого свой график), сменные — в строке «помощник»
+  const D = schedDays(35), pk = role === "packer", ppl = ST.staff.filter(x => hasRole(x, role) && !(pk && !x.lead && ["free", undefined].includes((SCH().pat[x.id] || {}).t))), roast = role === "roaster", ed = sid => opts && opts.edit && canSched(sid);
   const cell = (x, d) => { if (roast) { const sh = roastShiftOf(x.id, d), a = sh ? shCrew("Беска", d, sh).asst : null;
       return h(ed(x.id) && d >= TODAY ? "button" : "span", { class: "sdc" + (sh ? " on " + sh : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: sh ? shiftName(sh) + (a ? " · ассистент " + a : "") : "выходной",
         onclick: ed(x.id) && d >= TODAY ? () => roastDaySheet(x.id, d) : null }, sh ? (sh === "day" ? "Д" : "Н") : "", sh && a ? h("small", {}, a[0]) : null); }
@@ -3305,6 +3332,9 @@ function schedGrid(role, opts) {
     if ((patAt(x.id, d) || {}).t === "free" && !ed(x.id)) return h("span", { class: "sdc" + (w ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: w ? "был на смене (записал объём)" : "без графика: отметится, когда запишет объём" }, w ? "✓" : "");
     return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : ""),
       onclick: ed(x.id) ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
+  const hcell = d => { const L = leadOn(d), hp = helperOf(d), can = L && d >= addDays(TODAY, -6) && (ST.role === "boss" || canSched(L.id));
+    return h(can ? "button" : "span", { class: "sdc hlp" + (hp ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : "") + (L && d <= TODAY && !helperChosen(d) ? " ask" : ""), title: L ? (hp ? "помощник: " + hp.name : "без помощника") : "",
+      onclick: can ? () => helperSheet(d, opts && opts.redraw) : null }, L ? (hp ? hp.name.split(" ")[0].slice(0, 3) : "—") : ""); };
   return h("div", { class: "scg", style: "--nd:" + D.length },
     h("span", {}), ...D.map(d => h("b", { class: "sch" + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : "") }, dayName(d).slice(0, 2), h("small", {}, d.slice(8)))),
     ...ppl.flatMap(x => { const p = SCH().pat[x.id];
@@ -3312,7 +3342,8 @@ function schedGrid(role, opts) {
           !roast && ed(x.id) ? h("select", { class: "scp", "aria-label": "График " + x.name, onchange: e => { setPat(x.id, e.target.value);
             Object.keys(SCH().ov).forEach(k => { if (k.startsWith(x.id + "|") && k.slice(-10) >= TODAY) delete SCH().ov[k]; }); delete ST.crews[role]; (opts.redraw || render)(); } },
             [...Object.keys(SCHED_PAT), "own"].map(t => h("option", { value: t, selected: (p ? p.t : "own") === t }, t === "own" ? "свой" : patName(t)))) : h("small", {}, roast ? "Беска" : p ? patName(p.t) : "Пн–Пт")),
-        ...D.map(d => cell(x, d))]; }));
+        ...D.map(d => cell(x, d))]; }),
+    ...(pk ? [h("span", { class: "scn" }, h("b", {}, "Помощник"), h("small", {}, "сменные: " + helpersAll().map(x => x.name.split(" ")[0]).join(", "))), ...D.map(hcell)] : []));
 }
 function schedSheet(role) {
   const box = h("div", { class: "stack" }), L = ST.staff.filter(x => hasRole(x, role)), draw = () => box.replaceChildren(...(L.length > 1 ? [h("label", { class: "mut", style: "display:flex;gap:6px;align-items:center" }, "Демо — смотреть как:", h("select", { onchange: e => { (ST.meId = ST.meId || {})[role] = e.target.value; delete ST.crews[role]; draw(); } }, L.map(x => h("option", { value: x.id, selected: x.id === meOf(role).id }, x.name + (x.lead ? " ★" : "")))))] : []), ...schedNodes(role, meOf(role), draw)); draw();
@@ -3382,9 +3413,10 @@ function schedDaySheet(role, me, d, redraw) { const S = SCH(), box = h("div", { 
   const flip = (sid, v) => { const key = sid + "|" + d; delete S.ov[key]; if (schedWorks(sid, d) !== v) S.ov[key] = v; delete ST.crews[role]; };
   const draw = () => { const w = schedWorks(me.id, d);
     box.replaceChildren(h("div", { class: "seg2" }, [[true, "Работаю"], [false, "Выходной"]].map(([v, t]) => h("button", { class: w === v ? "on" : "", onclick: () => { flip(me.id, v); draw(); } }, t))),
-      w ? h("label", {}, "Кто со мной в этот день") : h("div", { class: "mut" }, "Выходной: в этот день вас в смене нет."),
-      w ? h("div", { class: "sdpat" }, others.map(x => { const on = schedWorks(x.id, d); return h("button", { class: on ? "on" : "", onclick: () => { flip(x.id, !on); draw(); } }, (on ? "✓ " : "+ ") + x.name.split(" ")[0] + (x.lead ? " ★" : "")); })) : null,
-      w ? h("div", { class: "mut" }, "Отмеченный человек встаёт в смену этого дня: на него делится выработка.") : null); };
+      w ? h("label", {}, "Помощник в этот день") : h("div", { class: "mut" }, "Выходной: в этот день вас в смене нет."),
+      w ? h("div", { class: "sdpat" }, [...others.filter(x => !x.lead).map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: ((helperOf(d) || {}).id || "") === id ? "on" : "", onclick: () => { setHelper(d, id); draw(); } }, t))) : null,
+      w ? h("div", { class: "mut" }, "Выработка смены делится 50/50. На все смены недели — кнопкой ниже.") : null,
+      w && role === "packer" ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { const id = (helperOf(d) || {}).id || "", W = schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(me.id, x)); W.forEach(x => setHelper(x, id)); draw(); say((id ? sname(id).split(" ")[0] : "Без помощника") + " — на все ваши смены недели: " + W.length); } }, "Этого помощника — на все мои смены недели") : null); };
   draw(); sheet(dayName(d) + " " + fmtD(d) + " · " + me.name.split(" ")[0], [box], close => [h("button", { class: "b g", onclick: () => { close(); redraw(); } }, "Готово")]); }
 function schedEditor(role, redraw, me0) {
   const D = schedDays(14), ppl = ST.staff.filter(x => hasRole(x, role)), S = SCH(), done = () => { delete ST.crews[role]; redraw(); };
@@ -3395,16 +3427,16 @@ function schedEditor(role, redraw, me0) {
     h("div", { class: gaps.length ? "reqbox" : "mut" }, gaps.length ? "Свободные дни — никто не стоит: " + gaps.map(d => dayName(d).slice(0, 2) + " " + fmtD(d)).join(", ") + ". Поставьте кому-то «3/4» или «В свободные дни»." : "Все дни закрыты.")];
   [...ppl].sort((a, b) => (b.id === (me0 || {}).id) - (a.id === (me0 || {}).id)).forEach(x => { const p = S.pat[x.id], cur = p ? p.t : "own", ed = canSched(x.id), ovs = Object.keys(S.ov).filter(k => k.startsWith(x.id + "|") && k.slice(-10) >= TODAY);
     const setP = t => { setPat(x.id, t); ovs.forEach(k => { delete S.ov[k]; }); done(); };
-    const mates = d => ppl.filter(y => y.id !== x.id && schedWorks(y.id, d)).map(y => y.name[0]).join("");
+    const mates = d => (helperOf(d) || { name: "" }).name.split(" ")[0].slice(0, 4);
     const day = d => { const w = schedWorks(x.id, d), key = x.id + "|" + d, ov = S.ov[key] != null, fr = cur === "free", lead = x.lead && role === "packer", can = ed && (lead || (!fr && d >= TODAY)), m = lead && w ? mates(d) : "";
       if (lead && can) return h("button", { class: "sdd" + (w ? " on" : !cnt(d) ? " gap" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : ""), title: w ? "работаю" + (m ? " · со мной: " + ppl.filter(y => y.id !== x.id && schedWorks(y.id, d)).map(y => y.name).join(", ") : "") : "выходной", onclick: () => schedDaySheet(role, x, d, redraw) },
-        dayName(d).slice(0, 2), h("b", {}, w ? "✓" : d.slice(8)), w ? h("small", {}, m ? "+" + m : "+") : null);
+        dayName(d).slice(0, 2), h("b", {}, w ? "✓" : d.slice(8)), w ? h("small", {}, m || "+") : null);
       return h(can ? "button" : "span", { class: "sdd" + (w ? " on" : !cnt(d) && d >= TODAY ? " gap" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : ""), title: (w ? "работает" : "выходной") + (ov ? " · изменено вручную" : ""),
         onclick: can ? () => { delete S.ov[key]; const base = schedWorks(x.id, d); if (!w !== base) S.ov[key] = !w; done(); } : null },
         dayName(d).slice(0, 2), h("b", {}, w ? "✓" : d.slice(8))); };
     out.push(h("div", { class: "sdp" },
       h("div", { class: "row sp" }, h("b", {}, x.name + (x.lead ? " ★" : "") + (ed ? " · это вы" : "")), h("span", { class: "mut" }, cur === "own" ? "Пн–Пт" : patName(cur))),
-      ed && x.lead && role === "packer" ? h("div", { class: "mut" }, "Нажмите на свой день: работаю или выходной, и кто был с вами. Под ✓ — первые буквы имён напарников.") : null,
+      ed && x.lead && role === "packer" ? h("div", { class: "mut" }, "Нажмите на свой день: работаю или выходной и кто помогает. Под ✓ — имя помощника.") : null,
       ed ? h("div", { class: "sdpat" }, ["4/3", "3/4", "5/2", "2/2", "fill", "free"].map(t => h("button", { class: cur === t ? "on" : "", onclick: () => setP(t) }, patName(t)))) : null,
       cur === "free" ? h("div", { class: "mut" }, "Без графика: день засчитается, когда человек запишет объём или старший смены отметит его в своём дне.") : null,
       h("div", { class: "sdwk" }, D.slice(0, 7).map(day)), h("div", { class: "sdwk" }, D.slice(7).map(day)),
@@ -3414,20 +3446,18 @@ function schedEditor(role, redraw, me0) {
 // у директора — только смотреть: все роли, две недели
 function schedView(body) {
   body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, ST.role === "boss" ? "Нажмите на день: ✓ — работает, пусто — выходной; оранжевая рамка — изменено вручную. Обычно расписание ведут сами сотрудники (каждый своё, старшие — напарников, подмены — между собой), но директор может поправить любое." : "Расписание ведут сами сотрудники. Здесь можно только смотреть."));
-  { const P = ST.staff.filter(x => hasRole(x, "packer")), lead = t => (P.find(x => x.lead && (SCH().pat[x.id] || {}).t === t) || {}).id || "";
+  const P = ST.staff.filter(x => hasRole(x, "packer")), lead = t => (P.find(x => x.lead && (SCH().pat[x.id] || {}).t === t) || {}).id || "";
     const setLead = (t, sid) => { const old = lead(t); if (old === sid) return; if (sid && lead(t === "4/3" ? "3/4" : "4/3") === sid) { render(); return warn("Он уже старший другой смены"); } if (old) { setPat(old, "free"); staffById(old).lead = false; }
       if (sid) { const x = staffById(sid), other = t === "4/3" ? "3/4" : "4/3"; if (lead(other) === sid) return warn("Он уже старший другой смены"); setPat(sid, t); x.lead = true; Object.keys(SCH().ov).forEach(k => { if (k.startsWith(sid + "|") && k.slice(-10) >= TODAY) delete SCH().ov[k]; }); }
       delete ST.crews.packer; render(); };
-    const D = schedDays(14), strip = (t, name) => h("div", { class: "shs" }, h("div", { class: "row sp", style: "align-items:center;gap:8px" }, h("b", {}, name),
-        ST.role === "boss" ? h("select", { "aria-label": "Старший — " + name, onchange: e => setLead(t, e.target.value) }, h("option", { value: "" }, "— не назначен"), P.map(x => h("option", { value: x.id, selected: lead(t) === x.id }, x.name))) : h("span", {}, lead(t) ? sname(lead(t)) : "—")),
-      h("div", { class: "sdwk" }, D.slice(0, 7).map(d => { const on = SCHED_PAT[t].wd.includes(wdOf(d)), who = on ? P.filter(x => schedWorks(x.id, d)).map(x => x.name.split(" ")[0]) : [];
-        return h("span", { class: "sdd" + (on ? " on" : "") + (d === TODAY ? " t" : "") }, dayName(d).slice(0, 2), h("small", {}, on ? who.join(", ") || "никого" : "")); })));
-    body.append(h("div", { class: "ph3" }, "Смены фасовки"), h("div", { class: "ocard shfc" }, strip("4/3", "Смена 1 · Пн–Чт"), strip("3/4", "Смена 2 · Пт–Вс"),
-      h("div", { class: "mut" }, "Старших директор ставит один раз — дальше смены идут сами каждую неделю. Напарников старший отмечает в своём дне, подмены сотрудники решают между собой."),
-      (L => L.length ? h("div", { class: "lt" }, L.map(q => h("div", { class: "lr" }, h("span", { class: "ln" }, dayName(q.d).slice(0, 2) + " " + fmtD(q.d) + " · " + sname(q.from) + (q.by ? " → " + sname(q.by) : " просит подмену")), h("span", { class: "lq" }, q.by ? "✓" : "ждёт")))) : null)(SWAPS().filter(q => q.role === "packer" && q.d >= addDays(TODAY, -7))))); }
+  // владелец 19.12: «Смены фасовки» и «Фасовщики» — один блок: старшие сверху (по графику), под ними строка «помощник»
+  const leadSel = (t, name) => ST.role === "boss" ? h("label", { class: "mut", style: "display:flex;gap:6px;align-items:center" }, name, h("select", { "aria-label": "Старший — " + name, onchange: e => setLead(t, e.target.value) }, h("option", { value: "" }, "— не назначен"), P.map(x => h("option", { value: x.id, selected: lead(t) === x.id }, x.name)))) : null;
+  const subs = (L => L.length ? h("div", { class: "lt" }, L.map(q => h("div", { class: "lr" }, h("span", { class: "ln" }, dayName(q.d).slice(0, 2) + " " + fmtD(q.d) + " · " + sname(q.from) + (q.by ? " → " + sname(q.by) : " просит подмену")), h("span", { class: "lq" }, q.by ? "✓" : "ждёт")))) : null)(SWAPS().filter(q => q.role === "packer" && q.d >= addDays(TODAY, -7)));
   [["packer", "Фасовщики"], ["roaster", "Обжарщики (Беска)"], ["labeler", "Расклейка"], ["loader", "Грузчики"], ["keeper", "Склад"]].forEach(([r, t]) => {
     if (!ST.staff.some(x => hasRole(x, r))) return;
-    body.append(h("div", { class: "ph3" }, t), h("div", { class: "scwrap" }, schedGrid(r, { edit: ST.role === "boss", redraw: render }))); });
+    body.append(h("div", { class: "ph3" }, t), ...(r === "packer" ? [h("div", { class: "row", style: "gap:10px;flex-wrap:wrap;margin-bottom:6px" }, leadSel("4/3", "Смена 1 · Пн–Чт"), leadSel("3/4", "Смена 2 · Пт–Вс")),
+      h("div", { class: "mut", style: "margin-bottom:6px" }, "Старшие идут по графику сами. Помощника на день выбирает старший (заранее или в конце смены) — нажмите на клетку «помощник». Выработка делится 50/50.")] : []),
+      h("div", { class: "scwrap" }, schedGrid(r, { edit: ST.role === "boss", redraw: render })), r === "packer" ? subs : null); });
 }
 const VIEWS_STAFF0 = function (body) {
   body.append(h("div", { class: "row sp", style: "align-items:center;margin-bottom:6px" }, h("div", { class: "ph2", style: "margin:0" }, "Сотрудники"),
@@ -3441,7 +3471,7 @@ const VIEWS_STAFF0 = function (body) {
       list.map(x => h("button", { class: "pp", onclick: () => { ST.empl = x.id; render(); } },
         h("span", { class: "av" + (inShift(x) ? " on" : ""), style: "--rt:" + (RTONE[rk] || "#E7E5E4") + (rk === "boss" ? ";color:#fff" : "") }, initials(x.name)),
         h("span", { class: "pn2" }, h("b", {}, x.name), h("small", {}, posName(x) + " · " + x.contact)),
-        h("span", { class: "pfl" }, inShift(x) ? h("span", { class: "pill ok" }, "в смене") : null, !x.bound ? h("span", { class: "pill" }, "ждёт входа") : null))));
+        h("span", { class: "pfl" }, inShift(x) ? h("span", { class: "pill ok" }, "в смене") : null, x.noApp ? h("span", { class: "pill" }, "без приложения") : !x.bound ? h("span", { class: "pill" }, "ждёт входа") : null))));
   })));
 };
 VIEWS.staff = function (body) {
@@ -3455,9 +3485,11 @@ function VIEWS_EMPL(body) {
     h("div", { class: "ocard" },
       h("div", {}, h("div", { class: "mut" }, "Должность"), h("b", {}, posName(x))),
       h("div", {}, h("div", { class: "mut" }, "Связь"), h("b", {}, x.contact)),
-      h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, x.bound ? "телефон привязан, ПИН задан" : "ждёт первого входа"), x.inv ? h("div", { class: "mut" }, "Ссылка от " + fmtD(x.inv.d) + ": " + (x.inv.used ? "использована " + fmtD(x.inv.used) + " — сгорела" : "ещё не открыта")) : null,
+      x.noApp ? h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, "без приложения — только учёт и зарплата"),
+        ST.role === "boss" ? h("div", {}, h("button", { class: "b s", style: "margin-top:6px", onclick: () => { x.noApp = false; render(); inviteSheet(x); } }, "Дать доступ к приложению")) : null) : null,
+      x.noApp ? null : h("div", {}, h("div", { class: "mut" }, "Вход в платформу"), h("b", {}, x.bound ? "телефон привязан, ПИН задан" : "ждёт первого входа"), x.inv ? h("div", { class: "mut" }, "Ссылка от " + fmtD(x.inv.d) + ": " + (x.inv.used ? "использована " + fmtD(x.inv.used) + " — сгорела" : "ещё не открыта")) : null,
         (x.devices = x.devices || (x.bound ? [{ id: 1, name: "Телефон 1", d: addDays(TODAY, -20) }] : [])).length ? h("div", { class: "lt" }, x.devices.map(dv => h("div", { class: "lr" }, h("span", { class: "ln" }, "📱 " + dv.name + " · с " + fmtD(dv.d)), ST.role === "boss" ? h("button", { class: "link", onclick: () => { x.devices = x.devices.filter(z => z !== dv); if (!x.devices.length) x.bound = false; render(); say("Устройство отвязано: войти с него больше нельзя"); } }, "отвязать") : null))) : null),
-      h("div", { class: "acts", style: "flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { inviteSheet(x); } }, x.inv && !x.inv.used ? "Новая ссылка (старая сгорит)" : "Создать приглашение"),
+      x.noApp ? null : h("div", { class: "acts", style: "flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { inviteSheet(x); } }, x.inv && !x.inv.used ? "Новая ссылка (старая сгорит)" : "Создать приглашение"),
         h("button", { class: "b s", disabled: !x.pin, onclick: () => { x.pin = false; ST.pinTries = 0; say("ПИН сброшен: сотрудник придумает новый при входе"); } }, "Сбросить ПИН"))),
     h("div", { class: "ph3" }, "Роли"),
     h("div", { class: "mut" }, ST.role === "boss" ? "Отметьте роли сотрудника: он видит экраны этих ролей и может быть в их сменах." : "Роли сотрудника меняет директор."),
