@@ -1515,6 +1515,8 @@ const VIEWS_DETAIL = function (body) {
   if (o.parts && o.parts.length) body.append(h("div", { class: "ph3" }, "Сборка по сменам"), h("div", { class: "ocard" }, o.parts.map(pt => h("div", {}, h("b", {}, fmtD(pt.date) + " · " + pt.pcs + " шт" + (pt.kg != null ? " (≈ " + fmtKg(pt.kg) + ")" : "") + (pt.boxes ? ", " + pt.boxes + " кор." : "")), h("div", { class: "mut" }, "Смена: " + pt.crew.map(id => (staffById(id) || { name: "?" }).name).join(", "))))));
   const rows = [["Доставка", (o.deliv || "—") + (o.addr && o.addr !== "—" ? " · " + o.addr : "")], ["База", o.base]];
   if (isMgr()) rows.push(["Допуск", o.stage !== "done" ? admitSelect(o) : ADMIT[o.admit][0]]);   // аудит 18.12: у заказа в работе допуск можно было только прочитать — «Не грузим» нельзя было снять
+  if (isMgr() && o.stage !== "done") rows.push(["Менеджер", h("span", { class: "row", style: "gap:6px;justify-content:flex-end" }, h("button", { class: "b s" + (o.mgr === "ok" ? " on" : ""), onclick: () => { o.mgr = "ok"; render(); } }, "ОК"),
+    h("button", { class: "b s" + (o.mgr === "move" ? " on" : ""), onclick: () => moveSheet(o) }, o.mgr === "move" ? "Перенос: " + fmtD(o.ship) + " ✎" : "Перенос…"))]);   // 19.12: раньше было только на плитках
   body.append(h("div", { class: "ph3" }, "Куда и как"), h("div", { class: "ocard" }, rows.map(r => h("div", { class: "odrow" }, h("span", { class: "mut" }, r[0]), h("b", {}, r[1])))));
   if (o.reqs) body.append(h("div", { class: "ph3" }, "Требования клиента"), h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))));
   if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
@@ -1639,14 +1641,15 @@ function needTotals(orders) { const t = new Map(); orders.forEach(o => needEntri
 /* ============================================================ таблица заказов: как таблица директора (создан, отгрузка, номер, состав, сырьё, клиент) */
 // Встреча 17.12 (заказчик): не Гант по датам, а три этапа — расклейка, сборка, отгрузка; заказы ходят между ними в обе стороны.
 // Дат слева направо нет: в строке — срок отгрузки и статус. Сверху — фильтры (сегодня / завтра / просрочено), на телефоне — вкладки этапов.
-function boardView(body) {
-  const F = ST.bF || "", T1 = addDays(TODAY, 1), ph = innerWidth < 760;
-  const when = o => o.ship < TODAY ? ["bad", "просрочен " + Math.round((new Date(TODAY) - new Date(o.ship)) / 864e5) + " дн."] : o.ship === TODAY ? ["warn", "сегодня"] : o.ship === T1 ? ["", "завтра"] : ["mut", dayName(o.ship).slice(0, 2).toLowerCase() + " " + fmtD(o.ship)];
-  const pass = o => !F || (F === "today" ? o.ship <= TODAY : F === "tomorrow" ? o.ship === T1 : F === "late" ? o.ship < TODAY : F === "prob" ? problemsOf(o).length > 0 : true);
-  const all = ST.orders.filter(o => o.stage !== "done" && o.stage !== "new");
-  body.append(chipRow([["", "Все"], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["late", "Просрочено (" + all.filter(o => o.ship < TODAY).length + ")"], ["prob", "С проблемой"]], F, k => { ST.bF = k; }));
+// владелец 19.12: у директора в «Заказах» один ряд отборов вместо трёх; «Новые», «Готовые», «Все» и поиск — тем же списком строк, без плиток
+function bossChips() { const F = ST.filter || "work", cur = F === "work" ? (ST.bF || "") : F, A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), n = (t, v) => t + " " + v;
+  return chipRow([["", n("В цеху", A.length)], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["late", n("Просрочено", A.filter(o => o.ship < TODAY).length)], ["prob", n("С проблемой", A.filter(isProb).length)],
+    ["new", n("Новые", ST.orders.filter(o => o.stage === "new").length)], ["done", n("Готовые", ST.orders.filter(o => o.stage === "done").length)], ["all", n("Все", ST.orders.length)]], cur,
+    k => { if (["new", "done", "all"].includes(k)) { ST.filter = k; ST.bF = ""; } else { ST.filter = "work"; ST.bF = k; } ST.q = ""; }); }
+function bdRow(o) { const T1 = addDays(TODAY, 1);
+  const when = o => o.stage === "done" ? ["mut", "готов" + (o.done ? " " + fmtD(o.done) : "")] : o.ship < TODAY ? ["bad", "просрочен " + Math.round((new Date(TODAY) - new Date(o.ship)) / 864e5) + " дн."] : o.ship === TODAY ? ["warn", "сегодня"] : o.ship === T1 ? ["", "завтра"] : ["mut", dayName(o.ship).slice(0, 2).toLowerCase() + " " + fmtD(o.ship)];
   const pcsAll = o => o.lines.reduce((a, l) => a + (+l[1] || 0), 0), pcsDone = o => (o.parts || []).reduce((a, p) => a + (p.pcs || 0), 0);
-  const row = o => { const [c, t] = when(o), pr = problemsOf(o), part = pcsDone(o);
+  const [c, t] = when(o), pr = o.stage === "done" || o.stage === "new" ? [] : problemsOf(o), part = pcsDone(o);
     return h("div", { class: "bdr" + (c === "bad" ? " late" : "") }, h("button", { class: "bdm", onclick: () => { ST.detail = o.id; render(); } },
       h("div", { class: "bd1" }, h("b", {}, o.customer), h("span", { class: "bdw " + c }, t)),
       h("div", { class: "bd2" }, h("span", { class: "mut" }, "№ " + o.doc + " · " + pcsAll(o) + " шт"),
@@ -1654,14 +1657,20 @@ function boardView(body) {
         o.back && o.back.d >= addDays(TODAY, -3) ? h("span", { class: "pill blue" }, "↩ вернули из «" + stageTitle(o.back.from) + "»") : null,
         isMgr() && o.admit !== "go" ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null,   // аудит 18.12: на доске этапов менеджер не видел допуск
         ...pr.map(([k, x]) => h("span", { class: "pill " + k }, x)))),
-      o.bcmt ? h("button", { class: "bdc", title: o.bcmt.t, onclick: () => bdCmtSheet(o) }, "💬 " + o.bcmt.t) : isMgr() ? h("button", { class: "bdc add", onclick: () => bdCmtSheet(o) }, "+ комментарий") : null); };
+      o.bcmt ? h("button", { class: "bdc", title: o.bcmt.t, onclick: () => bdCmtSheet(o) }, "💬 " + o.bcmt.t) : isMgr() ? h("button", { class: "bdc add", onclick: () => bdCmtSheet(o) }, "+ комментарий") : null);
+}
+function boardView(body) {
+  const F = ST.bF || "", T1 = addDays(TODAY, 1), ph = innerWidth < 760, row = bdRow;
+  const pass = o => !F || (F === "today" ? o.ship <= TODAY : F === "tomorrow" ? o.ship === T1 : F === "late" ? o.ship < TODAY : F === "prob" ? problemsOf(o).length > 0 : true);
+  const all = ST.orders.filter(o => o.stage !== "done" && o.stage !== "new");
+  body.append(ST.role === "boss" ? bossChips() : chipRow([["", "Все"], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["late", "Просрочено (" + all.filter(o => o.ship < TODAY).length + ")"], ["prob", "С проблемой"]], F, k => { ST.bF = k; }));
   const col = st => { const L = all.filter(o => o.stage === st.code && pass(o)).sort((a, b) => a.ship.localeCompare(b.ship) || String(a.created || "").localeCompare(String(b.created || "")) || a.doc.localeCompare(b.doc));
     return h("div", { class: "bdcol" }, h("div", { class: "bdh" }, h("b", {}, st.title), h("span", { class: "mut" }, L.length + " · " + fmtNum(Math.round(L.reduce((a, o) => a + (planKg(o) || 0), 0))) + " кг")),
       L.length ? h("div", { class: "bdl" }, L.map(row)) : h("div", { class: "mut", style: "padding:8px" }, "Пусто")); };
   if (ph) { const S_ = ST.bS || "label"; body.append(chipRow(STAGES.map(x => [x.code, x.title + " " + all.filter(o => o.stage === x.code && pass(o)).length]), S_, k => { ST.bS = k; }), col(STAGES.find(x => x.code === S_))); }
   else body.append(h("div", { class: "bdgrid" }, STAGES.map(col)));
   const nw = ST.orders.filter(o => o.stage === "new").length;
-  if (nw) body.append(h("div", { class: "mut", style: "margin-top:6px" }, "Новых, ещё не в работе: " + nw + " — во вкладке «Новые»."));
+  if (nw) body.append(h("div", { class: "mut", style: "margin-top:6px" }, "Новых, ещё не в работе: " + nw + " — кнопка «Новые» выше."));
 }
 // 18.12 владелец: короткий комментарий директора под заказом на доске этапов — одна строка, плитка почти не растёт; полностью — по нажатию
 function bdCmtSheet(o) {
@@ -1695,8 +1704,7 @@ function ordersBar(body) {
   q.value = ST.q || "";
   const cnt = k => ST.orders.filter(o => k === "work" ? !["new", "done"].includes(o.stage) : k === "new" ? o.stage === "new" : k === "done" ? o.stage === "done" : k === "prob" ? isProb(o) : true).length;
   // владелец 12.12: отдельной вкладки «Проблемные» нет — это отбор внутри «Заказов», красная цифра горит на самой вкладке
-  body.append(h("div", { class: "obar" }, q, h("div", { class: "seg2", role: "tablist" }, [["work", "В цеху"], ["new", "Новые"], ["prob", "Проблемные"], ["done", "Готовые"], ["all", "Все"]].map(([k, t]) =>
-    h("button", { role: "tab", "aria-selected": String(F === k), class: (F === k ? "on" : "") + (k === "prob" && cnt(k) ? " probk" : ""), onclick: () => { ST.filter = k; ST.q = ""; render(); } }, t, h("small", {}, String(cnt(k))))))));
+  body.append(h("div", { class: "obar" }, q));
 }
 function chipRow(items, cur, set) { return h("div", { class: "chips" }, items.map(([k, t]) => h("button", { class: "chip" + (cur === k ? " on" : ""), "aria-pressed": String(cur === k), onclick: () => { set(k); render(); } }, t))); }
 
@@ -2940,9 +2948,12 @@ const VIEWS = {
     body.append(q, h("div", { class: "chips" }, chips.map(([k, t]) => h("button", { class: "chip" + (F === k ? " on" : ""), onclick: () => { ST.filter = k; render(); } }, t)))); }
     const pass = o => (F === "all" || (F === "work" && !["new", "done"].includes(o.stage)) || (F === "new" && o.stage === "new") || (F === "prob" && isProb(o)) || (F === "done" && o.stage === "done")) && (!Q || (o.doc + " " + o.customer).toLowerCase().includes(Q));
     const list = ST.orders.filter(pass).sort((a, b) => a.ship.localeCompare(b.ship));
+    if (!Q) body.append(bossChips());
     if (Q) body.append(h("div", { class: "mut", style: "margin:0 0 8px" }, "Найдено по всем заказам: " + list.length));
     if (!list.length) body.append(h("div", { class: "empty" }, "Ничего не найдено"));
-    list.forEach(o => { const f = Object.assign({}, ...Object.values(o.f)); body.append(orderCard(o, { day: TODAY, maxLines: 4, extra: [h("div", { class: "mut" }, "Сейчас: " + stageTitle(o.stage) + (o.taker ? " · в работе: " + roleName(o.taker) : "") + (f.boxes ? " · коробок " + f.boxes : "") + (f.pcs ? " · " + f.pcs + " шт" : ""))] })); });
+    { const G = [["new", "Новые"], ...STAGES.map(x => [x.code, x.title]), ["done", "Готовые"]].map(([c, t]) => [t, list.filter(o => o.stage === c)]).filter(([, L]) => L.length);
+      G.forEach(([t, L]) => body.append(h("div", { class: "bdcol", style: "margin-bottom:10px" }, h("div", { class: "bdh" }, h("b", {}, t), h("span", { class: "mut" }, String(L.length))), h("div", { class: "bdl" }, (t === "Готовые" ? L.slice().reverse() : L).map(bdRow)))));
+    }
   },
   sum(body) {
     const A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), N = ST.orders.filter(o => o.stage === "new"), P = A.filter(o => problemsOf(o).length);
@@ -2951,7 +2962,7 @@ const VIEWS = {
     const kg = ST.orders.filter(o => o.stage === "done" || o.stage === "ship").reduce((a, o) => a + num(Object.assign({}, ...Object.values(o.f)).pcs), 0);
     const go = (t, f) => () => { if (t === "orders") t = "list"; ST.tab = t; ST.detail = null;
       if (t === "list") { ST.q = ""; ST.stageF = ""; ST.gF = ""; ST.tF = ""; ST.lateF = false;
-        if (f === "late") { ST.filter = "work"; ST.gF = "late"; ST.lateF = true; } else ST.filter = f || "work"; }   // 10.12: каждая плитка ведёт в свой отбор, в любом виде (плитки, график, таблица)
+        if (f === "late") { ST.filter = "work"; ST.gF = "late"; ST.lateF = true; ST.bF = "late"; } else if (f === "prob") { ST.filter = "work"; ST.bF = "prob"; } else { ST.filter = f || "work"; ST.bF = ""; } }   // 10.12: каждая плитка ведёт в свой отбор, в любом виде (плитки, график, таблица)
       else if (f) ST.filter = f; render(); };
     const tile = (n, t, cls, to, f) => h("button", { class: "tile " + (cls || ""), onclick: go(to, f) }, h("b", {}, n), h("span", {}, t));
     body.append(h("div", { class: "ph2" }, "Сводка · " + fmtD(TODAY) + ".2026"),

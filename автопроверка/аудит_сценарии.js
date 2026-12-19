@@ -285,5 +285,11 @@ await sc(b,'#смена Помощник фасовки: старший выби
   ok(r.asked&&r.q,'в конце смены нет вопроса «С кем вы работали»');ok(r.blocked,'смена закрылась без ответа');eq(r.crew.sort(),[r.L,'s15'].sort(),'смена после ответа');
   ok(r.week.length>1&&r.week.every(x=>x==='s4'),'на все смены недели: '+r.week);eq(r.pos,'Фасовщик','должность');eq(r.noApp,true,'ассистент без приложения');});
 
+await sc(b,'#заказы У директора в «Заказах» один ряд отборов; «Новые/Готовые/Все» — строками, без плиток; в карточке есть «Перенос»',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='list';ST.filter='work';ST.q='';render();const rows=document.querySelectorAll('#screen .chips').length,seg=!!document.querySelector('#screen .obar .seg2');
+    const out={};for(const f of ['new','done','all']){ST.filter=f;render();out[f]={tiles:document.querySelectorAll('#screen .ocard.click, #screen .ord').length,rows:document.querySelectorAll('#screen .bdr').length}}
+    ST.filter='work';ST.detail=ST.orders.find(o=>o.stage==='new').id;render();const mv=[...document.querySelectorAll('#screen button')].some(b=>/Перенос/.test(b.textContent));ST.detail=null;return {rows,seg,out,mv}});
+  eq(r.seg,false,'сегмент справа от поиска');ok(r.rows<=3,'рядов кнопок: '+r.rows);for(const f of ['new','done','all']){ok(r.out[f].rows>0,f+': нет строк');eq(r.out[f].tiles,0,f+': плитки')}ok(r.mv,'в карточке нет «Перенос»');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
