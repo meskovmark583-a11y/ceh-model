@@ -1182,6 +1182,9 @@ function markDone(o, extraF) {
   if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
 }
+// проверка Б 22.12: окно открыто, а заказ за это время передал другой человек или менеджер его остановил — действие не выполняем
+function moved_(o, code) { const bad = !ST.orders.includes(o) || o.stage !== code ? "Заказ уже не на этапе «" + stageTitle(code) + "»: его передали или изменили, пока окно было открыто" : lockedFor(o, code) ? "Менеджер остановил заказ: «" + ADMIT[o.admit][0] + "»" : "";
+  if (bad) { document.querySelectorAll(".ov").forEach(x => x.remove()); ST.open = null; say(bad); } return !!bad; }
 const TOL_KG = 0;
 function unitKg(name) { let m, r = null; const re = /(\d+(?:[.,]\d+)?)\s*(кг|гр|г)(?![а-яa-zё])/gi; while ((m = re.exec(name))) { const n = parseFloat(m[1].replace(",", ".")); r = /^кг$/i.test(m[2]) ? n : n / 1000; } return r; }
 function wOf(n) { return ST.catalog[n] > 0 ? ST.catalog[n] : unitKg(n); }
@@ -1197,7 +1200,7 @@ function doneSheet(o) {
   const docsChk = h("input", { type: "checkbox", checked: !!o.docs, style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const ins = st.fields.map(f => ({ f, el: h("input", { type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "0", value: (o.f[st.code] || {})[f.code] || "" }) }));
   sheet("№ " + o.doc + " · " + st.title, [effects(st.code === "pack" ? "pack" : "label", o), ...(st.code === "pack" || st.code === "label" ? [crewChips(st.code === "pack" ? "packer" : "labeler")] : []), h("div", { class: "mut" }, o.customer + " · " + o.lines.map(lineText).join("; ")), h("div", { class: "reqbox" }, "После подтверждения заказ уйдёт на этап «" + nxt + "». Проверьте цифры."), ...ins.flatMap(x => [h("label", {}, x.f.title), x.el]), ...(st.code === "pack" ? [h("label", { class: "row" }, docsChk, " Отгрузочные документы сделаны")] : []), h("label", {}, "Заметка (необязательно)"), h("textarea", { placeholder: "Если что-то не так — напишите" })],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { if (moved_(o, st.code)) return; const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
       if (st.code === "pack") o.docs = docsChk.checked;
@@ -1329,8 +1332,9 @@ function shipSheet(o, full) {
     h("div", { class: "mut" }, o.lines.slice(0, 8).map(lineText).join("; ") + (o.lines.length > 8 ? " … ещё " + (o.lines.length - 8) : "")), o.reqs && o.reqs.length ? h("div", { class: "mut" }, "Требования: " + o.reqs.join("; ")) : null) : null;
   sheet("№ " + o.doc + " · Отгрузка", [info, effects("ship", o), wrap, h("label", {}, "Паллет / комментарий"), reason],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (moved_(o, "ship")) return;
       if (mode2 === "no") { o.hold = true; o.problem = { reason: "Не уехал", text: reason.value || "причина не указана", from: "ship", by: roleName(ST.role) }; close(); say("Заказ ушёл менеджеру и директору"); return; }
-      markDone(o); close(); say("Отгружено ✓");
+      o.problem = null; o.hold = false; markDone(o); close(); say("Отгружено ✓");
     } }, "Подтвердить")]);
 }
 // Владелец 12.12: «Завершить смену» — сотрудник подтверждает, что собрал. Итог смены уходит в таблицу смен (статистика и будущий расчёт
@@ -1500,6 +1504,7 @@ function partialSheet(o, preset, blank) {   // встреча 17.12: части 
     h("div", { class: "mut" }, "Отметьте виды, которые готовы, и сколько штук. Заказ останется на этапе «" + stageTitle(code) + "»: на следующий этап он перейдёт только целиком. В проблемы не уходит — если чего-то не хватает, нажмите «Проблема по заказу»."),
     h("div", { class: "plist2" }, rows.map(r => r.el)), total, ...(isPack ? [h("label", {}, "Коробок в этой части"), boxes] : []), crewChips(isPack ? "packer" : "labeler")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (moved_(o, code)) return;
       const sel = rows.filter(r => r.chk.checked).map(r => ({ i: r.i, qty: Math.min(r.l[1], Math.max(0, Math.round(parseFloat(String(r.q.value).replace(",", ".")) || 0))) })).filter(x => x.qty > 0);
       if (!sel.length) { say("Отметьте хотя бы один вид"); return; }
       if (IX.every(i => (sel.find(x => x.i === i) || {}).qty === o.lines[i][1])) { close(); say("Отмечено всё: это полная сдача"); IX.forEach(i => { const pp = pk(o, i); pp.ok = true; pp.qty = o.lines[i][1]; }); recalcTotals(o); return doneSheet(o); }

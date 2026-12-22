@@ -445,5 +445,13 @@ await sc(b,'#б-1с Заказ изменили в 1С, когда он част
     ST.role='manager';ST.tab='x1c';ST.open=null;render();previewChanges();S(/Принять/).click();X.full=pcs(o.lines0)-full;X.sum=pcs(o.lines0)-pcs(o.lines)-pcs(o.parts.flatMap(x=>x.lines));X.pk=[pkGet(o,j).ok,pkGet(o,j===0?1:0).ok];X.pcs=+o.f.pack.pcs===pcs(o.lines)-o.lines[j][1];return X});
   eq([r.full,r.sum],[-2,0],'состав: изменение / собранное + остаток');eq(r.pk,[false,true],'отметки');ok(r.pcs,'штуки в «Итого»');});
 
+await sc(b,'#б-двое Двое открыли «Подтвердить» на одном заказе: он передан один раз; остановленный менеджером не уезжает; «Не уехал», потом уехал — пометки нет',async p=>{
+  const r=await ev(p,()=>{const X={},W=()=>[...document.querySelectorAll('.sheet')],S=(t,s)=>[...s.querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='packer';ST.tab='orders';o.taker='packer';render();
+    doneSheet(o);doneSheet(o);const [a,b2]=W();S(/Подтвердить/,b2).click();S(/Подтвердить/,a).click();X.st=o.stage;clr();
+    const q=ST.orders.find(x=>x.doc.endsWith('3430'));q.taker='packer';partialSheet(q,[{i:0,qty:5}]);partialSheet(q,[{i:0,qty:50}]);const [c,d]=W();S(/Сохранить часть/,d).click();S(/Подтвердить/,W().pop()).click();S(/Сохранить часть/,c).click();X.q=[q.stage,(q.parts||[]).length];clr();
+    ST.role='loader';ST.tab='zone';render();const g=ST.orders.find(x=>x.doc.endsWith('3048'));shipSheet(g,true);g.admit='stop';S(/Подтвердить/,W()[0]).click();X.g=g.stage;g.admit='go';clr();
+    shipSheet(g,true);S(/^Не уехал$/,W()[0]).click();S(/Подтвердить/,W()[0]).click();X.no=[g.stage,g.problem.reason];clr();shipSheet(g,true);S(/Подтвердить/,W()[0]).click();X.yes=[g.stage,g.hold,!!g.problem];return X});
+  eq(r.st,'ship','после двух «Подтвердить»');eq(r.q,['ship',0],'часть после полной сдачи');eq(r.g,'ship','остановленный заказ');eq(r.no,['ship','Не уехал'],'не уехал');eq(r.yes,['done',false,false],'уехал');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
