@@ -412,5 +412,13 @@ await sc(b,'#б-недовоз Собрали часть, остального �
     const c=[...document.querySelectorAll('.ocard')].find(x=>x.textContent.includes('3430'));S(/остаток → недовоз/,c).click();X.empty=q.lines.length;return X});
   eq(r.N,['3381-Н','new',100,false],'недовоз');eq(r.full,410,'полный состав основного');eq(r.lab,0,'наклейки второй раз');eq(r.end,['ship',410,'410'],'основной после сборки');r.tot.forEach(x=>eq(x[0],x[1],'зерно: списано + нужно недовозу = сырьё заказа'));eq(r.empty,1,'отгрузили пустой заказ');});
 
+await sc(b,'#б-факт1 Факт обжарки: исправить вверх при минусе можно; отменили проведённое по плану — оно не возвращается само',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.planHour=12;ST.role='boss';ST.tab='rlog';render();
+    const T=Object.keys(ST.plan).filter(k=>kparts(k).d===TODAY&&ST.plan[k].fact),k=T.find(k=>!ST.plan[k].fact.byPlan&&ST.plan[k].prod==='Бразилия Сантос'),f=ST.plan[k].fact;
+    const fix=v=>{clr();fixSheet(k);sh().querySelector('input').value=String(v);S(/Сохранить/).click();return ST.roasted['Бразилия Сантос']};ST.roasted['Бразилия Сантос']=-50;X.up=fix(f.outKg+20);X.down=fix(f.outKg-20);clr();
+    const q=T.find(k=>ST.plan[k].fact.byPlan),n=ST.plan[q].prod;ST.roasted[n]=2000;const g=gr(n).kg,out=ST.plan[q].fact.outKg,inn=ST.plan[q].fact.inKg;cancelFactSheet(q);S(/Да, отменить/).click();render();render();X.c=[!!ST.plan[q].fact,r2(2000-ST.roasted[n])===out,r2(gr(n).kg-g)===inn];
+    factSheet(q);X.man=!!S(/Записать/);return X});
+  eq(r.up,-30,'исправление вверх');eq(r.down,-30,'вниз ниже нуля — как раньше, отказ');eq(r.c,[false,true,true],'факт отменён, готовое и зелёное вернулись');ok(r.man,'настоящий факт не записать');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
