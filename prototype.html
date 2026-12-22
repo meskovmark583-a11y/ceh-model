@@ -821,7 +821,6 @@ const ADMIT = { go: ["Грузим", "ok"], nopay: ["Грузим без опл�
 // «Не грузим»: цех не собирает и не отгружает; «Сборка без отгрузки»: собирают, но грузчику не отдают; «Грузим без оплаты»: как «Грузим», менеджер и директор видят пометку
 function lockedFor(o, code) { return (o.admit === "stop" && (code === "pack" || code === "ship")) || (o.admit === "noship" && code === "ship"); }
 const DELIVERY = ["Самовывоз", "Курьер", "ТК СДЭК", "Своя доставка"];
-const ADDR = {};
 const GRAINS = ["Бразилия", "Робуста", "2ГР", "Кения", "Колумбия", "Декаф", "4ГР", "Дарк", "Малабар", "Brazil Filter", "Brazil Rancho Grande Filter", "Columbia Filter", "Columbia Los Brisas Filter", "Columbia Altocielo Filter", "Indonesia Java Filter", "Ethiopia 2gr Filter", "Ethiopia 1gr E", "Ethiopia 1gr F", "Kenya", "Какао", "Натурал", "Интенсив", "Милки", "Чоко"];
 const REQS = ["Вес пачки не менее 1040 г", "Пакеты чистые; перед запайкой 250 г закрыть зип-лок", "Швы запаивать ровно", "В коробку пачки класть боком, коробки подписать, сорта рядом",
   "Обжарка однотонная; много битых зёрен: прогнать 2 раза через дестонер", "Паллета евро 80×120, высота 4 ряда, стрейч 4–5 слоёв", "Доставка до 16:00, позже только по согласованию", "Документы по ЭДО"];
@@ -833,7 +832,6 @@ const P = {
   TEA: "Чай чёрный листовой, 100 гр", SMP: "Образцы (набор)"
 };
 const L = (k, n) => [P[k], n, "шт"];
-const CATALOG_NAMES = Object.values(P);
 const D = n => addDays(TODAY, n);
 
 /* ============================================================ сотрудники и состав смены (выдуманные люди) */
@@ -854,7 +852,6 @@ const STAFF0 = () => [
   { id: "s15", name: "Максим Егоров", roles: ["packer"], contact: "+7 900 515-15-15", bound: false, pin: false, noApp: true },
   { id: "s16", name: "Дмитрий Фомин", roles: ["packer"], contact: "не указан", bound: false, pin: false, noApp: true }
 ];
-const CREWS0 = () => ({ labeler: ["s1"], packer: ["s2", "s3"], loader: ["s5"] });
 const hasRole = (x, r) => (x.roles || []).includes(r);
 const multi = role => ST.staff.filter(x => hasRole(x, role)).length > 1;
 const crewOf = role => ST.crews[role] = ST.crews[role] || (typeof schedToday === "function" && ST.staff ? (L => L.length || !ST.staff.some(x => hasRole(x, role)) ? L : [meOf(role).id])(schedToday(role)) : []);   // 16.12: по расписанию, «Состав смены» может поправить на сегодня; 18.12: по расписанию никого, а человек работает — он и в смене
@@ -878,7 +875,6 @@ function tasksOf(id) {
   });
   return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
 }
-const inviteCode = () => { const n = () => String(Math.floor(100 + Math.random() * 900)); return n() + "-" + n(); };
 
 function seed() {
   // [id, номер, клиент, база, создан, отгрузка, ЧЗ, допуск, этап, состав, позиции, доставка, адрес, прочее]
@@ -1100,9 +1096,6 @@ function progBar(o) { if (!["label", "pack"].includes(o.stage)) return null; con
 const cFilt = o => { const F = ST.cF || ""; return !F || !["label", "pack"].includes(o.stage) ? !F : collectProg(o).state === F; };
 function cFiltBar() { const F = ST.cF || ""; return h("div", { class: "shipf" }, h("span", { class: "mut" }, "Готовность:"), h("div", { class: "seg2" }, [["", "Все"], ["none", "Не начаты"], ["part", "Частично"], ["full", "Собраны полностью"]].map(([k, t]) =>
   h("button", { class: F === k ? "on" : "", "aria-pressed": String(F === k), onclick: () => { ST.cF = k; render(); } }, t)))); }
-function tickPill(o) { if (!["label", "pack"].includes(o.stage)) return null; const IX = idxs(o), t = IX.filter(i => pkGet(o, i).ok);
-  if (!t.length || t.length === IX.length && !o.lines0) return t.length === IX.length ? h("span", { class: "pill ok", style: "align-self:flex-start" }, "все позиции отмечены — можно передавать") : null;
-  return h("span", { class: "pill blue", style: "align-self:flex-start;white-space:normal" }, "собрано позиций " + t.length + " из " + IX.length + ": " + t.map(i => o.lines[i][0].split(",")[0]).join(", ")); }
 function idxs(o) { return o.lines.map((l, i) => i).filter(i => o.stage !== "label" || !isKraft(o.lines[i][0])); }
 function sortVolumes(o) {
   const m = new Map();
@@ -1287,14 +1280,6 @@ function weightSheet(name, after) {
   sheet("Вес товара", [h("div", {}, name), h("label", {}, "Вес одной штуки (одного пакета или мешка), кг"), inp],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const v = parseFloat(String(inp.value).replace(",", ".")); if (!(v > 0)) { say("Введите вес больше нуля"); return; } ST.catalog[name] = v; close(); if (after) after(); else say("Вес сохранён"); } }, "Сохранить")]);
 }
-function missingSheet(o, v, nxt) {
-  const miss = missingWeights(o);
-  sheet("Нет веса у товара", [h("div", { class: "reqbox" }, "У этих товаров не задан вес, поэтому проверить сборку нельзя: " + miss.join("; ")), h("div", {}, "Вес задаёт менеджер по продажам. Можно передать без проверки или спросить менеджера.")],
-    close => [h("div", { class: "stack", style: "width:100%" },
-      h("button", { class: "b g", onclick: () => { close(); askSheet(o, { reason: "Нет веса у товара", missing: miss, text: "Не задан вес: " + miss.join("; ") }); } }, "Спросить менеджера"),
-      h("button", { class: "b", onclick: () => { markDone(o, v); close(); say("Передано без проверки веса"); } }, "Передать без проверки"),
-      h("button", { class: "b", onclick: close }, "Отмена"))]);
-}
 function diffSheet(o, v, plan, fact, nxt) {
   const d = Math.round((fact - plan) * 100) / 100;
   sheet("Количество не сходится", [h("div", { class: "reqbox" }, h("div", {}, "По заказу: " + plan + " шт"), h("div", {}, "Вы ввели: " + fact + " шт"), h("b", {}, (d > 0 ? "Лишнее: +" : "Не хватает: ") + Math.abs(d) + " шт")), h("div", {}, "Передать на «" + nxt + "» с этой разницей или сообщить менеджеру о проблеме?")],
@@ -1304,7 +1289,6 @@ function diffSheet(o, v, plan, fact, nxt) {
       h("button", { class: "b", onclick: () => { close(); askSheet(o, { reason: "Частичная отгрузка", text: "Собрано " + fact + " шт" + " из " + plan + " шт" }); } }, "Сообщить о проблеме"),
       h("button", { class: "b", onclick: () => { close(); doneSheet(o); } }, "Исправить цифры"))]);
 }
-function sheetConfirm(o) { doneSheet(o); }
 function shipSheet(o, full) {
   let mode2 = "full"; 
   const wrap = h("div", {}); const reason = h("textarea", { placeholder: "Причина (если не уехал)" });
@@ -1412,7 +1396,6 @@ function recalcTotals(o) {
   if (o.stage === "pack" && !o.kgManual) { let n = 0; o.lines.forEach((l, i) => { if (pkGet(o, i).ok) n += qtyOf(o, i); }); o.f.pack = { ...(o.f.pack || {}), pcs: String(n) }; }
   if (o.stage === "label" && !o.packsManual) { let n = 0; o.lines.forEach((l, i) => { if (pkGet(o, i).ok) n += qtyOf(o, i); }); o.f.label = { ...(o.f.label || {}), packs: String(n) }; }
 }
-const recalcKg = recalcTotals;
 function shortagesOf(o) { return o.lines.map((l, i) => ({ i, name: l[0], unit: l[2], short: Math.max(0, l[1] - (pkGet(o, i).ok ? qtyOf(o, i) : l[1])), why: pkGet(o, i).why || "" })).filter(x => x.short > 0); }
 function shortText(x) { return x.name + " — " + x.short + " " + x.unit + (x.why ? " (" + x.why + ")" : ""); }
 function lineSheet(o, i) {
@@ -2147,7 +2130,6 @@ function WS0() {
     return c; });
 }
 function WS() { return ST.ws || (ST.ws = WS0()); }
-const wsDays = () => weekDays(mondayOf(TODAY)).map(([, d]) => d).slice(0, 5);
 const wsDoneW = (c, o, l) => r2(c.log.filter(e => e.wk === o.wk && (!l || e.line === l.id)).reduce((a, e) => a + e.kg, 0));
 const wsOrd = (c, o) => { const plan = Object.values(o.plan).reduce((a, v) => a + v, 0), done = wsDoneW(c, o); return { plan, done, left: r2(Math.max(0, plan - done)), pct: plan ? Math.min(100, Math.floor(done / plan * 100)) : 0 }; };
 const wsOpen = c => c.weeks.filter(o => wsOrd(c, o).left > 0.001);
@@ -2156,7 +2138,6 @@ const wsWorking = c => wsOpen(c)[0] || null;   // что сейчас собир
 const wsLeftLine = (c, l) => r2(wsOpen(c).reduce((a, o) => a + Math.max(0, o.plan[l.id] - wsDoneW(c, o, l)), 0));
 const wsTot = c => { const O = wsOpen(c); return { left: r2(O.reduce((a, o) => a + wsOrd(c, o).left, 0)), back: O.filter(o => o.mon < mondayOf(TODAY)) }; };
 // зерно оптовых — давальческое: в «Хватит ли кофе» по нашему зерну не входит (их учёт — в кабинете клиента)
-function wsNeedCum() { return 0; }
 function wsNeedDay() { return 0; }
 function wsLeftTotals() { return {}; }
 const wsAvg = c => { const D = []; for (let k = 1; k <= 14 && D.length < 10; k++) { const d = addDays(TODAY, -k); if (wdOf(d) < 5) D.push(d); }
@@ -2273,7 +2254,6 @@ function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
       close(); say("Отменено, зерно вернулось"); } }, "Отменить запись")]); }
 function wsBar(p) { return h("div", { class: "wsbar" }, h("i", { style: "width:" + p + "%" })); }
 // динамика: каждая смена — столбик, цвет — заказ какой недели собирали. Видно «ком». Пунктир — среднее за смену
-const WSWC = ["#B9A48C", "#8FA9C9", "#9CC3A6", "#E0B36A", "#C8793A"];
 // владелец 13.12: «Календарь выработки» — неделя × день (пн–вс), сколько нафасовали; не работали — 0; справа итог недели против заказа
 function wsChart(c) {
   const W = mondayOf(TODAY), desk = ST.device === "desk", mx = Math.max(1, ...c.log.map(e => e.d).filter((d, i, a) => a.indexOf(d) === i).map(d => c.log.filter(e => e.d === d).reduce((a, e) => a + e.kg, 0)));
@@ -3263,16 +3243,6 @@ function pinSheet(stranger) {
     h("div", { class: "mut", style: "text-align:center" }, "В макете верный ПИН: 1234. На запомненном телефоне может войти любой сотрудник со своим ПИН."));
   draw(); ov = sheet("Вход", [box], close => [h("button", { class: "b", onclick: () => { close(); pinSheet(true); } }, "Как видит посторонний"), h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
-// Люди, 10.12: группы ролей плитками со значком роли, у человека — кружок с инициалами
-const RICON = {
-  assistant: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/><path d="M17 20h4M19 18v4"/>',
-  roaster: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>',
-  keeper: '<path d="M3 8l9-5 9 5v10l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v10"/>',
-  labeler: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
-  packer: '<path d="M6 7h12l-1 14H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
-  loader: '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
-  manager: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
-  boss: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>' };
 const RTONE = { assistant: "#F6E3D3", roaster: "#F0D5C0", keeper: "#E3DCCF", labeler: "#ECE4F7", packer: "#D6EEE4", loader: "#F5E6C8", manager: "#DCE7F5", boss: "#1C1917" };
 const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 /* ---- владелец 14.12: зарплата. В основном сдельно — от объёма; часть ролей — за смену по графику.
@@ -3546,16 +3516,6 @@ const schedSet = (sid, d, v) => { const S = SCH(), key = sid + "|" + d; delete S
 // 18.12 владелец: подмены сотрудники решают сами — «Попросить подмену» на свой день, кто-то из той же роли жмёт «Возьму» (первый — его), расписание меняется само; директор только видит
 const SWAPS = () => ST.swaps || (ST.swaps = []);
 function swapTake(q, sid) { if (q.by) return say("Уже взял " + sname(q.by)); schedSet(q.from, q.d, false); schedSet(sid, q.d, true); q.by = sid; q.at = TODAY; delete ST.crews[q.role]; say("Подмена: вы выходите " + dayName(q.d).slice(0, 2) + " " + fmtD(q.d) + " (за: " + sname(q.from) + ")"); }
-function swapBlock(role, me, redraw) { const L = SWAPS().filter(q => q.role === role && q.d >= TODAY), mine = L.filter(q => q.from === me.id), others = L.filter(q => q.from !== me.id && !q.by);
-  const when_ = q => dayName(q.d).slice(0, 2) + " " + fmtD(q.d);
-  return h("div", { class: "swb" }, h("div", { class: "row sp", style: "align-items:center" }, h("b", {}, "Подмены"), h("button", { class: "b s", onclick: () => swapAsk(role, me, redraw) }, "Попросить подмену")),
-    ...others.map(q => h("div", { class: "swr" }, h("span", {}, h("b", {}, sname(q.from)) , " просит подмену · " + when_(q) + (q.note ? " · " + q.note : "")), h("button", { class: "b s g", onclick: () => { swapTake(q, me.id); redraw(); } }, "Возьму"))),
-    ...mine.map(q => h("div", { class: "swr" }, h("span", {}, "Вы просите подмену · " + when_(q) + " — " + (q.by ? "выходит " + sname(q.by) + " ✓" : "ждём ответа")), q.by ? null : h("button", { class: "b s", onclick: () => { ST.swaps = SWAPS().filter(x => x !== q); redraw(); } }, "Отменить"))),
-    !others.length && !mine.length ? h("div", { class: "mut" }, "Не можете выйти — попросите подмену: её увидят остальные, первый, кто нажмёт «Возьму», выходит вместо вас. Директору ничего делать не нужно.") : null); }
-function swapAsk(role, me, redraw) { const D = schedDays(14).filter(d => d >= TODAY && schedWorks(me.id, d) && !SWAPS().some(q => q.from === me.id && q.d === d)); let pick = D[0]; const box = h("div", { class: "stack" }), note = h("input", { class: "inl", maxlength: "60", placeholder: "Причина (необязательно)" });
-  const draw = () => box.replaceChildren(D.length ? h("div", { class: "sdpat" }, D.map(d => h("button", { class: d === pick ? "on" : "", onclick: () => { pick = d; draw(); } }, dayName(d).slice(0, 2) + " " + fmtD(d)))) : h("div", { class: "mut" }, "На две недели вперёд у вас нет рабочих дней."), note);
-  draw(); sheet("Попросить подмену", [h("div", { class: "mut" }, "Выберите свой день. Просьбу увидят остальные " + (role === "packer" ? "фасовщики" : "сотрудники этой роли") + "."), box],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), D.length ? h("button", { class: "b g", onclick: () => { SWAPS().push({ id: Date.now(), role, from: me.id, d: pick, note: note.value.trim(), by: null }); close(); redraw(); say("Просьба о подмене отправлена"); } }, "Попросить") : null]); }
 // старший смены: его день — работаю / выходной и «кто со мной» (отметка ставит человеку этот день в расписание и в смену для оплаты)
 function schedDaySheet(role, me, d, redraw) { const S = SCH(), box = h("div", { class: "stack" }), others = ST.staff.filter(x => hasRole(x, role) && x.id !== me.id);
   const flip = (sid, v) => { const key = sid + "|" + d; delete S.ov[key]; if (schedWorks(sid, d) !== v) S.ov[key] = v; delete ST.crews[role]; };
@@ -3568,31 +3528,6 @@ function schedDaySheet(role, me, d, redraw) { const S = SCH(), box = h("div", { 
         : h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { SWAPS().push({ id: Date.now(), role, from: me.id, d, note: "", by: null }); draw(); say("Просьба о подмене отправлена: её увидят остальные"); } }, "Попросить подмену на этот день"))(SWAPS().find(q => q.from === me.id && q.d === d)) : null,
       w && role === "packer" && me.lead ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { const id = (helperOf(d) || {}).id || "", W = schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(me.id, x)); W.forEach(x => setHelper(x, id)); draw(); say((id ? sname(id).split(" ")[0] : "Без помощника") + " — на все ваши смены недели: " + W.length); } }, "Этого помощника — на все мои смены недели") : null); };
   draw(); sheet(dayName(d) + " " + fmtD(d) + " · " + me.name.split(" ")[0], [box], close => [h("button", { class: "b g", onclick: () => { close(); redraw(); } }, "Готово")]); }
-function schedEditor(role, redraw, me0) {
-  const D = schedDays(14), ppl = ST.staff.filter(x => hasRole(x, role)), S = SCH(), done = () => { delete ST.crews[role]; redraw(); };
-  const cnt = d => ppl.filter(x => schedWorks(x.id, d)).length;
-  const cov = wk => h("div", { class: "sdcov" }, wk.map(d => { const n = cnt(d); return h("span", { class: (n ? "" : "no") + (d === TODAY ? " t" : "") + (d < TODAY ? " past" : ""), title: ppl.filter(x => schedWorks(x.id, d)).map(x => x.name).join(", ") || "никого" }, dayName(d).slice(0, 2) + " " + d.slice(8), h("b", {}, n ? String(n) : "—")); }));
-  const gaps = D.filter(d => d >= TODAY && !cnt(d));
-  const out = [...(me0 && canSched(me0.id) && ppl.length > 1 ? [swapBlock(role, me0, redraw)] : []), h("div", { class: "ph3", style: "margin:4px 0 0" }, "Кто работает, человек в день"), cov(D.slice(0, 7)), cov(D.slice(7)),
-    h("div", { class: gaps.length ? "reqbox" : "mut" }, gaps.length ? "Свободные дни — никто не стоит: " + gaps.map(d => dayName(d).slice(0, 2) + " " + fmtD(d)).join(", ") + ". Поставьте кому-то «3/4» или «В свободные дни»." : "Все дни закрыты.")];
-  [...ppl].sort((a, b) => (b.id === (me0 || {}).id) - (a.id === (me0 || {}).id)).forEach(x => { const p = S.pat[x.id], cur = p ? p.t : "own", ed = canSched(x.id), ovs = Object.keys(S.ov).filter(k => k.startsWith(x.id + "|") && k.slice(-10) >= TODAY);
-    const setP = t => { setPat(x.id, t); ovs.forEach(k => { delete S.ov[k]; }); done(); };
-    const mates = d => (helperOf(d) || { name: "" }).name.split(" ")[0].slice(0, 4);
-    const day = d => { const w = schedWorks(x.id, d), key = x.id + "|" + d, ov = S.ov[key] != null, fr = cur === "free", lead = x.lead && role === "packer", can = ed && (lead || (!fr && d >= TODAY)), m = lead && w ? mates(d) : "";
-      if (lead && can) return h("button", { class: "sdd" + (w ? " on" : !cnt(d) ? " gap" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : ""), title: w ? "работаю" + (m ? " · со мной: " + ppl.filter(y => y.id !== x.id && schedWorks(y.id, d)).map(y => y.name).join(", ") : "") : "выходной", onclick: () => schedDaySheet(role, x, d, redraw) },
-        dayName(d).slice(0, 2), h("b", {}, w ? "✓" : d.slice(8)), w ? h("small", {}, m || "+") : null);
-      return h(can ? "button" : "span", { class: "sdd" + (w ? " on" : !cnt(d) && d >= TODAY ? " gap" : "") + (ov ? " man" : "") + (d === TODAY ? " t" : ""), title: (w ? "работает" : "выходной") + (ov ? " · изменено вручную" : ""),
-        onclick: can ? () => { delete S.ov[key]; const base = schedWorks(x.id, d); if (!w !== base) S.ov[key] = !w; done(); } : null },
-        dayName(d).slice(0, 2), h("b", {}, w ? "✓" : d.slice(8))); };
-    out.push(h("div", { class: "sdp" },
-      h("div", { class: "row sp" }, h("b", {}, x.name + (x.lead ? " ★" : "") + (ed ? " · это вы" : "")), h("span", { class: "mut" }, cur === "own" ? "Пн–Пт" : patName(cur))),
-      ed && x.lead && role === "packer" ? h("div", { class: "mut" }, "Нажмите на свой день: работаю или выходной и кто помогает. Под ✓ — имя помощника.") : null,
-      ed ? h("div", { class: "sdpat" }, ["4/3", "3/4", "5/2", "2/2", "fill", "free"].map(t => h("button", { class: cur === t ? "on" : "", onclick: () => setP(t) }, patName(t)))) : null,
-      cur === "free" ? h("div", { class: "mut" }, "Без графика: день засчитается, когда человек запишет объём или старший смены отметит его в своём дне.") : null,
-      h("div", { class: "sdwk" }, D.slice(0, 7).map(day)), h("div", { class: "sdwk" }, D.slice(7).map(day)),
-      ovs.length && ed ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { ovs.forEach(k => { delete S.ov[k]; }); done(); } }, "Вернуть как по графику (" + ovs.length + " дн. изменено)") : null)); });
-  return h("div", { class: "stack" }, ...out);
-}
 // у директора — только смотреть: все роли, две недели
 function schedView(body) {
   body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, ST.role === "boss" ? "Нажмите на день: ✓ — работает, пусто — выходной; оранжевая рамка — изменено вручную. Обычно расписание ведут сами сотрудники (каждый своё, старшие — напарников, подмены — между собой), но директор может поправить любое." : "Расписание ведут сами сотрудники. Здесь можно только смотреть."));
@@ -3740,7 +3675,6 @@ const mondayOf = d => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) 
 const weekStart = () => addDays(mondayOf(TODAY), 7 * (ST.rweek || 0));
 const weekDays = W => WDAYS.map((t, i) => [t, addDays(W, i)]);
 const tmin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-const slotHours = s => { let d = tmin(s.b) - tmin(s.a); if (d <= 0) d += 1440; return d / 60; };
 const slotById = id => ST.slots.find(s => s.id === id);
 const slotLabel = s => s.a + "–" + s.b;
 const ckey = (m, d, s) => m + "|" + d + "|" + s;
@@ -3787,7 +3721,6 @@ function planLeft(prod, upto) { const W = mondayOf(TODAY); return weekCells(W).f
 // ассистент — просто имя (владелец 04.12): рядом число смен в этом месяце по сегодняшний день; смена = день × дневная/ночная
 function asstNames() { const set = new Set([...(ST.asstNames || []), ...ST.staff.filter(x => hasRole(x, "assistant")).map(x => x.name)]); Object.values(ST.plan).forEach(c => { if (c.asst) set.add(c.asst); }); return [...set].sort((a, b) => a.localeCompare(b)); }
 function asstShifts(name) { const m0 = TODAY.slice(0, 8) + "01", seen = new Set(); Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k], s = slotById(p.s), bp = isPos(p.s) && !isBatch(p.m); if (c.prod && c.asst === name && (s || bp) && p.d >= m0 && p.d <= TODAY) seen.add(p.d + (bp ? posShift(c) : slotShift(s))); }); return seen.size; }
-const shiftMates = k => { const p = kparts(k), s = slotById(p.s); if (!s) return []; return ST.slots.filter(x => x.id !== p.s && slotShift(x) === slotShift(s)).map(x => ckey(p.m, p.d, x.id)); };
 const gkey = g => g.owner ? g.name + " · давальческое (" + g.owner + ")" : g.name;
 const gr = key => ST.green.find(g => gkey(g) === key);
 
@@ -3885,12 +3818,10 @@ const dmy = ts => { const d = new Date(ts); return String(d.getDate()).padStart(
 const sgn = n => (n > 0 ? "+" : "−") + String(Math.abs(r2(n))).replace(".", ",") + " кг";
 const canFix = f => ST.role === "boss" || (ST.role === "roaster" && nowTs() - f.ts < FIX_MIN * 60000);
 const canFact = () => ST.role === "boss" || ST.role === "roaster";
-function bar(p, bad) { return h("div", { style: "height:8px;background:#e8e0d4;border-radius:4px;overflow:hidden" }, h("div", { style: "height:100%;border-radius:4px;background:" + (bad ? "#c2410c" : "#6a9a4a") + ";width:" + Math.max(2, Math.min(100, p)) + "%" })); }
 function numIn(ph, label) { return h("input", { class: "inl", type: "number", inputmode: "decimal", min: "0", step: "any", placeholder: ph || "", "aria-label": label || ph || "" }); }
 const num = v => parseFloat(String(v == null ? "" : v).replace(",", "."));
 
 /* ---- проверки графика: кто где стоит, хватит ли людей и зелёного зерна */
-function busyElsewhere(k, id) { const p = kparts(k); return ST.machines.some(m => { if (m.name === p.m || m.batch) return false; const c = ST.plan[ckey(m.name, p.d, p.s)]; return c && c.prod && c.roaster === id; }); }
 function cellWarn(k) {
   const c = ST.plan[k], p = kparts(k); if (!c || !c.prod) return "";
   if (isPos(p.s) && !isBatch(p.m) && !c.fact && p.d >= TODAY && !c.roaster) return "нет обжарщика";
@@ -3917,26 +3848,6 @@ function weekWarnings(W) {
 }
 
 /* ---- окно слота: план (директор) и факт (обжарщик, директор) */
-function slotSheet(k) {
-  const c = ST.plan[k], p = kparts(k);
-  if (isPos(p.s)) return posSheet(k);
-  if (ST.role === "boss" && (!c || !c.prod || (!c.fact && p.d > TODAY))) return planSheet(k);
-  if (!c || !c.prod) return;
-  const f = c.fact, may = canFact() && p.d <= TODAY;
-  sheet(cellTitle(k), [
-    h("div", { class: "row" }, h("span", { class: "pill", style: "background:" + pcol(c.prod) + ";color:#fff" }, c.prod), h("span", { class: "mut" }, "ждём ≈ " + cellPlanKg(k) + " кг готового")),
-    h("div", {}, "Обжарщик: ", h("b", {}, c.roaster ? sname(c.roaster) : "не назначен"), h("br"), "Ассистент: ", h("b", {}, c.asst || "—"), h("br"), h("span", { class: "mut" }, (slotShift(slotById(p.s)) === "night" ? "Ночная" : "Дневная") + " смена")),
-    f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Факт: загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (yldOf(f) < NORM_YIELD - 2 ? " — ниже нормы " + NORM_YIELD + " %" : "") + " · зелёное: " + f.green + (f.fixed ? " · исправлено" : "")))
-      : h("div", { class: "mut" }, p.d > TODAY ? "Факт вносится после слота." : "Факт ещё не внесён. Минуты и загрузки внутри слота ведёт Cropster; сюда — итог слота."),
-    f && f.parts ? h("div", {}, f.parts.map(x => h("div", {}, x.prod + ": пожарено " + x.n + " б. · " + fmtKg(x.inKg) + " → " + fmtKg(x.outKg)))) : null,
-    f && f.why ? h("div", { class: "reqbox" }, h("b", {}, "Почему меньше плана"), h("div", {}, f.why)) : null,
-    ST.role === "roaster" ? h("div", { class: "mut" }, "План слота меняет директор.") : null],
-    close => [h("button", { class: "b", onclick: close }, "Закрыть"),
-      ST.role === "boss" && !f ? h("button", { class: "b", onclick: () => { close(); planSheet(k); } }, "Изменить план") : null,
-      may && !f ? h("button", { class: "b g", onclick: () => { close(); factSheet(k); } }, "Внести факт") : null,
-      may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); fixSheet(k); } }, "Исправить факт") : null,
-      may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); cancelFactSheet(k); } }, "Отменить факт") : null]);
-}
 function asstPicker(cur) {
   const opt = (v, t, sel) => h("option", { value: v, selected: sel }, t);
   const names = asstNames();
@@ -3944,40 +3855,6 @@ function asstPicker(cur) {
   const nn = h("input", { class: "inl", type: "text", maxlength: "60", placeholder: "Имя ассистента", "aria-label": "Имя нового ассистента" }); nn.hidden = true;
   sel.onchange = () => { nn.hidden = sel.value !== "+"; if (!nn.hidden) nn.focus(); };
   return { nodes: [sel, nn], value: () => sel.value === "+" ? nn.value.trim().replace(/\s+/g, " ") : sel.value };
-}
-function planSheet(k) {
-  const c = ST.plan[k] || {}, p = kparts(k), s = slotById(p.s), m = mach(p.m);
-  if (c.fact) return warn("По слоту уже внесён факт: план не меняется");
-  const night = slotShift(s) === "night", mate = c.prod ? null : shiftMates(k).map(x => ST.plan[x]).find(x => x && x.prod), who = c.prod ? c : (mate || {});
-  const opt = (v, t, sel) => h("option", { value: v, selected: sel }, t);
-  // 11.12: в пустой слот сорт подставляется сам — тот, которого больше всего не хватает на заказы; весь слот под него, «+ сорт» — по желанию
-  const sugg = c.prod ? null : (() => { const need = roastNeed(toPack()); let best = null, bv = 0; Object.keys(need).forEach(n => { if (!rawPos(n)) return; const v = need[n] - (ST.roasted[n] || 0) - planLeft(n); if (v > bv) { bv = v; best = n; } }); return best ? { n: best, v: Math.round(bv) } : null; })();
-  const pick = c.prod || (sugg && sugg.n) || "";
-  const prod = h("select", { "aria-label": "Что жарим" }, opt("", "— слот свободен", !pick), ST.raw.map(r => opt(r.name, r.name, pick === r.name)), c.prod && !rawPos(c.prod) ? opt(c.prod, c.prod + " (нет в списке)", true) : null);
-  const r1 = h("select", { "aria-label": "Обжарщик" }, opt("", "—", !who.roaster), roasters().map(x => opt(x.id, x.name + (busyElsewhere(k, x.id) ? " (занят на другой машине)" : ""), who.roaster === x.id)), who.roaster && !roasters().some(x => x.id === who.roaster) ? opt(who.roaster, sname(who.roaster) + " (нет роли обжарщика)", true) : null);
-  const as = asstPicker(who.asst || "");
-  const cap = slotCap(s), extra = (c.extra || []).map(x => ({ ...x })), exBox = h("div", { class: "exbox" }), capLine = h("div", { class: "reqbox" });
-  const drawEx = () => { const used = extra.reduce((a, x) => a + (+x.n || 0), 0), main = cap - used;
-    capLine.replaceChildren(h("b", {}, "Батчей в слоте: " + cap + " × " + BATCH_KG + " кг зелёного"), h("div", {}, (prod.value || "основной сорт") + ": " + Math.max(0, main) + " батч. = " + Math.max(0, main) * BATCH_KG + " кг → ≈ " + bKg(Math.max(0, main)) + " кг готового"), main < 0 ? h("div", { class: "pill bad" }, "Дополнительных батчей больше, чем в слоте") : "");
-    exBox.replaceChildren(...extra.map((x, i) => h("div", { class: "exrow" },
-      h("select", { "aria-label": "Сорт", onchange: e => { x.prod = e.target.value; drawEx(); } }, opt("", "— сорт", !x.prod), ST.raw.map(r => opt(r.name, r.name, x.prod === r.name))),
-      h("input", { type: "number", min: "1", max: String(cap - 1), value: String(x.n || ""), placeholder: "батчей", "aria-label": "Батчей", oninput: e => { x.n = Math.max(0, Math.round(+e.target.value || 0)); drawEx(); } }),
-      h("button", { class: "b s", "aria-label": "Убрать сорт", onclick: () => { extra.splice(i, 1); drawEx(); } }, "✕"))),
-      h("button", { class: "b s", onclick: () => { extra.push({ prod: "", n: 1 }); drawEx(); } }, "+ сорт в этот слот")); };
-  prod.addEventListener("change", drawEx); drawEx();
-  sheet(cellTitle(k), [effects("plan"), h("div", { class: "mut" }, (night ? "Ночная" : "Дневная") + " смена · " + slotLabel(s)),
-    h("label", {}, "Основной сорт"), prod, sugg ? h("div", { class: "pill blue", style: "align-self:flex-start" }, "Подставлено само: «" + sugg.n + "» не хватает на заказы ≈ " + fmtNum(sugg.v) + " кг") : "", capLine, exBox, h("label", {}, "Обжарщик — на всю " + (night ? "ночную" : "дневную") + " смену"), r1, h("label", {}, "Ассистент (число — смен в этом месяце)"), ...as.nodes,
-    h("div", { class: "mut" }, "Обжарщик и ассистент поменяются во всех слотах этой смены на этой машине за этот день."),
-    roasters().length ? null : h("div", { class: "pill warn" }, "Нет сотрудников с ролью «Обжарщик»: добавьте на экране «Люди»")],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      if (!prod.value) { delete ST.plan[k]; close(); say("Слот освобождён"); return; }
-      if (r1.value && busyElsewhere(k, r1.value)) return warn(sname(r1.value) + " уже стоит в этом слоте на другой машине");
-      const asst = as.value() || null;
-      if (asst && !(ST.asstNames || []).includes(asst)) (ST.asstNames = ST.asstNames || []).push(asst);
-      const ex = extra.filter(x => x.prod && x.n > 0); if (ex.reduce((a, x) => a + x.n, 0) >= cap) return warn("Основному сорту должен остаться хотя бы один батч");
-      ST.plan[k] = { prod: prod.value, roaster: r1.value || null, asst, extra: ex.length ? ex : undefined };
-      shiftMates(k).forEach(x => { const o = ST.plan[x]; if (o && o.prod && !o.fact) { o.roaster = r1.value || null; o.asst = asst; } });
-      close(); say(r1.value ? "Слот сохранён: люди стоят на всю смену" : "Слот сохранён без обжарщика: назначьте позже"); } }, "Сохранить")]);
 }
 // Пробат: позиция дня (сорт × сколько обжарок × кг на вход); директор ставит, обжарщик записывает обжарки
 function posSheet(k, m, d, edit, shIn) {
@@ -4106,44 +3983,8 @@ function cancelFactSheet(k) {
         g.kg = r2(g.kg + v); move("green", gkey(g), v, "Отмена факта · " + kparts(k).m); });
       ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
 }
-function slotsSheet() {
-  const draft = ST.slots.map(s => ({ ...s })), rates = ST.machines.map(m => ({ ...m })), box = h("div", { class: "stack" }), mb = h("div", { class: "stack" });
-  const used = id => Object.keys(ST.plan).some(k => kparts(k).s === id && ST.plan[k].fact);
-  const draw = () => box.replaceChildren(...draft.map((s, i) => h("div", { class: "erow", style: "grid-template-columns:1fr 1fr 44px" },
-    h("input", { type: "time", value: s.a, "aria-label": "Начало слота", onchange: e => { s.a = e.target.value; } }), h("input", { type: "time", value: s.b, "aria-label": "Конец слота", onchange: e => { s.b = e.target.value; } }),
-    h("button", { class: "b s", "aria-label": "Убрать слот", disabled: used(s.id), title: used(s.id) ? "По слоту есть факт" : null, onclick: () => { draft.splice(i, 1); draw(); } }, "✕"))),
-    h("button", { class: "b s", onclick: () => { draft.push({ id: "x" + Date.now(), a: "06:00", b: "10:00" }); draw(); } }, "+ Добавить слот"));
-  draw();
-  mb.append(...rates.map(m => h("div", { class: "erow" }, h("span", {}, m.name), h("input", { type: "number", min: "1", step: "any", value: String(m.rate), "aria-label": "Кг в час: " + m.name, onchange: e => { m.rate = num(e.target.value); } }), h("span", { class: "mut" }, "кг/ч"))));
-  sheet("Слоты и машины", [h("div", { class: "mut" }, "Слоты одинаковые на всю неделю. Ночной слот (например 01:00–06:00) относится к дню, в столбце которого стоит."), box,
-    h("div", { class: "ph3" }, "Сколько кг готового зерна машина даёт за час"), h("div", { class: "mut" }, "Нужно для ожидаемого выхода по слоту. Сейчас цифры примерные — впишите реальные."), mb],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
-      if (draft.some(s => !/^\d\d:\d\d$/.test(s.a) || !/^\d\d:\d\d$/.test(s.b) || s.a === s.b)) return warn("У каждого слота нужны начало и конец, и они разные");
-      if (new Set(draft.map(s => s.a + s.b)).size !== draft.length) return warn("Два одинаковых слота");
-      if (!draft.length) return warn("Нужен хотя бы один слот");
-      if (rates.some(m => !(m.rate > 0))) return warn("Укажите, сколько кг в час даёт каждая машина");
-      draft.sort((x, y) => ((tmin(x.a) - 360 + 1440) % 1440) - ((tmin(y.a) - 360 + 1440) % 1440));
-      Object.keys(ST.plan).forEach(k => { if (!isPos(kparts(k).s) && !draft.some(s => s.id === kparts(k).s) && !ST.plan[k].fact) delete ST.plan[k]; });
-      ST.slots = draft; ST.machines = rates; close(); say("Слоты сохранены"); } }, "Сохранить")]);
-}
-function copyPrevWeek() {
-  const W = weekStart(), P = addDays(W, -7); let n = 0, skip = 0;
-  Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.d >= P && p.d < W && ST.plan[k].prod; }).forEach(k => { const p = kparts(k), t = ckey(p.m, addDays(p.d, 7), p.s), c = ST.plan[k];
-    if (ST.plan[t] && ST.plan[t].prod) { skip++; return; } const { fact, ...rest } = c; ST.plan[t] = rest; n++; });
-  say(n ? "Перенесено слотов с прошлой недели: " + n + (skip ? " (занятые не трогали: " + skip + ")" : "") : "Переносить нечего: на прошлой неделе пусто или все слоты уже заняты");
-}
 
 /* ---- экран «График обжарки» */
-function cellBox(k, d) {
-  const c = ST.plan[k], w = cellWarn(k), boss = ST.role === "boss";
-  if (!c || !c.prod) return h("button", { class: "rc empty", disabled: !boss || d < TODAY, "aria-label": "Свободный слот " + cellTitle(k), onclick: () => planSheet(k) }, boss && d >= TODAY ? "+ слот" : "свободно");
-  const ppl = [c.roaster ? sshort(c.roaster) : null, c.asst || null].filter(Boolean).join(" + ");
-  return h("button", { class: "rc" + (w ? " warn" : "") + (c.fact ? " done" : ""), style: "--pc:" + pcol(c.prod), onclick: () => slotSheet(k) },
-    h("b", {}, c.prod, " ", h("span", { class: "bn" }, slotParts(k)[0].n + " б.")), ...((c.extra || []).length ? [h("span", { class: "rcx", style: "--xc:" + pcol(c.extra[0].prod), title: c.extra.map(x => x.prod + " " + x.n + " б.").join(", ") }, "+ " + c.extra.map(x => x.prod + " " + x.n + " б.").join(", "))] : []), h("span", {}, ppl || "нет обжарщика"),
-    h("small", {}, c.fact ? "факт " + (c.fact.parts ? c.fact.parts.reduce((a, x) => a + x.n, 0) + " б. · " : "") + fmtKg(c.fact.outKg) : w === "факт не внесён" ? "факт не внесён" : "≈ " + cellPlanKg(k) + " кг",
-      // владелец 12.12: причину не пишем в ячейку (портит картинку) — значок «!», по нажатию открывается окно слота с причиной
-      (c.fact && c.fact.why) || (w && !["факт не внесён", "нет обжарщика"].includes(w)) ? h("span", { class: "rcw", title: (c.fact && c.fact.why) || w }, "!") : null));
-}
 function posBox(k, d) {
   const c = ST.plan[k], w = cellWarn(k), done = posClosed(c);
   if (!isBatch(kparts(k).m)) return h("button", { class: "rc pb" + (w ? " warn" : "") + (done ? " done" : "") + (c.reserve ? " rsv" : ""), style: "--pc:" + pcol(c.prod), onclick: () => posSheet(k) },
@@ -4246,71 +4087,7 @@ function posCol(M, d) {
   return h("div", { class: "stack", style: "gap:5px" }, ks.map(k => posBox(k, d)), boss && d >= TODAY ? h("button", { class: "rc empty", onclick: () => posSheet(null, M, d) }, "+ позиция") : ks.length ? null : h("div", { class: "rc empty" }, "нет позиций"),
     tot ? h("small", { class: "mut", style: "font-size:11px;padding:0 4px" }, "всего на вход " + fmtKg(tot)) : null);
 }
-// Варианты показа «Сколько обжарим» (для выбора владельцем, 10.12): A — столбики по сортам, B — хватит ли (готово против нужно), C — тепловая таблица
-function forecastTable(W) { const v = ST.fcv || "A"; return v === "B" ? forecastCover() : v === "C" ? forecastHeat(W) : v === "D" ? forecastSorts(W) : v === "E" ? forecastSortIO(W) : forecastBars(W); }   /* 12.12: директору нравится диаграмма — она по умолчанию */
-// Владелец 12.12: работа идёт по сортам — у каждого сорта по дням «зелёное → готовое», без общих сумм за день
-function forecastSortIO(W) {
-  const days = weekDays(W), by = {};
-  weekCells(W).forEach(k => { const c = ST.plan[k], p = kparts(k), pos = isPos(p.s);
-    cellParts(k).forEach(x => { const g = c.fact && !pos ? (c.fact.parts ? ((c.fact.parts.find(y => y.prod === x.prod) || {}).inKg || 0) : c.fact.inKg) : pos ? posGreen(c) : (x.n ? x.n * BATCH_KG : x.kg / (NORM_YIELD / 100));
-      const r = (by[x.prod] = by[x.prod] || {})[p.d] = (by[x.prod] || {})[p.d] || { g: 0, o: 0, fact: false }; r.g += g; r.o += x.kg; if (c.fact) r.fact = true; }); });
-  const names = Object.keys(by).sort((a, b) => Object.values(by[b]).reduce((t, r) => t + r.o, 0) - Object.values(by[a]).reduce((t, r) => t + r.o, 0));
-  if (!names.length) return h("div", { class: "mut" }, "На этой неделе обжарка не запланирована.");
-  return h("div", { class: "cvwrap" }, h("table", { class: "cvt2" }, h("colgroup", {}, h("col", { class: "cn" }), days.map(() => h("col", { class: "cd" })), h("col", { class: "cd" })),
-    h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Сорт"), days.map(([t, d]) => h("th", { class: d === TODAY ? "td" : "" }, t, h("small", {}, fmtD(d)))), h("th", {}, "Неделя", h("small", {}, "зел. → гот.")))),
-    h("tbody", {}, names.map(n => { const wk = Object.values(by[n]).reduce((t, r) => ({ g: t.g + r.g, o: t.o + r.o }), { g: 0, o: 0 });
-      return h("tr", {}, h("td", { class: "l" }, h("i", { class: "cvbar", style: "background:" + pcol(n) }), n),
-        days.map(([, d]) => { const r = by[n][d]; return h("td", { class: d === TODAY ? "td" : "" }, r ? h("div", { class: "cvc" }, h("b", {}, fmtNum(Math.round(r.o))), h("span", { class: "cvbal" }, "из " + fmtNum(Math.round(r.g)) + (r.fact ? " · факт" : ""))) : h("span", { class: "cv0" }, "·")); }),
-        h("td", {}, h("div", { class: "cvc" }, h("b", {}, fmtNum(Math.round(wk.o))), h("span", { class: "cvbal" }, "из " + fmtNum(Math.round(wk.g)) + " · " + (wk.g ? Math.round(wk.o / wk.g * 100) : 0) + " %")))); }))),
-    h("div", { class: "cvleg" }, h("span", {}, h("b", {}, "1009"), " — готового получим, кг"), h("span", {}, h("span", { class: "cvbal" }, "из 1230"), " — зелёного загрузим, кг"), h("span", {}, "«факт» — обжарка уже внесена")));
-}
-// D (владелец 10.12): «по полувзгляду» — по каждому сорту строка: сколько пожарим по дням, сколько уже пожарено, хватит ли на заказы
-function forecastSorts(W) {
-  const days = weekDays(W), by = {}, done = {};
-  weekCells(W).forEach(k => { const c = ST.plan[k], d = kparts(k).d; cellParts(k).forEach(x => { (by[x.prod] = by[x.prod] || {})[d] = ((by[x.prod] || {})[d] || 0) + x.kg; if (c.fact) done[x.prod] = (done[x.prod] || 0) + x.kg; }); });
-  const need = needLeftTotals(toPack()), names = [...new Set([...Object.keys(by), ...Object.keys(need)])];
-  const rows = names.map(n => { const wk = Object.values(by[n] || {}).reduce((a, v) => a + v, 0), nd = Math.round(need[n] || 0), have = Math.round((ST.roasted[n] || 0) + planLeft(n)); return { n, wk, nd, bal: have - nd, done: done[n] || 0 }; })
-    .sort((a, b) => (a.bal < 0) - (b.bal < 0) ? (b.bal < 0) - (a.bal < 0) : a.bal - b.bal || b.wk - a.wk);
-  rows.sort((a, b) => (b.bal < 0) - (a.bal < 0) || b.wk - a.wk);
-  const short = rows.filter(r => r.bal < 0), mx = Math.max(1, ...rows.flatMap(r => Object.values(by[r.n] || {})));
-  const todayAll = Object.values(by).reduce((a, x) => a + (x[TODAY] || 0), 0), weekAll = rows.reduce((a, r) => a + r.wk, 0);
-  const todayDone = weekCells(W).filter(k => kparts(k).d === TODAY && ST.plan[k].fact).reduce((a, k) => a + ST.plan[k].fact.outKg, 0);
-  return h("div", { class: "fchart fsorts" },
-    h("div", { class: "fsum" },
-      h("div", {}, h("b", {}, fmtNum(Math.round(todayDone)) + " / " + fmtNum(Math.round(todayAll)) + " кг"), h("span", {}, "пожарено сегодня из плана")),
-      h("div", {}, h("b", {}, fmtNum(Math.round(weekAll)) + " кг"), h("span", {}, "пожарим за неделю")),
-      h("div", { class: short.length ? "bad" : "ok" }, h("b", {}, short.length ? "−" + fmtNum(-short.reduce((a, r) => a + r.bal, 0)) + " кг" : "хватает"), h("span", {}, short.length ? "не хватает на заказы · сортов: " + short.length : "на все заказы недели"))),
-    h("div", { class: "fsr fsh" }, h("span", {}, "Сорт"), h("span", { class: "fdays", style: "grid-template-columns:repeat(" + days.length + ",1fr)" }, days.map(([t, d]) => h("i", { class: d === TODAY ? "t" : "" }, t))), h("span", { class: "n" }, "За неделю"), h("span", { class: "n" }, "На заказы")),
-    rows.map(r => h("div", { class: "fsr" + (r.bal < 0 ? " bad" : "") },
-      h("span", { class: "fsn" }, h("i", { style: "background:" + pcol(r.n) }), r.n),
-      h("span", { class: "fdays", style: "grid-template-columns:repeat(" + days.length + ",1fr)" }, days.map(([, d]) => { const v = (by[r.n] || {})[d] || 0;
-        return h("i", { class: (d === TODAY ? "t " : "") + (d < TODAY ? "p" : ""), style: v ? "--a:" + (0.25 + 0.75 * v / mx) + ";--c:" + pcol(r.n) : "" }, v ? fmtNum(Math.round(v)) : "·"); })),
-      h("span", { class: "n" }, h("b", {}, r.wk ? fmtNum(Math.round(r.wk)) : "—")),
-      h("span", { class: "n" }, r.bal < 0 ? h("span", { class: "pill bad" }, "не хватает " + fmtNum(-r.bal) + " кг") : h("span", { class: "fok" }, r.nd ? "хватит, +" + fmtNum(r.bal) : "—")))));
-}
-function forecastCover() {
-  const rows = coverByDay(); if (!rows.length) return h("div", { class: "mut" }, "Заказов, которым ещё нужен кофе, нет.");
-  const days = rows[0].cells.map(c => c.d), sum = (i, f) => rows.reduce((a, r) => a + r.cells[i][f], 0);
-  const D = days.map((d, i) => ({ d, need: sum(i, "need"), have: sum(i, "have"), short: rows.filter(r => r.cells[i].v > 0) })), mx = Math.max(1, ...D.map(x => Math.max(x.need, x.have)));
-  return h("div", { class: "fchart" }, h("div", { class: "mut", style: "margin-bottom:8px" }, "К каждому дню отгрузки: сколько готового зерна будет (есть + обжарим по графику) и сколько нужно на заказы. Красное — в этот день какого-то сорта не хватит."),
-    h("div", { class: "cvb" }, D.map(x => h("div", { class: "cvc" + (x.short.length ? " bad" : "") },
-      h("div", { class: "cvbars" }, h("i", { class: "hv", style: "height:" + (100 * x.have / mx) + "%" }, h("em", {}, fmtNum(Math.round(x.have)))), h("i", { class: "nd", style: "height:" + (100 * x.need / mx) + "%" }, h("em", {}, fmtNum(Math.round(x.need))))),
-      h("div", { class: "fday" }, dayName(x.d) + " " + fmtD(x.d)),
-      x.short.length ? h("div", { class: "cvsh" }, "не хватит: " + x.short.map(r => r.name + " " + r.cells[days.indexOf(x.d)].v + " кг").join(", ")) : h("div", { class: "cvsh ok" }, "хватает")))),
-    h("div", { class: "fleg" }, h("span", {}, h("i", { style: "background:#8fb35e" }), "будет готового"), h("span", {}, h("i", { style: "background:#57534E" }), "нужно на заказы")));
-}
-function forecastHeat(W) {
-  const days = weekDays(W), byDay = {};
-  weekCells(W).forEach(k => { const d = kparts(k).d; cellParts(k).forEach(x => { (byDay[x.prod] = byDay[x.prod] || {})[d] = ((byDay[x.prod] || {})[d] || 0) + x.kg; }); });
-  const prods = Object.keys(byDay).sort((a, b) => Object.values(byDay[b]).reduce((x, y) => x + y, 0) - Object.values(byDay[a]).reduce((x, y) => x + y, 0)); if (!prods.length) return h("div", { class: "mut" }, "На этой неделе слоты не заняты.");
-  const mx = Math.max(1, ...prods.flatMap(n => Object.values(byDay[n])));
-  const tot = d => prods.reduce((a, n) => a + (byDay[n][d] || 0), 0);
-  return h("div", { class: "fchart" }, h("div", { class: "heat", style: "grid-template-columns:minmax(120px,1.4fr) repeat(" + days.length + ",minmax(0,1fr)) 80px" },
-    h("span", { class: "hh" }, "Сорт"), days.map(([t, d]) => h("span", { class: "hh" + (d === TODAY ? " t" : "") }, t + " " + fmtD(d))), h("span", { class: "hh n" }, "Неделя"),
-    prods.map(n => [h("span", { class: "hn" }, h("i", { style: "background:" + pcol(n) }), n), days.map(([, d]) => { const v = byDay[n][d] || 0; return h("span", { class: "hc", style: v ? "background:color-mix(in srgb," + pcol(n) + " " + Math.round(18 + 62 * v / mx) + "%,#fff);color:" + (v / mx > .55 ? "#fff" : "#1C1917") : "" }, v ? fmtNum(Math.round(v)) : ""); }),
-      h("span", { class: "hc n" }, h("b", {}, fmtNum(Math.round(Object.values(byDay[n]).reduce((a, x) => a + x, 0)))))]).flat(),
-    h("span", { class: "hn" }, h("b", {}, "Всего")), days.map(([, d]) => h("span", { class: "hc tt" }, h("b", {}, tot(d) ? fmtNum(Math.round(tot(d))) : ""))), h("span", { class: "hc n tt" }, h("b", {}, fmtNum(Math.round(days.reduce((a, [, d]) => a + tot(d), 0)))))));
-}
+function forecastTable(W) { return forecastBars(W); }   /* 12.12: директору нравится диаграмма; варианты B–E убраны 22.12 (включить их было нечем) */
 function forecastBars(W) {
   const days = weekDays(W), byDay = {}, gin = {};
   // 11.12: вход (зелёное) → выход (готовое) по дню. Внесён факт — по факту, иначе по плану через выход обжарки
@@ -4557,14 +4334,6 @@ function autoPlanSheet() {
     close => [h("button", { class: "b", onclick: close }, "Закрыть"), h("button", { class: "b g", onclick: () => { const t = put(); close(); say(t); } }, "Поставить в график")]);
   const sh = [...document.querySelectorAll(".sheet")].pop(); if (sh) sh.style.maxWidth = "820px";
 }
-// Сводка (владелец 12.12): зерно по дням отгрузки — сколько нужно в день и чего не хватит, одной строкой на неделю
-function coverStrip() {
-  const rows = coverByDay(); if (!rows.length) return null;
-  const days = rows[0].cells.map(c => c.d);
-  return h("div", { class: "cvs" }, days.map((d, i) => { const need = rows.reduce((a, r) => a + r.cells[i].day, 0), bad = rows.filter(r => r.cells[i].miss).map(r => [r.name, r.cells[i].miss]);
-    return h("button", { class: "cvd" + (bad.length ? " bad" : need ? " ok" : ""), onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rweek = 0; render(); } },
-      h("div", { class: "mut" }, i === 0 ? "сегодня " + fmtD(d) : dayName(d) + " " + fmtD(d)), h("b", {}, need ? need + " кг" : "—"),
-      bad.length ? h("div", { class: "cvm" }, "не хватит: " + bad.map(([n, v]) => n + " " + v).join(", ")) : h("div", { class: "cvo" }, need ? "зерно есть" : "отгрузок нет")); })); }
 function coverPhone() {   // 22.12: вместо широкой таблицы — по сорту строка с выводом; дни открываются нажатием
   const rows = coverByDay().map(r => { const nd = r.cells.reduce((a, c) => a + c.day, 0), ar = r.cells.reduce((a, c) => a + (c.arr || 0), 0), bad = r.cells.find(c => c.day && c.v > 0); return { r, nd, ar, bad }; }).sort((a, b) => (b.bad ? 1 : 0) - (a.bad ? 1 : 0) || b.nd - a.nd);
   const nb = rows.filter(x => x.bad).length;
