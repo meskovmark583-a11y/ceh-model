@@ -1642,6 +1642,9 @@ function autoNeed(o) {
 // Для собранного заказа сырьё «заморожено» тем, что реально списали; пересчёт (fresh) — только когда правят сам заказ или его сырьё
 function needFull(o, fresh) { if (!fresh && o.used && ["ship", "done"].includes(o.stage)) return { ...o.used }; return o.need ? { ...o.need } : autoNeed(o.lines0 ? { lines: o.lines0 } : o).m; }
 function needLeft(o) { const f = needFull(o), u = o.used || {}, r = {}; Object.entries(f).forEach(([n, v]) => { const x = r2(+v - (u[n] || 0)); if (x > 0.001) r[n] = x; }); return r; }
+// аудит 22.12: сколько каких сортов надо обжарить под заказы: нехватка смеси, которую мешают после обжарки, разложена по сортам рецептуры (как в «Хватит ли кофе»)
+function roastNeed(orders) { const T = needLeftTotals(orders); Object.keys(T).filter(isMixB).forEach(B => { const R = DEMO_BLEND[B], tot = Object.values(R).reduce((a, v) => a + v, 0), def = Math.max(0, T[B] - (ST.roasted[B] || 0) - planLeft(B)); delete T[B];
+  Object.entries(R).forEach(([c, v]) => { T[c] = r2((T[c] || 0) + def * v / tot); }); }); return T; }
 function needLeftTotals(orders) { const t = {}; orders.forEach(o => Object.entries(needLeft(o)).forEach(([n, v]) => { t[n] = r2((t[n] || 0) + v); })); return t; }
 // владелец 22.12: обжарка идёт днём, а данные о ней загружаются вечером — минус, который покроет сегодняшняя обжарка по графику, это не ошибка.
 // Сегодняшняя = заканчивается сегодня: дневная смена, Пробат и ночь, что кончилась утром. Ночь, которая только начнётся вечером, не считаем; факт внесён — ждать больше нечего.
@@ -2552,7 +2555,7 @@ function aheadNeed(c) {
       return ((G ? G.kg : 0) - Object.keys(ST.plan).reduce((a, k) => { const q = ST.plan[k]; return q.ws === W.id && !posClosed(q) && wsGreenOf(W, q.wsSort).some(x => x[0] === g) ? a + Math.max(0, q.batches - posDone(q)) * q.batchKg * wsGreenOf(W, q.wsSort).find(x => x[0] === g)[1] * y : a; }, 0)) / sh; }));
     return { need: Math.max(0, cum - have), y, green: Math.max(0, green), why: wk ? "под заказ нед. " + wk + " · " + W.name : "" }; }
   const y = NORM_YIELD / 100, gk = ST.green.filter(g => !g.owner && g.name === c.prod).reduce((a, g) => a + g.kg, 0), left = gk - greenBooked(c.prod);
-  const need = ST.orders.filter(o => o.stage !== "done" && !o.used).reduce((a, o) => a + (needEntries(o).find(e => e[0] === c.prod) || [0, 0])[1], 0) - (ST.roasted[c.prod] || 0) - plannedOut(c.prod, y);
+  const need = (roastNeed(toPack())[c.prod] || 0) - (ST.roasted[c.prod] || 0) - plannedOut(c.prod, y);
   return need > 1 ? { need, y, green: left, why: "под будущие заказы" } : { need: null, y, green: left, why: "в запас" };
 }
 // «вперёд» и «в запас» — мягкие: под заказы их можно занять, они пересобираются сами
@@ -3948,7 +3951,7 @@ function planSheet(k) {
   const night = slotShift(s) === "night", mate = c.prod ? null : shiftMates(k).map(x => ST.plan[x]).find(x => x && x.prod), who = c.prod ? c : (mate || {});
   const opt = (v, t, sel) => h("option", { value: v, selected: sel }, t);
   // 11.12: в пустой слот сорт подставляется сам — тот, которого больше всего не хватает на заказы; весь слот под него, «+ сорт» — по желанию
-  const sugg = c.prod ? null : (() => { const need = needLeftTotals(toPack()); let best = null, bv = 0; Object.keys(need).forEach(n => { if (!rawPos(n)) return; const v = need[n] - (ST.roasted[n] || 0) - planLeft(n); if (v > bv) { bv = v; best = n; } }); return best ? { n: best, v: Math.round(bv) } : null; })();
+  const sugg = c.prod ? null : (() => { const need = roastNeed(toPack()); let best = null, bv = 0; Object.keys(need).forEach(n => { if (!rawPos(n)) return; const v = need[n] - (ST.roasted[n] || 0) - planLeft(n); if (v > bv) { bv = v; best = n; } }); return best ? { n: best, v: Math.round(bv) } : null; })();
   const pick = c.prod || (sugg && sugg.n) || "";
   const prod = h("select", { "aria-label": "Что жарим" }, opt("", "— слот свободен", !pick), ST.raw.map(r => opt(r.name, r.name, pick === r.name)), c.prod && !rawPos(c.prod) ? opt(c.prod, c.prod + " (нет в списке)", true) : null);
   const r1 = h("select", { "aria-label": "Обжарщик" }, opt("", "—", !who.roaster), roasters().map(x => opt(x.id, x.name + (busyElsewhere(k, x.id) ? " (занят на другой машине)" : ""), who.roaster === x.id)), who.roaster && !roasters().some(x => x.id === who.roaster) ? opt(who.roaster, sname(who.roaster) + " (нет роли обжарщика)", true) : null);
@@ -4193,7 +4196,7 @@ function blockSheet(M, d, sh) {   // блок клиента: батчи рас�
 // «Хватит ли смен»: сколько батчей нужно на заказы недели (розница + опт), сколько уже в графике, сколько свободно в сменах с людьми и сколько смен ещё нужно
 function shiftsNeed(W) {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(W, i)).filter(d => d >= TODAY && (wdOf(d) < 5 || ["day", "night"].some(sh => shCrew("Беска", d, sh).roaster))) /* выходные — если люди назначены */, y = NORM_YIELD / 100, wy = WS_YIELD / 100, end = addDays(W, 6);
-  let ret = 0; const T = needLeftTotals(toPack().filter(o => o.ship <= end)); Object.entries(T).forEach(([n, v]) => { if (isMixB(n)) return; ret += Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y; });
+  let ret = 0; const T = roastNeed(toPack().filter(o => o.ship <= end)); Object.entries(T).forEach(([n, v]) => { ret += Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y; });
   let optB = 0; WS().forEach(c => wsRoastKeysL(c).forEach(s_ => { optB += Math.ceil(optNeedKg(c, wsRk(c, s_)) / wy / BATCH_KG); }));   // как в плане: по сорту, вверх
   const retB = Math.ceil(ret / BATCH_KG), needB = retB + optB;
   let staffed = 0, freeStaffed = 0, empty = []; days.forEach(d => SHIFTS.forEach(([sh]) => { const cr = shCrew("Беска", d, sh); if (cr.roaster) { staffed++; freeStaffed += Math.max(0, BESKA_CAP[sh] - shiftBatches("Беска", d, sh) + softB("Беска", d, sh)); } else empty.push([d, sh]); }));
@@ -4217,8 +4220,8 @@ function greenInSheet(after) {
 }
 // 17.12: «Подробнее» — чего именно не хватает: по клиентам и сортам, сколько встанет и почему не встаёт остальное
 function shiftsDetail(W) {
-  const E = wsEvenPlan(), y = NORM_YIELD / 100, T = needLeftTotals(toPack().filter(o => o.ship <= addDays(W, 6)));
-  const ret = Object.entries(T).filter(([n]) => !isMixB(n)).map(([n, v]) => [n, Math.ceil(Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y / BATCH_KG)]).filter(x => x[1] > 0);
+  const E = wsEvenPlan(), y = NORM_YIELD / 100, T = roastNeed(toPack().filter(o => o.ship <= addDays(W, 6)));
+  const ret = Object.entries(T).map(([n, v]) => [n, Math.ceil(Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y / BATCH_KG)]).filter(x => x[1] > 0);
   const why = r => r.placed >= r.nbAll ? "встанет всё" : r.greenShort ? "не хватает их зелёного: " + r.parts.map(([g]) => g + " — свободно " + fmtKg(Math.max(0, Math.round(tollFree(r.W, g)))) + (greenComing(r.W.name, g, addDays(TODAY, 7)) ? ", ждём " + fmtKg(greenComing(r.W.name, g, addDays(TODAY, 7))) : "")).join("; ") : "нет свободных смен с людьми";
   sheet("Чего не хватает на неделю", [
     h("div", { class: "mut" }, "Батчи по 100 кг зелёного, сверх того, что уже стоит в графике. «Встанет» — сколько ⚙ План по потребности сможет поставить в свободные смены с людьми прямо сейчас."),

@@ -390,5 +390,10 @@ await sc(b,'#решения «Сорвутся №…» называет и за
     return decisions().filter(d=>/не хватит/.test(d.t)).map(d=>d.s.includes(n4))},'('+ORD.toString()+')');
   eq(r,[true,true],'в строках о двух сортах смеси есть номер заказа');});
 
+await sc(b,'#смены «Хватит ли смен» и подсказка сорта считают обжарку под смеси, которые мешают после обжарки',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';ST.plan={};ST.roasted={};add('s1','Натурал',8200,3);ST.orders=ST.orders.slice(-1);X.b=shiftsNeed(mondayOf(TODAY)).retB;
+    shiftsDetail(mondayOf(TODAY));X.d=/Розница · Бразилия Сантос/.test([...document.querySelectorAll('.sheet')].pop().textContent);return X},'('+ORD.toString()+')');
+  eq(r.b,100,'батчей на 8200 кг смеси при выходе 82 %');ok(r.d,'в «Чего не хватает» нет сортов смеси');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
