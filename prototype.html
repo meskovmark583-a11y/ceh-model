@@ -1429,7 +1429,7 @@ function shiftDone(role, D = TODAY) {
   const pk_ = code === "pack", full = ST.orders.filter(o => pk_ && o.packLast && o.packLast.day === D && !paid(o, "pack"))
     .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
   const parts = !pk_ ? [] : ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть", pt })).filter(x => x.pt.date === D && !x.pt.closed));
-  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && dayOfTs(m.ts) === D && !ST.shifts.some(x => x.role === role && x.keys.includes("m:" + m.id))).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
+  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && !m.undone && dayOfTs(m.ts) === D && !ST.shifts.some(x => x.role === role && x.keys.includes("m:" + m.id))).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
   const ticked = D !== TODAY ? [] : ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
   // расклейщица: заказы, которые сегодня ушли с расклейки, — наклейки = штук пачек
   const labels = role === "labeler" ? ST.orders.filter(o => o.labelLast && o.labelLast.day === D && !paid(o, "label")).map(o => ({ key: "l:" + o.id, o, pcs: o.labelLast.pcs })) : [];
@@ -2305,7 +2305,18 @@ function wsPacksSheet(c) { const ins = {};
     c.lines.some(l => wsVia(c, l) === "conveyor") ? h("div", { class: "mut" }, "На конвейере (наклейки не нужны): " + c.lines.filter(l => wsVia(c, l) === "conveyor").map(l => l.item).join(", ")) : null],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const m = c.lines.filter(l => ins[l.id]).map(l => [l, parseInt(ins[l.id].value, 10) || 0]).filter(x => x[1]);
       if (!m.length) return warn("Впишите, сколько пакетов наклеили"); if (m.some(x => !(x[1] > 0) || x[1] > 100000)) return warn("Пакетов — целое число больше нуля");
-      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item); }); audit("labels", "Наклеила пакеты · " + c.name + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " — " + v + " шт").join("; ")); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
+      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null, key: "lab|" + Date.now() + "|" + Math.random() }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item, c.labLog[c.labLog.length - 1].key); }); audit("labels", "Наклеила пакеты · " + c.name + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " — " + v + " шт").join("; ")); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
+// владелец 22.12: ошиблись в числе — свою запись можно отменить в тот же день, как запись опта
+function wsLabToday(c) { const L = (c.labLog || []).filter(e => e.d === TODAY && e.key); return L.length ? h("div", { class: "wslog" }, h("div", { class: "ph3" }, "Наклеено сегодня"), [...L].reverse().map(e => { const l = c.lines.find(x => x.id === e.line) || { item: "—" };
+  return h("div", { class: "wse" }, h("span", {}, new Date(e.ts).toTimeString().slice(0, 5)), h("span", {}, l.item), h("b", {}, fmtNum(e.n) + " шт"), h("span", { class: "mut" }, sname(e.sid)), h("button", { class: "link", onclick: () => wsLabUndo(c, e, l) }, "отменить")); })) : null; }
+function wsLabUndo(c, e, l) { sheet("Отменить запись?", [h("div", {}, l.item + " — " + fmtNum(e.n) + " пакетов. Начисление за них тоже снимется.")], close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => {
+    if (!c.labLog.includes(e)) return close(); if ((wsPacks(c)[e.line] || 0) < e.n) return warn("Часть этих пакетов уже ушла на фасовку: осталось " + fmtNum(wsPacks(c)[e.line] || 0) + " шт");
+    c.labLog = c.labLog.filter(x => x !== e); wsPacks(c)[e.line] -= e.n; ST.earn = EARN().filter(x => x.key !== e.key); audit("labels.undo", "Отменила запись пакетов · " + c.name + ": " + l.item + " — " + e.n + " шт"); close(); say("Отменено: " + fmtNum(e.n) + " пакетов"); } }, "Отменить запись")]); }
+// смешивание: сорта возвращаются, смесь уходит; закрыли смену или смесь уже расфасовали — нельзя
+const mixToday = () => ST.moves.filter(m => m.mix && !m.undone && dayOfTs(m.ts) === TODAY && !ST.shifts.some(x => x.keys.includes("m:" + m.id)));
+function mixUndo(m) { sheet("Отменить смешивание?", [h("div", {}, m.sort + " — " + fmtKg(m.delta) + ". Вернутся на склад: " + m.mix.map(([c, v]) => c + " " + fmtKg(v)).join(", ") + ".")], close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => {
+    if (!mixToday().includes(m)) return close(); if ((ST.roasted[m.sort] || 0) < m.delta - 0.005) return warn("Часть смеси уже расфасована: осталось " + fmtKg(Math.max(0, ST.roasted[m.sort] || 0)));
+    m.undone = true; m.mix.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) + v); move("roasted", c, v, "Отмена смешивания " + m.sort); }); ST.roasted[m.sort] = r2(ST.roasted[m.sort] - m.delta); move("roasted", m.sort, -m.delta, "Отмена смешивания"); close(); say("Отменено: " + m.sort + " " + fmtKg(m.delta)); } }, "Отменить")]); }
 // фасовщику и расклейщице в «Опте» вместо зерна — когда жарят их зерно, сколько готового и пакетов
 function wsReadyBox(c) { const P = wsPacks(c), R = Object.keys(ST.plan).filter(k => { const q = ST.plan[k]; return q.ws === c.id && !posClosed(q) && kparts(k).d >= TODAY; }).sort((a, b) => kparts(a).d.localeCompare(kparts(b).d));
   // владелец 19.12: читаемее — по позиции: способ фасовки, сколько осталось, обжарено, пакетов с наклейкой против нужного
@@ -2721,7 +2732,7 @@ function wsCabinet(c, forPacker) {
       ST.role === "packer" ? null : h("button", { class: "wslab", onclick: () => wsLabelsSheet(c, o) }, h("span", {}, "🏷 Этикетки недели " + o.wk), h("small", {}, o.labels.length ? "файлов: " + o.labels.length + " · нужно " + fmtNum(wsLabelNeed(c, o)) + " шт" : "не загружены · нужно " + fmtNum(wsLabelNeed(c, o)) + " шт"), h("b", {}, o.labels.length ? "🖨 ›" : "+ ›")),
       h("div", { class: "clk" }, [["Выполнено · " + s.pct + " %", fmtNum(Math.round(s.done)) + " кг"], ["Осталось", fmtNum(Math.round(s.left)) + " кг"], ["Всего", fmtNum(s.plan) + " кг"], ["В среднем за смену", fmtNum(wsAvg(c)) + " кг"]].map(([a, b]) => h("div", {}, h("small", {}, a), h("b", {}, String(b)))))),
     ST.role === "packer" && work ? h("button", { class: "b p wsgo", onclick: () => wsRecordSheet(c) }, "＋ Записать за сегодня") : null,
-    ST.role === "labeler" ? h("button", { class: "b p wsgo", onclick: () => wsPacksSheet(c) }, "＋ Наклеила пакеты") : null,
+    ST.role === "labeler" ? h("button", { class: "b p wsgo", onclick: () => wsPacksSheet(c) }, "＋ Наклеила пакеты") : null, ST.role === "labeler" ? wsLabToday(c) : null,
     ST.role === "labeler" ? null : wsPositions(c, o), ST.role === "labeler" ? null : wsTodayLog(c, forPacker),
     h("div", { class: "wsduo" }, forPacker ? wsReadyBox(c) : null, wsPicksBox(c, 4), forPacker ? null : wsGrainBox(c)),
     h("div", { class: "ph3" }, "Календарь выработки · 4 недели"), wsChart(c),
@@ -2828,7 +2839,7 @@ function mixSheet(n, kg, orders) {
       if (!(q > 0)) return warn("Укажите, сколько смешали");
       const short = pp.filter(([c, v]) => v > Math.max(0, availR(c)) + 0.001); if (short.length) return warn("Не хватает даже с сегодняшней обжаркой: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - Math.max(0, availR(c))))).join(", "));
       pp.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) - v); move("roasted", c, -v, "В смесь " + n); });
-      const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "));
+      const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "), { mix: pp });
       close(); say("Смешано " + fmtKg(sum) + " «" + n + "»"); } }, "Смешал")]);
 }
 // владелец 19.12: номер заказа в «соберите вместе» — нажать и быстро посмотреть состав (что уже собрано), без перехода
@@ -2870,6 +2881,7 @@ function planView(body) {
   { const my = ST.orders.filter(o => o.taker === "packer" && o.stage === "pack"); if (my.length) { const mx = Object.entries(P.mixes).filter(([, m]) => m.orders.some(o => my.includes(o))).map(([n]) => n); body.append(h("button", { class: "ocard gowork fullw", onclick: () => { ST.tab = "orders"; render(); } }, h("span", {}, h("b", {}, "В работе " + my.length + " " + plural(my.length, "заказ", "заказа", "заказов")), h("small", {}, mx.length ? "сначала смешать: " + mx.join(", ") : my.map(o => "№ " + o.doc.slice(-4)).join(", "))), h("b", {}, "Продолжить ›"))); } }
   { const M = Object.keys(ST.roasted).filter(k => isMixB(k) && ST.roasted[k] > 0.5);   // 16.12: смешали вчера, фасуем сегодня
     if (M.length) body.append(h("div", { class: "ocard mixc" }, h("b", {}, "Смешано, ждёт фасовки"), h("div", {}, M.map(k => k + " — " + fmtKg(Math.round(ST.roasted[k]))).join(" · ")), h("div", { class: "mut" }, "Фасуйте из смешанного: сорта на эти смеси второй раз не берутся."))); }
+  { const X = mixToday(); if (X.length) body.append(h("div", { class: "wslog fullw" }, h("div", { class: "ph3" }, "Смешали сегодня"), X.map(m => h("div", { class: "wse" }, h("span", {}, new Date(m.ts).toTimeString().slice(0, 5)), h("span", {}, m.sort), h("b", {}, fmtKg(m.delta)), h("span", { class: "mut" }, sname(m.sid)), h("button", { class: "link", onclick: () => mixUndo(m) }, "отменить"))))); }
   const SEL = ST.sel = (ST.sel || []).filter(id => { const o = ST.orders.find(x => x.id === id); return o && !o.taker && o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack"); });
   const sec = (title, list, cls) => { if (!list.length) return; body.append(h("div", { class: "blk " + (cls || "") }, h("span", {}, title), h("i", {}, list.length)), h("div", { class: "ocard plist2" }, list.map(x => line(x.o, mixTag(x))))); };
   const T = P.ok.filter(x => x.o.ship <= TODAY), Tm = P.ok.filter(x => x.o.ship === tm), Lt = P.ok.filter(x => x.o.ship > tm);
