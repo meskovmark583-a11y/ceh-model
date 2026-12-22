@@ -6,7 +6,7 @@
 <title>Прототип интерфейса цеха</title>
 <meta name="claude:search" content="Кликабельный прототип интерфейса цеха обжарки и фасовки кофе на выдуманных данных: экраны ролей от обжарщика до директора, склад, приёмка, отгрузка, график обжарки с диаграммой прогноза. Тёмная шапка и меню, плитки с цифрами. Похоже на макет производственной или складской системы.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=Manrope:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* Идея: телефон цеха в рамке, рядом пульт настройки прототипа: роль, что показывать на карточке, размер кнопок, замечания. */
 :root{
@@ -789,163 +789,225 @@ body:not(.desk) .mgrr{flex-wrap:wrap;gap:4px}body:not(.desk) .mgrr .b{padding:4p
 body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tl3 .tlk{padding:0;text-align:left;min-height:32px;font-weight:600}
 
-/* ===== 22.12-в: оформление «эспрессо» (выбор владельца), расписание и диаграммы ===== */
-
-#screen{background:#F3F5F5;color:#14181A}
-#screen,#screen *{font-family:Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
-#screen .mut,#screen .dct small{color:#626C70}
-#screen .app-top{background:#2A1D18;color:#FFFFFF;border-bottom:1px solid #E3E8E9}
-#screen .app-top span:first-child,#screen .app-top .who{color:#FFFFFF}
-#screen .ph2{color:#14181A;font-weight:800;font-size:25px;letter-spacing:-.02em}
-/* карточки без рамок, мягкая тень */
-#screen .ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .tile,#screen .wsbar,#screen details.ocard{background:#fff;border-top:0!important;border-right:0!important;border-bottom:0!important;border-radius:10px!important;box-shadow:0 1px 2px rgba(16,24,64,.05),0 6px 20px -8px rgba(16,24,64,.12)}
-#screen .b,#screen .chip,#screen .seg2,#screen .shw,#screen .wss,#screen input,#screen select{border-radius:9px!important}
-#screen .b{border-color:#E3E8E9;color:#14181A;font-weight:600;background:#fff}
-#screen .b.g{background:linear-gradient(135deg,#6F4232,#6F4232);border:0;color:#fff;box-shadow:0 4px 12px -4px #6F4232}
-#screen .dc .b:not(.g){background:#F1EAE7;border-color:transparent;color:#6F4232}
-#screen .b.on,#screen .chip.on,#screen .chip[aria-pressed="true"]{background:#6F4232!important;border-color:#6F4232!important;color:#fff!important}
-#screen .chip,#screen .shw{background:#fff;border-color:#E3E8E9}
-#screen .seg2{background:#E9EDEE}
-/* меню */
-.desk #screen .tabbar,#screen .tabbar{background:#2A1D18;box-shadow:none;border-right:1px solid #E3E8E9;border-top:1px solid #E3E8E9}
-#screen .tabbar button{color:#BCAAA2;border-radius:11px;font-weight:600}
-#screen .tabbar button[aria-selected="true"]{background:#6F4232;color:#FFFFFF}
-/* список дел: вместо полосы слева цветная точка */
-#screen .dcl{gap:0;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,64,.05),0 6px 20px -8px rgba(16,24,64,.12)}
-#screen .dc{border:0;border-radius:0;box-shadow:none;background:none;border-bottom:1px solid #E3E8E9;padding:11px 14px}
-#screen .dc:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#C9CCDA}
-#screen .dc.s0:before{background:#E5484D;box-shadow:0 0 0 4px #FDE8E9}
-#screen .dc.s1:before{background:#F5A524;box-shadow:0 0 0 4px #FEF1D8}
-/* этапы, шкалы, таблицы */
-#screen .stg3 button{border:0;border-radius:14px;background:#fff!important;box-shadow:0 6px 20px -8px rgba(16,24,64,.14)}
-#screen .stg3 button b{color:#6F4232;font-size:28px}
-#screen .sb,#screen .dpr i,#screen .shf{background:#E9EDEE}
-#screen .dpr em,#screen .shf i{background:linear-gradient(90deg,#6F4232,#6F4232)!important}
-#screen table th{background:transparent!important;color:#626C70!important;font-weight:600}
-#screen table.rp thead th.t{background:#6F4232!important;color:#fff!important;border-radius:8px}
-#screen .blk{background:#F1EAE7!important;color:#14181A!important}
-#screen .zcol.today>:first-child{box-shadow:inset 0 3px 0 #6F4232}
-#screen .zcol.late>:first-child{box-shadow:inset 0 3px 0 #E5484D}
-#screen .zcol{overflow:hidden}
-#screen .pill{border-radius:999px}
-#screen .ocard.hold{background:#FFF9EB}
-/* ===== эспрессо: ровный цвет, без градиентов ===== */
-#screen .b.g{background:#6F4232;box-shadow:none}
-#screen .dpr em,#screen .shf i{background:#6F4232!important}
-#screen .seg2{background:transparent;border-radius:0!important;border-bottom:2px solid #DDE1E2;padding:0;gap:2px}
-#screen .seg2 button{background:transparent;border-radius:0!important;box-shadow:none;color:#626C70;border-bottom:3px solid transparent;margin-bottom:-2px}
-#screen .seg2 button.on{background:transparent;color:#2A1D18;border-bottom-color:#6F4232}
-
-/* ===== расписание обжарки: производственная доска ===== */
-#screen table.rp{border-spacing:0;background:#fff}
-#screen table.rp th,#screen table.rp td{border-right:1px solid #E3E8E9;padding:4px}
-#screen table.rp thead th{background:#fff!important;color:#2A1D18!important;font-size:13px;font-weight:700;border-bottom:3px solid #2A1D18;border-radius:0}
-#screen table.rp thead th.t{background:#2A1D18!important;color:#fff!important;border-radius:6px 6px 0 0}
-#screen table.rp tbody th{background:#2A1D18!important;color:#fff!important;border-bottom:1px solid #fff;border-radius:0;padding:10px}
-#screen table.rp tbody th *{color:#D9CCC5!important}
-#screen table.rp tbody th b{color:#fff!important;font-size:15px}
-#screen table.rp tbody td{border-bottom:2px solid #2A1D18}
-/* обжарка = плотный блок цвета сорта, батчи крупно */
-#screen .rc.pb{border:0;border-radius:3px!important;background:color-mix(in srgb,var(--pc,#6F4232) 82%,#160d0a);color:#fff;position:relative;padding:6px 8px;min-height:50px}
-#screen .rc.pb b{padding-right:40px;font-weight:700}
-#screen .rc.pb small,#screen .rc.pb small *{color:#fff!important;opacity:.9;font-weight:500}
-#screen .rc.pb .bn{position:absolute;top:4px;right:7px;font-size:17px;font-weight:800;opacity:1;white-space:nowrap}
-#screen .rc.pb .bn:first-letter{font-size:19px}
-/* уже обжарено — светлый блок с галочкой */
-#screen .rc.pb.done{background:color-mix(in srgb,var(--pc) 13%,#fff);color:#2A1D18;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pc) 55%,#fff)}
-#screen .rc.pb.done small,#screen .rc.pb.done small *{color:#1F6B43!important;font-weight:700}
-#screen .rc.pb.done small:before{content:"✓ "}
-#screen .rc.pb.warn{box-shadow:0 0 0 3px #F5A524}
-#screen .rc .rcw{background:#F5A524;opacity:1}
-#screen .shw{border:0;background:#F3F5F5;border-radius:3px!important}
-#screen .shw.no{background:#FFF4E0}
-#screen .rc.empty{background:transparent;border:1px dashed #C9D0D2;border-radius:3px!important;color:#8A9397}
-/* загрузка смены: деления вместо сплошной полосы */
-#screen .shf{height:auto;background:transparent;border-radius:0;padding:0 0 12px;text-align:right}
-#screen .shf span{font-size:12px;font-weight:800;color:#2A1D18}
-#screen .shf:before{content:"";position:absolute;left:0;right:0;bottom:2px;height:7px;background:#E4E8E9}
-#screen .shf i{top:auto;bottom:2px;height:7px}
-#screen .shf:after{content:"";position:absolute;left:0;right:0;bottom:2px;height:7px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#fff calc(10% - 2px) 10%)}
-
-/* ===== «Итог недели» ===== */
-#screen .fchart{border-radius:8px!important}
-#screen .fchart .fbars{gap:0;background:repeating-linear-gradient(0deg,transparent 0 45px,#EDF0F0 45px 46px);padding:0}
-#screen .fchart .fcol{padding:0 10px;border-right:1px dashed #DDE1E2}
-#screen .fchart .fcol.t{background:#F4EEEB}
-#screen .fchart .fcol .ftot{font-size:17px;font-weight:800;color:#2A1D18;height:24px}
-#screen .fchart .fbar{gap:2px;border-bottom:4px solid #2A1D18}
-#screen .fchart .fbar i{border-radius:0;background:color-mix(in srgb,var(--c) 82%,#160d0a)!important;text-shadow:none}
-#screen .fchart .fcol.t .fday{background:#2A1D18;color:#fff;border-radius:4px;padding:2px 0}
-#screen .fleg i{border-radius:0;width:14px;height:14px;vertical-align:-2px}
-
-/* ===== «Хватит ли кофе»: таблица-сигнальная ===== */
-#screen .cvwrap{border-radius:8px!important}
-#screen .cvwrap thead th{background:#2A1D18!important;color:#fff!important}
-#screen .cvwrap thead th *{color:#D9CCC5!important}
-#screen .cvwrap tbody tr:nth-child(even) td{background-color:#F7F9F9}
-#screen .cvwrap td{border-right:1px solid #EDF0F0}
-#screen .cvwrap td.bad,#screen .cvwrap td.cvbad{background:#C62F2A!important;color:#fff}
-#screen .cvwrap td.bad *,#screen .cvwrap td.cvbad *{color:#fff!important}
-#screen .cvwrap .cvbal.neg{background:#fff;color:#C62F2A!important;border-radius:3px}
-#screen .cvwrap td.bad .cvbal.neg{color:#C62F2A!important}
-#screen .cvarr{background:#E3F2E9;color:#1F6B43;border-radius:3px;padding:0 5px;align-self:flex-end}
-#screen .cvwrap tbody td.td{background-color:#F4EEEB}
-#screen .cvwrap .cvbar{width:8px;border-radius:0}
-#screen .rc.pb.blk{background:#6F4232;color:#fff}
-#screen .rc.pb.blk.ret{background:#4A5A60}
-#screen .rc.pb.blk{background:#6F4232!important;color:#fff!important}
-#screen .rc.pb.blk *{color:#fff!important}
-#screen .rc.pb.blk.ret{background:#4A5A60!important}
-#screen .dsel button.on{background:#2A1D18;border-color:#2A1D18;color:#fff}
-#screen .cvwrap td.wk,#screen .cvwrap th.wk,#screen .cvwrap td.l,#screen .cvwrap tfoot td{background-color:#F3F5F5}
-#screen .cvwrap tfoot td.bad{background:#C62F2A!important}
-#screen .rc.pb.rsv{outline:2px dashed #fff;outline-offset:-5px}
-#screen .znums div,#screen .zsum .znums div,#screen .swb{background:#F3F5F5}
-/* скругления: мягче (просьба владельца) */
-#screen .ocard,#screen details.ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .wsbar,#screen .dcl,#screen .stg3 button,#screen .rmore>summary,#screen .zwait>summary{border-radius:16px!important}
-#screen .tile,#screen .znums div{border-radius:12px!important}
-#screen .b,#screen .chip,#screen .shw,#screen .wss,#screen input,#screen select,#screen .srw{border-radius:11px!important}
-#screen .pill{border-radius:999px!important}
-#screen .badge{border-radius:9px}
-#screen .blk{border-radius:12px!important}
-#screen .tabbar button{border-radius:14px}
-#screen .rc.pb,#screen .rc,#screen .rc.empty{border-radius:10px!important}
-#screen table.rp thead th.t{border-radius:10px!important}
-#screen table.rp tbody th{border-radius:12px;border-bottom:4px solid #fff}
-#screen table.rp tbody td{border-bottom:1px solid #E3E8E9}
-#screen table.rp thead th{border-bottom:2px solid #E3E8E9}
-#screen .shf:before,#screen .shf i,#screen .shf:after{border-radius:4px}
-#screen .fchart .fbar{border-bottom:0;gap:3px}
-#screen .fchart .fbar i{border-radius:7px}
-#screen .fchart .fcol.t{border-radius:12px}
-#screen .fchart .fcol .fday,#screen .fchart .fcol.t .fday{border-radius:8px}
-#screen .fleg i,#screen .cvwrap .cvbar{border-radius:4px}
-#screen .cvwrap .cvbal.neg,#screen .cvarr{border-radius:999px}
-/* углы чуть скруглены (между «квадратным» и «пузатым») */
-#screen .ocard,#screen details.ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .wsbar,#screen .dcl,#screen .stg3 button,#screen .rmore>summary,#screen .zwait>summary,#screen .tile,#screen .znums div,#screen table.rp tbody th{border-radius:8px!important}
-#screen .b,#screen .chip,#screen .shw,#screen .wss,#screen input,#screen select,#screen .srw,#screen .blk,#screen .tabbar button,#screen .rc,#screen .rc.pb,#screen table.rp thead th.t,#screen .fchart .fcol.t,#screen .fchart .fcol .fday{border-radius:6px!important}
-#screen .fchart .fbar i,#screen .shf:before,#screen .shf i,#screen .shf:after{border-radius:3px}
-/* расписание: одна высота у людей смены и у обжарок — дни стоят в ряд */
-#screen table.rp .shw{display:flex;flex-direction:column;justify-content:center;width:100%;height:42px;overflow:hidden;line-height:1.3;padding:3px 8px}
+/* ===== 22.12-в: оформление «Обжарка». Смысл цвета: сырое — зеленоватое, обжаренное — тёмное; красный только для беды ===== */
+#screen{--ink:#21140E;--roast:#3B2318;--frame:#24160F;--sheet:#E3E8DA;--card:#FBFCF7;--rule:#D2D9C5;--bean:#C3D08C;--track:#DCE2C6;--gold:#E3BF62;--dim:#5F6655;--red:#CE2F27;
+  --acc:var(--roast);--mut:var(--dim);--line:var(--rule);--panel:var(--card);background:var(--frame);color:var(--ink)}
+#screen,#screen *{font-family:Onest,system-ui,"Segoe UI",sans-serif!important;font-variant-numeric:tabular-nums}
+#screen .ph2,#screen .v2h,#screen .v2h *,#screen .stg3 b,#screen .dpr b,#screen .sph>b,#screen .srw .sk,#screen .bn,#screen .ftot,#screen .ftot *,#screen .znums b,#screen .kstrip b,#screen .tile b,#screen table.rp thead th,#screen .cvwrap thead th,#screen .cvwrap td b,#screen .dc:before,#screen .app-top span:first-child{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important}
+#screen .mut,#screen .dct small,#screen .srw .sn small{color:var(--dim)}
+#screen .link{color:var(--ink);text-decoration:underline;text-decoration-color:#9FAF62;text-decoration-thickness:2px;text-underline-offset:4px;font-weight:500}
+/* рама: тёмная оболочка, рабочий лист вставлен в неё */
+#screen .app-top{background:var(--frame);color:#F2F4E8;border:0}
+#screen .app-top span:first-child{font-size:21px;font-weight:700;color:#F2F4E8}
+#screen .app-top .who{color:#B9B7A4}
+#screen .body{background:var(--sheet)}
+.desk #screen .body{border-radius:22px 0 0 0}
+#screen .tabbar{background:var(--frame);border:0;box-shadow:none}
+#screen .tabbar button{color:#BDB8A6;font-weight:500;border-radius:12px;background:none}
+#screen .tabbar button[aria-selected="true"]{background:var(--bean);color:var(--ink);font-weight:700}
+.desk #screen .tabbar{padding:10px 0 10px 10px;gap:2px}
+.desk #screen .tabbar button{border-radius:14px 0 0 14px;position:relative}
+.desk #screen .tabbar button[aria-selected="true"]{background:var(--sheet)}
+.desk #screen .tabbar button[aria-selected="true"]:before,.desk #screen .tabbar button[aria-selected="true"]:after{content:"";position:absolute;right:0;left:auto;width:14px;height:14px;background:none;border-radius:0}
+.desk #screen .tabbar button[aria-selected="true"]:before{top:-14px;bottom:auto;background:radial-gradient(circle at 0 0,transparent 13.5px,var(--sheet) 14px)}
+.desk #screen .tabbar button[aria-selected="true"]:after{bottom:-14px;top:auto;background:radial-gradient(circle at 0 100%,transparent 13.5px,var(--sheet) 14px)}
+#screen .badge{background:var(--red);border-radius:6px;font-weight:700}
+#screen .ph2{font-size:32px;font-weight:700;line-height:1;color:var(--ink)}
+#screen .v2h,#screen .v2h b{font-size:22px;font-weight:700}
+/* поверхности: без теней, на тоне */
+#screen .ocard,#screen details.ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .tile,#screen .wsbar,#screen .dcl,#screen .znums div,#screen .rmore>summary,#screen .zwait>summary{background:var(--card);border-top:0;border-right:0;border-bottom:0;box-shadow:none!important;border-radius:10px}
+#screen .ocard:not([style*="border-left"]){border-left:0}
+#screen .ocard.hold{background:#F8EDC6}
+#screen .b,#screen .chip,#screen .shw,#screen input,#screen select,#screen textarea,#screen .srw,#screen .blk{border-radius:7px}
+#screen .b{background:none;border:1.5px solid #B4BD9C;color:var(--ink);font-weight:600;box-shadow:none}
+#screen .b:hover{border-color:var(--ink)}
+#screen .b.g{background:var(--roast);border-color:var(--roast);color:#F7F9EC}
+#screen .b.g:hover{background:#54331F}
+#screen .b.g[disabled]{background:#AEB59C;border-color:#AEB59C}
+#screen .chip{background:none;border:1.5px solid #B4BD9C;color:var(--ink)}
+#screen .b.on,#screen .chip.on,#screen .chip[aria-pressed="true"]{background:var(--roast);border-color:var(--roast);color:#F7F9EC}
+#screen .seg2{background:#D0D8BE;border-radius:8px;padding:3px}
+#screen .seg2 button{border-radius:6px;color:#454C39;font-weight:500;background:none;box-shadow:none}
+#screen .seg2 button.on{background:var(--roast);color:#F7F9EC;font-weight:600}
+#screen .pill{border-radius:5px;font-weight:600}
+#screen .pill.bad{background:#F6D5CE;color:#96201A}#screen .pill.warn{background:#F5E3A9;color:#5E4300}#screen .pill.ok{background:#DCE7B8;color:#3D4F12}
+#screen .blk{background:#D0D8BE!important;color:var(--ink)!important}
+/* «Решить сегодня»: очередь с номерами, слева лестница срочности */
+#screen .dcl{gap:0;overflow:hidden;counter-reset:d}
+#screen .dc{counter-increment:d;border:0;border-radius:0;background:none;box-shadow:none;padding:0 12px 0 0;gap:14px;min-height:58px}
+#screen .dc+.dc .dct{box-shadow:0 -1px 0 var(--rule)}
+#screen .dc:before{content:counter(d);align-self:stretch;flex:0 0 46px;display:grid;place-items:center;font-size:25px;font-weight:700;background:#E9EDDD;color:var(--ink)}
+#screen .dc.s0:before{background:var(--red);color:#fff}
+#screen .dc.s1:before{background:var(--gold)}
+#screen .dct{padding:9px 0;align-self:stretch}
+#screen .dct b{font-weight:600}
+#screen .dc>.b{min-width:104px}
+#screen .dcl>.link{padding:12px 14px 12px 60px;text-align:left}
+/* «Ход дня»: сырое -> обжаренное */
+.desk #screen .dprs{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:16px 18px}
+.desk #screen .dpr{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0}
+.desk #screen .dpr b{order:-1;font-size:16px;font-weight:600;color:var(--dim);line-height:1;white-space:nowrap}
+#screen .dpr b em{font-style:normal;background:none;display:inline;color:var(--ink)}
+.desk #screen .dpr b em{font-size:38px;font-weight:700;letter-spacing:-.01em}
+#screen .dpr>span{font-size:13px}
+#screen .dpr i{height:12px;border-radius:3px;background:var(--track);position:relative;overflow:hidden}
+#screen .dpr i em{background:var(--roast)!important;border-radius:0}
+#screen .dpr i.sg:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--sg) - 2px),var(--card) calc(100%/var(--sg) - 2px) calc(100%/var(--sg)))}
+/* этапы: конвейер, чем ближе к отгрузке, тем темнее */
+#screen .stg3{gap:0;filter:none}
+#screen .stg3 button{border:0;border-radius:0;box-shadow:none;padding:12px 12px 12px 30px;margin-left:-12px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%,18px 50%);min-height:92px;color:var(--ink)}
+#screen .stg3 button:first-child{margin-left:0;padding-left:16px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);border-radius:10px 0 0 10px}
+#screen .stg3 button:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,18px 50%);border-radius:0 10px 10px 0}
+#screen .stg3 b{font-size:38px;font-weight:700;line-height:1;color:inherit}
+#screen .stg3 small{color:inherit;opacity:1}
+#screen .stg3 button:nth-child(1){background:var(--bean)!important}
+#screen .stg3 button:nth-child(2){background:var(--gold)!important}
+#screen .stg3 button:nth-child(3){background:var(--roast)!important;color:#F7F9EC}
+#screen .stg3 u{text-decoration:none;background:var(--red);color:#fff;border-radius:4px;padding:1px 6px;font-weight:600}
+#screen .wsbar{background:var(--track);border-radius:3px;height:12px}#screen .wsbar i{background:var(--roast)!important;border-radius:0}
+/* склад */
+#screen .spanel{padding:0 0 8px;overflow:hidden}
+#screen .sph{margin:0;padding:12px 16px;border:0;background:#D3DCB2}
+#screen .spanel.roasted .sph{background:var(--roast);color:#F7F9EC}
+#screen .spanel.roasted .sph .shelp summary{color:#F7F9EC;background:none;border-color:#8C776A}
+#screen .spanel.roasted .sph .shelp div{color:var(--ink)}
+#screen .sph .spt:before{display:none!important}
+#screen .sph .spt{font-weight:600;font-size:16px}
+#screen .sph>b{font-size:30px;font-weight:700;line-height:1}
+#screen .srw{padding:7px 16px;border-radius:0;min-height:46px}
+#screen .srw+.srw{box-shadow:inset 0 1px 0 #E6EBDA}
+#screen .srw:hover{background:#EFF3E3}
+#screen .srw .sk{font-size:20px;font-weight:700}
+#screen .srw .sb{height:14px;border-radius:3px;background:#E6EBDA;overflow:visible;position:relative}
+#screen .srw .sb i{border-radius:3px;background:#93A84B}
+#screen .spanel.roasted .srw .sb i{background:#6B412B}
+#screen .srw.toll .sb i{background:repeating-linear-gradient(135deg,#93A84B 0 4px,#C3D08C 4px 7px)!important}
+#screen .spanel.roasted .srw.toll .sb i{background:repeating-linear-gradient(135deg,#6B412B 0 4px,#B79A88 4px 7px)!important}
+#screen .srw .sb u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px}
+#screen .srw.low{background:none;box-shadow:inset 6px 0 0 var(--red)}
+#screen .srw.low .sn small{color:#A8241D;font-weight:600}
+#screen .srw.low .sb i{background:var(--red)}
+/* расписание: смена = барабан на 27/30 батчей. План цветной, обжаренное темнеет */
+#screen .twrap{padding:0;overflow:auto}
+#screen table.rp{border-spacing:0;background:var(--card)}
+#screen table.rp th,#screen table.rp td{padding:5px;border:0;border-left:1px solid var(--rule)}
+#screen table.rp th:first-child{border-left:0}
+#screen table.rp thead th{background:none;color:var(--ink);font-size:18px;font-weight:700;padding:10px 9px 6px;border-radius:0}
+#screen table.rp thead th.t{background:var(--bean);color:var(--ink)}
+#screen table.rp td.t{background:#EEF2DC}
+#screen table.rp tbody th{background:none;color:var(--ink);vertical-align:top;padding:12px 9px;font-size:15px;font-weight:700;width:96px}
+#screen table.rp tbody th small{font-size:11.5px;color:var(--dim);margin-top:3px}
+#screen table.rp tr.shb th,#screen table.rp tr.shb td{border-top:2px solid var(--ink)}
+#screen .shc{gap:4px!important}
+#screen .shw{border:0;background:none;color:#454C39;font-size:12px}
+#screen table.rp .shw{display:flex;flex-direction:column;justify-content:center;width:100%;height:36px;line-height:1.25;padding:0 5px;overflow:hidden}
 #screen table.rp .shn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#screen table.rp .rc.pb,#screen table.rp .rc.empty{height:66px!important;min-height:66px}
-/* расписание компактнее */
-#screen table.rp th,#screen table.rp td{padding:3px}
-#screen table.rp .shw{height:34px;font-size:11.5px;line-height:1.2;padding:2px 7px}
-#screen table.rp .stack,#screen table.rp .shc{gap:3px!important}
-#screen table.rp .rc.pb,#screen table.rp .rc.empty{height:46px!important;min-height:46px;padding:4px 7px}
-#screen table.rp .rc.pb b{font-size:12px;line-height:1.2;padding-right:32px}
-#screen table.rp .rc.pb small{font-size:10.5px;line-height:1.2}
-#screen table.rp .rc.pb .bn,#screen table.rp .rc.pb .bn:first-letter{font-size:13.5px}
-#screen table.rp .rc.pb .bn{top:auto;bottom:4px}
-#screen table.rp .rc.pb b{padding-right:0}
-#screen table.rp .rc.pb small{padding-right:34px}
-#screen table.rp .rc.empty{height:28px!important;min-height:28px}
-#screen table.rp .shf{padding-bottom:8px}
-#screen table.rp .shf span{font-size:11px}
-#screen table.rp .shf:before,#screen table.rp .shf i,#screen table.rp .shf:after{height:5px}
-/* узкий экран компьютера: названия переносятся — блоки чуть выше, чтобы текст не резался */
-@media (min-width:760px) and (max-width:1279px){#screen table.rp .rc.pb{height:60px!important;min-height:60px}#screen table.rp .shw{height:46px}#screen table.rp .rc.pb small{padding-right:0;white-space:normal}}
+#screen .shw.no{background:#F5E3A9;color:#5E4300;font-weight:500}
+#screen .drum{display:flex;flex-direction:column;gap:2px}
+#screen table.rp .drum{height:calc(var(--cap)*6.1px);min-height:max-content;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(0deg,#E3E9D2 0 calc(6.1px*3 - 1px),#D3DABF calc(6.1px*3 - 1px) calc(6.1px*3))}
+#screen .rc.pb{border:0;border-radius:6px;background:var(--pc,var(--bean));color:var(--ink);padding:6px 9px;position:relative;box-shadow:none;overflow:hidden;gap:0;min-height:44px}
+#screen table.rp .drum .rc.pb{flex:var(--n,1) 1 0;min-height:20px;height:auto;border-radius:0;padding:3px 9px;display:block;line-height:1.25}
+#screen .rc.pb b{font-size:12.5px;font-weight:600;line-height:1.25;padding-right:34px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen .rc.pb small{color:inherit!important;opacity:.85;font-size:11.5px;line-height:1.2;display:inline}
+#screen .rc.pb small *{color:inherit}
+#screen .rc.pb .bn{position:absolute;right:9px;top:3px;font-size:18px;font-weight:700;line-height:1;opacity:1}
+#screen .rc.pb.done{background:linear-gradient(90deg,var(--pc) 6px,var(--roast) 6px);color:#F4F1E6;padding-left:15px!important}
+#screen .rc.pb.done small{color:#D5DDAE!important;opacity:1;font-weight:500}
+#screen .rc.pb.done small:before{content:"✓ "}
+#screen .rc.pb.part{background:linear-gradient(90deg,var(--roast) calc(var(--d)*100%),#0000 0) 0 100%/100% 6px no-repeat var(--pc)}
+#screen .rc.pb.warn{box-shadow:inset 0 0 0 3px var(--red)}
+#screen .rc .rcw{background:var(--red);color:#fff!important;opacity:1}
+#screen .rc.pb.blk{background:var(--gold)!important;color:var(--ink)!important}#screen .rc.pb.blk.ret{background:var(--bean)!important}
+#screen .rc.empty{background:none;border:1.5px dashed #A9B48A;color:#454C39;font-weight:500;border-radius:7px}
+#screen table.rp .drum .rc.empty{flex:var(--n,1) 1 0;min-height:22px;height:auto;border:0;border-radius:0}
+#screen .rc.empty:hover{background:var(--bean)}
+#screen .shf{height:auto;background:none;border-radius:0;overflow:visible;padding:0 2px}
+#screen .shf span{font-size:12px;font-weight:600;color:#454C39;padding:0}
+#screen .shf.bad span{color:var(--red)}
+.desk #screen .shf i{display:none}
+body:not(.desk) #screen .shf{padding-bottom:10px}
+body:not(.desk) #screen .shf:before{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--track);border-radius:3px}
+body:not(.desk) #screen .shf i{top:auto;bottom:0;height:8px;background:var(--roast);border-radius:3px}
+/* итог недели */
+#screen .fchart .fbars{gap:14px}
+#screen .fchart .fbar{gap:2px;border-bottom:3px solid var(--ink)}
+#screen .fchart .fbar i{border-radius:0;background:var(--c)!important;color:var(--ink);text-shadow:none}
+#screen .fchart .fbar i:last-child{border-radius:6px 6px 0 0}
+#screen .fchart .fcol .ftot{font-size:24px;font-weight:700;height:30px;line-height:1.1}
+#screen .fchart .fcol .fday{font-size:13px;color:var(--ink);border-radius:5px;padding:2px 0}
+#screen .fchart .fcol.t .fday{background:var(--bean);color:var(--ink);font-weight:700}
+#screen .fleg i{border-radius:3px;width:12px;height:12px}
+/* хватит ли кофе */
+#screen .cvwrap{width:100%;max-width:100%}
+#screen .cvwrap table{width:100%}
+#screen .cvwrap th{background:none!important;color:var(--ink)!important;font-weight:600;border-bottom:2px solid var(--ink)}
+#screen .cvwrap thead th{font-size:17px;font-weight:700}
+#screen .cvwrap th small{color:var(--dim)!important}
+#screen .cvwrap td{background:none;border-bottom:1px solid #E6EBDA}
+#screen .cvwrap td.td,#screen .cvwrap th.td{background:#EEF2DC!important}
+#screen .cvwrap td.wk,#screen .cvwrap th.wk{background:#E6EBDA!important}
+#screen .cvwrap td.bad,#screen .cvwrap td.cvbad{background:var(--red)!important;color:#fff}
+#screen .cvwrap td.bad *,#screen .cvwrap td.cvbad *{color:#fff!important}
+#screen .cvwrap .cvbal.neg,#screen .cvwrap .cvp{background:none;border-radius:0;padding:0;font-size:14px}
+#screen .cvleg .cvbal.neg,#screen .cvleg .cvp{background:var(--red);color:#fff;border-radius:4px;padding:0 6px}
+#screen .cvarr{color:#4F6416}
+#screen .cvst{background:var(--track);color:var(--ink);border-radius:5px}#screen .cvst.low{background:#E6EBDA}
+#screen .cvbar{width:10px;height:18px;border-radius:3px}
+#screen .cvtag{background:#F5E3A9;color:#5E4300}
+#screen table.gr th{background:none;color:var(--dim)}
+#screen .rsvbar{background:var(--track);border:0;border-radius:8px}
+#screen .vb i{background:var(--bean)}#screen .vb .on i{background:var(--roast)}
+#screen .dsel button.on{background:var(--roast);color:#F7F9EC;border-color:var(--roast)}
+#screen .dpr b em{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important}
+#screen .dc+.dc .dct{box-shadow:none}
+#screen .dc+.dc{background:linear-gradient(var(--rule),var(--rule)) 60px 0/calc(100% - 72px) 1px no-repeat}
+#screen .rc.pb,#screen table.rp .drum .rc.pb{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+#screen .rc.pb b{white-space:normal;overflow:visible;font-size:12.5px;letter-spacing:-.01em;padding-right:32px}
+#screen .rc.pb small{display:block}
+#screen table.rp .drum .rc.pb{padding:5px 8px}
+#screen table.rp .drum .rc.pb .bn{top:5px;right:8px}
+#screen table.rp .drum .rc.pb.sm{padding:3px 8px}
+#screen table.rp .drum .rc.pb.sm b{white-space:nowrap}
+#screen table.rp .drum .rc.pb.sm .bn{top:3px}
+#screen table.rp .drum .rc.pb.xs{flex-direction:row;gap:7px;align-items:baseline;justify-content:flex-start;padding:1px 34px 0 8px}
+#screen table.rp .drum .rc.pb.xs b{padding:0;flex:none}
+#screen table.rp .drum .rc.pb.xs small{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#screen table.rp .drum .rc.pb.xs .bn{top:1px}
+#screen table.rp .drum{background:repeating-linear-gradient(0deg,#E6EBD8 0 calc(6.1px*3 - 1px),#DCE3CB calc(6.1px*3 - 1px) calc(6.1px*3))}
+#screen .ocard.rned,#screen .ocard.need{border-left:6px solid var(--red)}
+#screen .zr.zws{border-left-color:var(--ink)}
+#screen .pill.blue{background:var(--track);color:var(--ink)}
+#screen .rvd.bad{border-left:6px solid var(--red)!important}
+#screen table.rp .drum .rc.pb.xs.done small:before{content:none}
+body:not(.desk) #screen .shn+.shn:before{content:" + ";white-space:pre}
+/* остатки бежевого */
+#screen .cpbar,#screen .stbar,#screen .ppbar,#screen .hb i:not([style]),#screen .stp i,#screen .sr2 i{background-color:var(--track)}
+#screen .hb>i,#screen .sr2>i{background-color:#E6EBDA}
+#screen .stp.d i{background:var(--roast)}#screen .stp.c i{background:#93A84B}#screen .stp.c{color:#4F6416}
+#screen .rcl,#screen .scasst,#screen .pjd,#screen .cvd2>span:not(.bad),#screen .sdc.we,#screen .sdc.hlp{background:#EEF2E2}
+#screen .v2h i{background:#CBD4B4;color:var(--ink);border-radius:6px}#screen .v2h.hot i,#screen .v2h .hot{background:var(--red);color:#fff}
+#screen .wss,#screen .rcd,#screen .rcp,#screen .cl-list,#screen .cl-head,#screen .flog,#screen .kc,#screen .scwrap,#screen .wstile,#screen .st4 button{background:var(--card);border-radius:10px;box-shadow:none}
+#screen .wss,#screen .kc,#screen .flog,#screen .rcp{border-color:var(--rule)}
+/* доска этапов: шапки в цветах конвейера */
+#screen .bdcol{background:#D3DABF;border:0;border-radius:10px;overflow:hidden}
+#screen .bdr{border:0;border-radius:7px;background:var(--card);box-shadow:none}
+#screen .bdr.late{border-left:6px solid var(--red)}
+#screen .bdgrid .bdh{margin:-8px -8px 8px;padding:10px 14px;background:var(--bean)}
+#screen .bdgrid .bdh .mut{color:inherit}
+#screen .bdgrid .bdh b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:21px;font-weight:700}
+#screen .bdgrid .bdcol:nth-child(2) .bdh{background:var(--gold)}
+#screen .bdgrid .bdcol:nth-child(3) .bdh{background:var(--roast);color:#F7F9EC}
+#screen table.rp .drum .rc.pb b{font-size:12.2px;line-height:1.15;letter-spacing:-.015em;padding-right:28px}
+#screen table.rp .drum .rc.pb small{font-size:11px;line-height:1.2}
+#screen table.rp .drum .rc.pb{padding-top:4px;padding-bottom:3px}
+#screen table.rp .drum .rc.pb.xs{gap:5px;padding:1px 30px 0 8px}
+#screen table.rp .drum .rc.pb.xs b{padding:0}
+#screen table.rp .drum .rc.pb.xs small{font-size:10.5px}
+#screen .rc .rcw{height:13px;width:13px}
+.desk #screen .tabbar{padding-top:14px}
+.desk #screen:has(.tabbar button:first-child[aria-selected="true"]) .body{border-top-left-radius:0}
+@media (min-width:760px) and (max-width:1279px){#screen table.rp .shw{height:44px;font-size:11.5px}}
+.desk #screen .spanel{margin-top:10px}
 </style>
 </head>
 <body>
@@ -3307,8 +3369,8 @@ const VIEWS = {
     body = ST._sumR; delete ST._sumR;
     const W = mondayOf(TODAY), rk = weekCells(W).filter(k => kparts(k).d === TODAY), rp = rk.reduce((a, k) => a + (ST.plan[k].batches || 0) * (ST.plan[k].batchKg || 0), 0), rf = rk.reduce((a, k) => a + (ST.plan[k].fact ? ST.plan[k].fact.inKg : 0), 0);
     const shipped = fin.length, pk = ST.orders.filter(o => o.ship <= TODAY && ["ship"].includes(o.stage)).length + shipped, all = td.length + shipped;
-    const bar = (t, v, m, u) => h("div", { class: "dpr" }, h("span", {}, t), h("i", {}, h("em", { style: "width:" + Math.min(100, m ? v / m * 100 : 0) + "%" })), h("b", {}, fmtNum(Math.round(v)) + " из " + fmtNum(Math.round(m)) + (u ? " " + u : "")));
-    body.append(h("div", { class: "fullw" }, v2h("Ход дня"), h("div", { class: "ocard" }, bar("Собрано на сегодня", pk, all, "зак."), bar("Отгружено", shipped, all, "зак."), bar("Обжарено", rf, rp, "кг"))));
+    const bar = (t, v, m, u) => h("div", { class: "dpr" }, h("span", {}, t), h("i", { class: u === "зак." && m > 1 && m <= 20 ? "sg" : null, style: "--sg:" + m }, h("em", { style: "width:" + Math.min(100, m ? v / m * 100 : 0) + "%" })), h("b", {}, h("em", {}, fmtNum(Math.round(v))), " из " + fmtNum(Math.round(m)) + (u ? " " + u : "")));
+    body.append(h("div", { class: "fullw" }, v2h("Ход дня"), h("div", { class: "ocard dprs" }, bar("Собрано на сегодня", pk, all, "зак."), bar("Отгружено", shipped, all, "зак."), bar("Обжарено", rf, rp, "кг"))));
     const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
     body.append(h("div", { class: "fullw" }, v2h("Заказы в цеху", A.length), h("div", { class: "stg3" }, STAGES.map(st => { const l = A.filter(o => o.stage === st.code), lt = l.filter(o => o.ship < TODAY).length;
       return h("button", { style: "background:" + SC[st.code], onclick: () => { ST.bS = st.code; go("work")(); } }, h("span", {}, st.title), h("b", {}, String(l.length)), h("small", {}, lt ? h("u", {}, "просроч. " + lt) : "сегодня " + l.filter(o => o.ship === TODAY).length)); })),
@@ -3906,7 +3968,7 @@ const SUPPLIERS = ["Колумбия Импорт", "Эфиопия Трейд",
 const CONTRACTORS = ["Дегазация-Сервис", "Сортировка-Профи"];
 const RTYPES = { buy: ["Покупка у поставщика", "Поступление товаров"], toll: ["Давальческое сырьё заказчика", "Поступление давальческого сырья"], contr: ["Возврат от подрядчика", "Поступление из переработки"] };
 const NORM_YIELD = 82, FIX_MIN = 60;
-const PCOL = ["#B9771C", "#2C6CAE", "#1F7A57", "#7E47AD", "#B24A1E", "#2E858E", "#9C3560", "#65751F", "#4552BC", "#8C5C22", "#2C6B33", "#7A4A36"];
+const PCOL = ["#E8B94A", "#86B5E0", "#8CC48F", "#BDA5E0", "#EE9577", "#74C3BE", "#E695B0", "#BCC45A", "#97A3E6", "#D2A873", "#66AD80", "#BC9381"];
 const pcol = n => { const i = ST.raw.findIndex(r => r.name === n); return PCOL[(i < 0 ? n.length : i) % PCOL.length]; };
 const mondayOf = d => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 const weekStart = () => addDays(mondayOf(TODAY), 7 * (ST.rweek || 0));
@@ -4313,7 +4375,7 @@ function cellBox(k, d) {
 }
 function posBox(k, d) {
   const c = ST.plan[k], w = cellWarn(k), done = posClosed(c);
-  if (!isBatch(kparts(k).m)) return h("button", { class: "rc pb" + (w ? " warn" : "") + (done ? " done" : "") + (c.reserve ? " rsv" : ""), style: "--pc:" + pcol(c.prod), onclick: () => posSheet(k) },
+  if (!isBatch(kparts(k).m)) return h("button", { class: "rc pb" + (w ? " warn" : "") + (done ? " done" : "") + (c.reserve ? " rsv" : "") + (!done && posDone(c) ? " part" : "") + (c.batches <= 4 ? " xs" : c.batches <= 7 ? " sm" : ""), title: c.prod + " · " + c.batches + " б.", style: "--pc:" + pcol(c.prod) + ";--n:" + (c.batches || 1) + ";--d:" + (posDone(c) || 0) / (c.batches || 1), onclick: () => posSheet(k) },
     h("b", {}, c.label || c.prod, " ", h("span", { class: "bn" }, c.batches + " б.")), c.reserve && !c.fact ? h("small", { class: "rsvt" }, "в запас") : c.ahead && !c.fact ? h("small", { class: "rsvt fw2", title: c.aheadWhy || "" }, "+" + c.ahead + " вперёд") : c.ws ? h("small", { class: "rsvt wsv" }, "опт") : null,
     h("small", {}, done ? "факт " + fmtKg(c.fact.outKg) : posDone(c) ? "факт " + posDone(c) + " из " + c.batches + " б." : w === "факт не внесён" ? w : "≈ " + cellPlanKg(k) + " кг",
       (c.fact && c.fact.why) || (w && !["факт не внесён", "нет обжарщика"].includes(w)) ? h("span", { class: "rcw", title: (c.fact && c.fact.why) || w }, "!") : null));
@@ -4333,7 +4395,7 @@ function roastCrewSheet(M, d, sh) {   // аудит 18.12: было второе
 // Встреча 17.12 (заказчик): план — грубый ориентир «укладываемся ли, сколько смен нужно», крупными блоками по клиентам, а не по 57 батчам сортов.
 const blockOf = c => c.ws ? WS().find(x => x.id === c.ws).name.replace(/^(Сеть кофеен|ТД)\s*/, "") : "Розница";
 function clientBlocks(ks) { const G = {}; ks.forEach(k => { const c = ST.plan[k], b = blockOf(c); (G[b] = G[b] || { n: 0, done: 0, sorts: new Set() }); G[b].n += c.batches || 0; G[b].done += posDone(c); G[b].sorts.add(c.wsSort || c.prod); });
-  return Object.entries(G).sort((a, b) => b[1].n - a[1].n).map(([b, g]) => h("div", { class: "rc pb blk" + (b === "Розница" ? " ret" : "") }, h("b", {}, b + " · " + g.n + " б."), h("small", {}, [...g.sorts].join(", ") + (g.done ? " · сделано " + g.done : "")))); }
+  return Object.entries(G).sort((a, b) => b[1].n - a[1].n).map(([b, g]) => h("div", { class: "rc pb blk" + (b === "Розница" ? " ret" : ""), style: "--n:" + g.n }, h("b", {}, b + " · " + g.n + " б."), h("small", {}, [...g.sorts].join(", ") + (g.done ? " · сделано " + g.done : "")))); }
 // 18.12 владелец: «расписание обжарок по клиентам» — неделя одной таблицей: клиент × день, сколько батчей стоит, итог и сколько ещё нужно
 function clientWeek(W, M) {
   const D = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(W, i)), SH = ["day", "night"], G = {}, cap = {}, wy = WS_YIELD / 100;
@@ -4404,7 +4466,7 @@ function shiftCol(M, d, sh) {
   const ks = shiftKeys(M, d, sh), boss = ST.role === "boss", used = ks.reduce((a, k) => a + (ST.plan[k].batches || 0), 0), cap = BESKA_CAP[sh], cr = shCrew(M, d, sh);
   const who = [cr.roaster ? sshort(cr.roaster) : null, cr.asst || null].filter(Boolean).join(" + ");
   return h("div", { class: "shc" }, h("button", { class: "shw" + (who ? "" : " no"), disabled: !boss || d < TODAY, onclick: () => roastCrewSheet(M, d, sh) }, (who && String(who).split(" + ").map(n => h("span", { class: "shn" }, n))) || (ks.length ? "обжарка стоит, обжарщик не назначен" : "люди не назначены")),
-    ...(ST.rgroup === "client" ? clientBlocks(ks) : ks.map(k => posBox(k, d))), boss && d >= TODAY && used < cap ? (ST.rgroup === "client" ? h("button", { class: "rc empty shp", onclick: () => blockSheet(M, d, sh) }, "+ блок клиента") : h("button", { class: "rc empty shp", onclick: () => posSheet(null, M, d, false, sh) }, "+ обжарка")) : null,
+    h("div", { class: "drum", style: "--cap:" + cap }, ...(ST.rgroup === "client" ? clientBlocks(ks) : ks.map(k => posBox(k, d))), boss && d >= TODAY && used < cap ? (ST.rgroup === "client" ? h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => blockSheet(M, d, sh) }, "+ блок клиента") : h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => posSheet(null, M, d, false, sh) }, "+ обжарка")) : used < cap ? h("div", { class: "dfree", style: "flex:" + (cap - used) + " 1 0" }) : null),
     h("div", { class: "shf" + (used > cap ? " bad" : "") }, h("i", { style: "width:" + Math.min(100, used / cap * 100) + "%" }), h("span", {}, used + " из " + cap + " б.")));
 }
 function posCol(M, d) {
@@ -4919,7 +4981,7 @@ function sortHistory(body) {
 function stockRow(o) {
   return h("button", { class: "srw" + (o.cls ? " " + o.cls : ""), onclick: o.open },
     h("span", { class: "sn" }, h("span", {}, o.name), o.sub ? h("small", {}, o.sub) : null),
-    h("span", { class: "sb" }, h("i", { style: "width:" + Math.max(0, Math.min(100, o.p)) + "%" })),
+    h("span", { class: "sb" }, h("i", { style: "width:" + Math.max(0, Math.min(100, o.p)) + "%" }), o.need ? h("u", { style: "left:" + Math.min(100, o.need) + "%", title: "нужно на неделю" }) : null),
     h("span", { class: "sk" }, o.kg), h("span", { class: "sa", "aria-hidden": "true" }, "›"));
 }
 function stockHelp(t) { return h("details", { class: "shelp" }, h("summary", { "aria-label": "Как считается" }, "?"), h("div", {}, t)); }
@@ -4928,7 +4990,7 @@ const HELP_ROASTED = "Обжаренное зерно ждёт фасовки. �
 function greenPanel() {
   const own = ST.green.filter(g => !g.owner), toll = ST.green.filter(g => g.owner), mx = Math.max(...ST.green.map(x => x.kg), 1);
   const row = g => { const need = g.owner ? 0 : greenForWeek(g.name), low = need > g.kg;
-    return stockRow({ name: g.owner ? g.name : gkey(g), kg: fmtKg(g.kg), p: g.kg / mx * 100, cls: low ? "low" : g.owner ? "toll" : "",
+    return stockRow({ name: g.owner ? g.name : gkey(g), kg: fmtKg(g.kg), p: g.kg / mx * 100, need: need / mx * 100, cls: low ? "low" : g.owner ? "toll" : "",
       sub: g.owner ? "давальческое · " + g.owner : need ? (low ? "не хватит: нужно " + fmtKg(need) : "на неделю нужно " + fmtKg(need)) : "",
       open: () => { ST.sortOpen = { kind: "green", name: gkey(g) }; render(); } }); };
   const lowN = own.filter(g => greenForWeek(g.name) > g.kg).length;
