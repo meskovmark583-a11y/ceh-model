@@ -1401,6 +1401,8 @@ function decisions() {
   A.filter(o => o.problem).forEach(o => out.push({ sev: 1, t: n4(o) + ": " + o.problem.reason.toLowerCase(), s: o.customer + (o.problem.text ? " · " + o.problem.text : ""), b: "Решить", act: open(o) }));
   const ns = [...new Set(weekCells(W).filter(k => /обжарщика/.test(cellWarn(k) || "")).map(k => wd(kparts(k).d) + ", " + shiftName(posShift(ST.plan[k])).toLowerCase()))];
   if (ns.length) out.push({ sev: 1, t: "Не назначен обжарщик: " + ns.join("; "), s: "Обжарка в плане стоит, людей нет", b: "Назначить", act: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rsec = "shifts"; ST.rday = 5; render(); } });
+  ST.orders.filter(o => o.edFix).forEach(o => out.push({ sev: 1, t: n4(o) + " изменили, когда он уже " + (o.stage === "done" ? "выполнен" : "собран"), s: o.customer + " · " + edDiff(o) + " · куда зерно и что с зарплатой?", b: "Решить", act: () => edFixSheet(o) }));
+  [["packer", "фасовки"], ["labeler", "расклейки"]].forEach(([r, t]) => shiftOpen(r).forEach(x => out.push({ sev: 1, t: "Не закрыта смена " + t + " " + fmtD(x.d) + ": " + shiftOpenText(r, x), s: "Работа не оплачена, пока смену не закрыли", b: "Закрыть", act: () => shiftSheet(r, x.d) })));
   const BA = boxAlerts(); if (BA.length) out.push({ sev: 1, t: "Заказать коробки", s: BA.map(x => x.b.name.toLowerCase() + (x.low && boxPlan(x.k).out ? " кончится " + wd(boxPlan(x.k).out) : " — не хватит на заказы")).join(", ") + " · везут " + BX().lead + " дн.", b: "Открыть", act: () => { ST.tab = "store"; ST.smode = "stock"; ST.ssec = "box"; render(); } });
   const st = A.filter(o => o.admit === "stop"); if (st.length) out.push({ sev: 2, t: st.length + " " + plural(st.length, "заказ не оплачен", "заказа не оплачены", "заказов не оплачены"), s: st.map(o => n4(o) + " " + o.customer).join(", "), b: "Показать", act: () => { ST.tab = "list"; ST.filter = "work"; ST.bF = "prob"; ST.lmode = "board"; render(); } });
   const nw = ST.orders.filter(o => o.stage === "new"); if (nw.length) out.push({ sev: 2, t: nw.length + " " + plural(nw.length, "новый заказ не передан", "новых заказа не переданы", "новых заказов не переданы") + " в цех", s: nw.map(o => o.customer).join(", "), b: "Показать", act: () => { ST.tab = "list"; ST.filter = "new"; render(); } });
@@ -1614,15 +1616,18 @@ function markDone(o, extraF) {
   const code = o.stage;
   const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
   if (shift) o.packLast = { ...shift, day: TODAY, crew: crewFor("pack"), kgAll: r2(Object.values(needLeft(o)).reduce((a, v) => a + v, 0)) };
-  if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || o.lines.reduce((t, l) => t + (l[2] === "шт" ? +l[1] || 0 : 0), 0) };
+  if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || (o.lines0 || o.lines).reduce((t, l) => t + (l[2] === "шт" && !isKraft(l[0]) ? +l[1] || 0 : 0), 0) };   // мешки в крафте не клеим — и не платим
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
   if (code === "pack") boxPack(o, boxNeedLines(o.lines, o.customer), shift.boxes, "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   audit("stage.done", stageTitle(code) + " сдана · № " + o.doc.slice(-4) + (shift ? ": " + (shift.pcs || o.lines.reduce((a, l) => a + (+l[1] || 0), 0)) + " шт" + (shift.boxes ? ", коробок " + shift.boxes : "") : "") + " · смена: " + crewFor(code).map(id => sname(id).split(" ")[0]).join(" + "), [o.id]);
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
-  if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
+  if (code === "pack") { settleUsed(o, "На фасовку"); o.rc = { ...Object.fromEntries(o.lines.map(l => [l[0], (ST.rcOver || {})[l[0]] ? clone(ST.rcOver[l[0]]) : null])), ...(o.rc || {}) }; const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
 }
+// проверка Б 22.12: окно открыто, а заказ за это время передал другой человек или менеджер его остановил — действие не выполняем
+function moved_(o, code) { const bad = !ST.orders.includes(o) || o.stage !== code ? "Заказ уже не на этапе «" + stageTitle(code) + "»: его передали или изменили, пока окно было открыто" : lockedFor(o, code) ? "Менеджер остановил заказ: «" + ADMIT[o.admit][0] + "»" : "";
+  if (bad) { document.querySelectorAll(".ov").forEach(x => x.remove()); ST.open = null; say(bad); } return !!bad; }
 const TOL_KG = 0;
 function unitKg(name) { let m, r = null; const re = /(\d+(?:[.,]\d+)?)\s*(кг|гр|г)(?![а-яa-zё])/gi; while ((m = re.exec(name))) { const n = parseFloat(m[1].replace(",", ".")); r = /^кг$/i.test(m[2]) ? n : n / 1000; } return r; }
 function wOf(n) { return ST.catalog[n] > 0 ? ST.catalog[n] : unitKg(n); }
@@ -1638,13 +1643,24 @@ function doneSheet(o) {
   const docsChk = h("input", { type: "checkbox", checked: !!o.docs, style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const ins = st.fields.map(f => ({ f, el: h("input", { type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "0", value: (o.f[st.code] || {})[f.code] || "" }) }));
   sheet("№ " + o.doc + " · " + st.title, [effects(st.code === "pack" ? "pack" : "label", o), ...(st.code === "pack" || st.code === "label" ? [crewChips(st.code === "pack" ? "packer" : "labeler")] : []), h("div", { class: "mut" }, o.customer + " · " + o.lines.map(lineText).join("; ")), h("div", { class: "reqbox" }, "После подтверждения заказ уйдёт на этап «" + nxt + "». Проверьте цифры."), ...ins.flatMap(x => [h("label", {}, x.f.title), x.el]), ...(st.code === "pack" ? [h("label", { class: "row" }, docsChk, " Отгрузочные документы сделаны")] : []), h("label", {}, "Заметка (необязательно)"), h("textarea", { placeholder: "Если что-то не так — напишите" })],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { if (moved_(o, st.code)) return; const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
       if (st.code === "pack") o.docs = docsChk.checked;
       const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; close(); if (st.code === "pack") overStock(o, needLeft(o), go); else go(); } }, "Подтвердить и передать → " + nxt)]);
 }
 function admitSelect(o) { return h("select", { class: "sel", "aria-label": "Допуск", onchange: e => { o.admit = e.target.value; render(); } }, Object.entries(ADMIT).map(([k, v]) => h("option", { value: k, selected: o.admit === k }, v[0]))); }
+// проверка Б 22.12: заказ-недовоз — чистый: раньше он копировал и списанное зерно, сданные части, расклейку, коробки старого заказа (зерно и наклейки считались дважды).
+// Из старого недостающее уходит и из полного состава (lines0), и из сырья, которое поправил директор: сырьё двух заказов вместе — как было у одного.
+function shortOrder(o, miss) {
+  const c = clone(o), N = { ...Object.fromEntries(["base", "cz", "deliv", "addr", "reqs", "from1c"].filter(k => c[k] !== undefined).map(k => [k, c[k]])), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", sostav: "", lines: miss, stage: "new", f: {}, pk: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go", mgr: null };
+  if (o.lines0) { miss.forEach(m => { let q = m[1]; o.lines0.forEach(l => { if (l[0] === m[0] && q > 0) { const x = Math.min(l[1], q); l[1] -= x; q -= x; } }); }); o.lines0 = o.lines0.filter(l => l[1] > 0); }
+  if (o.need) { const m = autoNeed({ lines: miss }).m; o.need = Object.fromEntries(Object.entries(o.need).map(([n, v]) => [n, r2(Math.max((o.used || {})[n] || 0, v - (m[n] || 0)))]).filter(([, v]) => v > 0)); }
+  ST.orders.push(N); return N;
+}
+// проверка Б 22.12: «сырьё пересчитывается по новому составу» — и когда его поправил директор: меняем на разницу по рецептуре, его запас остаётся
+function needShift(o, was, now) { if (!o.need) return; const a = autoNeed({ lines: was }).m, b = autoNeed({ lines: now }).m, m = { ...o.need };
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(n => { m[n] = r2(Math.max(0, (m[n] || 0) + (b[n] || 0) - (a[n] || 0))); if (!(m[n] > 0) || !b[n] && a[n]) delete m[n]; }); o.need = m; }
 function moveSheet(o, after, canKeep) {
   const solve = h("input", { type: "checkbox", checked: true, "aria-label": "Проблема этим решена", style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const cur = o.ship; let val = cur;
@@ -1680,46 +1696,125 @@ function editSheet(o) {
     h("button", { class: "dots", "aria-label": "Убрать позицию", onclick: () => { draft.splice(i, 1); draw(); } }, "✕"))),
     h("button", { class: "b s", onclick: () => { draft.push(["", 1, "шт"]); draw(); } }, "+ Добавить позицию"));
   draw();
-  const ovE = sheet("Изменить заказ № " + o.doc, [effects("edit", o), h("div", { class: "mut" }, "Исправьте то, что неверно перенеслось из 1С. Цех увидит уже исправленный заказ."), dl,
+  const ovE = sheet("Изменить заказ № " + o.doc, [["ship", "done"].includes(o.stage) && o.used ? h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, o.stage === "done" ? "Заказ уже выполнен" + (o.done ? " " + fmtD(o.done) : "") : "Заказ уже собран, ждёт отгрузки"), h("div", {}, "Измените состав — " + (ST.role === "boss" ? "спросим, куда зерно и что с зарплатой." : "куда зерно и что с зарплатой, решит директор."))) : null, effects("edit", o), h("div", { class: "mut" }, "Исправьте то, что неверно перенеслось из 1С. Цех увидит уже исправленный заказ."), dl,
     h("label", {}, "Клиент"), cust, h("label", {}, "Дата отгрузки"), ship, h("label", {}, "База"), base,
     h("label", {}, "Способ доставки"), deliv, addr, h("label", { class: "row" }, cz, " Честный знак"),
     h("label", {}, "Позиции: товар и количество"), box, h("label", {}, "Состав (как в таблице)"), sostav, h("label", {}, "Требования клиента"), reqs],
     close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
       const lines = draft.filter(l => l[0] && l[1] > 0);
+      if (ship.value && ship.value !== o.ship && ship.value < TODAY) return warn("Дата отгрузки уже прошла: выберите сегодня или позже");
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines), before = JSON.parse(JSON.stringify({ lines: o.lines, ship: o.ship, customer: o.customer, addr: o.addr, deliv: o.deliv, cz: o.cz, reqs: o.reqs }));
-      if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines; o.lines = lines; const L = settleShort(o); o.lines = l0; if (L.length) { say(shortMsg(L)); return; } }
+      if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines, n0 = o.need; needShift(o, l0, lines); o.lines = lines; const L = settleShort(o); o.lines = l0; o.need = n0; if (L.length) { say(shortMsg(L)); return; } }
       if (ship.value && ship.value !== o.ship) { o.ship0 = o.ship0 || o.ship; o.ship = ship.value; }
       o.customer = cust.value.trim(); o.base = base.value; o.deliv = deliv.value === "—" ? "" : deliv.value; o.addr = addr.value.trim() || "—"; o.cz = cz.checked; o.sostav = sostav.value.trim();
       const rq = reqs.value.split("\n").map(x => x.trim()).filter(Boolean); o.reqs = rq.length ? rq : null;
-      if (changed) { o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Досборка после правки заказа"); }
+      if (changed) { needShift(o, o.lines, lines); if (["ship", "done"].includes(o.stage) && (o.f.pack || {}).pcs) o.f.pack.pcs = String(Math.max(0, r2(num(o.f.pack.pcs) + planPcs({ lines }) - planPcs(o)))); o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; if (["ship", "done"].includes(o.stage) && o.used) edFixAdd(o, before.lines); }
       o.edited = roleName(ST.role) + ", " + fmtD(TODAY);
       { const was = Object.fromEntries(before.lines.map(l => [l[0], +l[1]])), now = Object.fromEntries(o.lines.map(l => [l[0], +l[1]])), short = n => n.replace(/, СТМ, /, " ").replace(/ гр$/, " г");
         const dl = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(n => was[n] !== now[n]).map(n => short(n) + " " + (was[n] == null ? "добавлено " + now[n] : now[n] == null ? "убрано (было " + was[n] + ")" : was[n] + " → " + now[n]) + " шт");
         const other = [before.ship !== o.ship ? "отгрузка " + fmtD(before.ship) + " → " + fmtD(o.ship) : "", before.customer !== o.customer ? "клиент: " + o.customer : "", before.addr !== o.addr ? "адрес: " + o.addr : "", before.deliv !== o.deliv ? "доставка: " + (o.deliv || "—") : "", before.cz !== o.cz ? "Честный знак: " + (o.cz ? "да" : "нет") : "", JSON.stringify(before.reqs) !== JSON.stringify(o.reqs) ? "требования клиента" : ""].filter(Boolean);
         audit("order.edit", "Правка заказа № " + o.doc.slice(-4) + ": " + ([...dl, ...other].join("; ") || "без изменений"), [o.id]); }
-      unlock(o, tk); close(); say("Заказ исправлен"); } }, "Сохранить")]);
+      unlock(o, tk); close(); if (o.edFix && changed && ST.role === "boss") { render(); edFixSheet(o); } else say(o.edFix && changed ? "Заказ исправлен. Он уже собран: куда зерно и что с зарплатой, решит директор" : "Заказ исправлен"); } }, "Сохранить")]);
   guardSheet(o, tk, ovE);
 }
-function rollbackSheet(o, to) {
-  if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
-  const go = keep => () => {
-    if (stageIdx(to) <= stageIdx("pack") && o.used && !keep) {
+// что остаётся за заказом после отката последней сдачи: собранное частями (null — частями собрано всё)
+function partsKept(o) {
+  const got = {}, used = {}, box = { small: 0, large: 0, said: 0 }; let pcs = 0;
+  o.parts.forEach(p => { pcs += p.pcs; p.lines.forEach(l => { got[l[0]] = (got[l[0]] || 0) + l[1]; }); Object.entries(p.use || autoNeed({ lines: p.lines }).m).forEach(([n, v]) => { used[n] = r2((used[n] || 0) + v); });
+    const b = p.box || boxNeedLines(p.lines, o.customer); box.small += b.small; box.large += b.large; box.said += +p.boxes || 0; });
+  const rem = []; o.lines.forEach(l => { const x = Math.min(l[1], got[l[0]] || 0); got[l[0]] = (got[l[0]] || 0) - x; if (l[1] > x) rem.push([l[0], l[1] - x, l[2]]); });
+  return rem.length && !Object.values(got).some(v => v > 0) ? { rem, used, box, pcs } : null;
+}
+// сам откат: keep — работа была сделана, зерно остаётся за заказом
+function doRollback(o, to, keep) {
+    const P = !keep && to === "pack" && o.parts && o.parts.length ? partsKept(o) : null;
+    if (P) {   // владелец 07.12: собранное частями — «как печать»: пачки на полке, за них платят; возвращаем только последнюю сдачу
+      Object.entries(o.used || {}).forEach(([n, v]) => { const x = r2(v - (P.used[n] || 0)); if (x > 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) + x); move("roasted", n, x, "Возврат с фасовки (откат последней сдачи) · заказ " + o.doc); o.used[n] = r2(v - x); } });
+      if (o.boxCalc) { boxBack({ small: o.boxCalc.small - P.box.small, large: o.boxCalc.large - P.box.large }, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = P.box; }
+      o.lines0 = o.lines; o.lines = P.rem; o.acc = { pcs: P.pcs, boxes: P.box.said }; o.f.pack = {}; o.pk = { ...(o.pk || {}), pack: {} };
+    } else if (stageIdx(to) <= stageIdx("pack") && o.used && !keep) {
       returnRoasted(o, "Возврат с фасовки (откат)");   // сборки не было: зерно возвращается на склад
       if (o.parts && o.parts.length) { o.partsOld = (o.partsOld || []).concat(o.parts); o.parts = null; o.acc = null; }   // заказ собирается заново целиком
     }
+    // проверка Б 22.12: сдали по ошибке — в итог смены и в зарплату эта сдача не идёт («собран, доработать» — остаётся: работа сделана)
+    if (!keep && stageIdx(to) <= stageIdx("pack")) { o.packLast = null; o.edFix = null; o.rc = null; }
+    if (!keep && to === "label") o.labelLast = null;
+    if (!P && !keep && stageIdx(to) <= stageIdx("pack") && o.boxCalc) { boxBack(o.boxCalc, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = null; }
     o.back = { from: o.stage, d: TODAY };   // встреча 17.12: заказы ходят между этапами в обе стороны — на доске видно «вернули из …»
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
     say("Откатили на этап «" + stageTitle(to) + "»" + (stageIdx(to) <= stageIdx("pack") && o.used ? (keep ? ". Зерно осталось за заказом" : ". Зерно вернулось на склад") : ""));
-  };
+}
+// ---- зарплата по одному заказу (решения владельца 22.12: что с начисленным — решает директор)
+// кому начислено (смена закрыта) или будет начислено (ещё открыта) за этап; null — начислений нет
+function payOf(o, st) { const p = (o.paid || {})[st]; if ((o.closedShift || {})[st]) return p && p.ids.length ? { ...p, open: false } : null;
+  const l = st === "pack" ? o.packLast : o.labelLast; if (!l) return null; const ids = ((st === "pack" ? l.crew : (o.crewLog || {}).label) || []).filter(staffById);
+  return { qty: st === "pack" ? l.kg || l.kgAll || 0 : l.pcs || 0, ids, rate: PAY().rates[st], open: true }; }
+const payText = (p, st, q) => fmtNum(Math.abs(q)) + (st === "pack" ? " кг" : " накл.") + " · " + p.ids.map(id => sname(id).split(" ")[0] + " " + (q < 0 ? "−" : "+") + rub(Math.abs(q) * p.rate / p.ids.length)).join(", ");
+// q — на сколько изменить (кг или наклейки). Закрытую смену не переписываем: поправка — отдельной строкой сегодняшним днём
+function payFix(o, st, q, note) { const p = payOf(o, st); if (!p) return; q = r2(Math.max(-p.qty, q)); if (!q) return;
+  if (p.open) { if (st === "pack") o.packLast.kg = r2(p.qty + q); else o.labelLast.pcs = r2(p.qty + q); return; }
+  p.ids.forEach(id => EARN().push({ d: TODAY, sid: id, kind: st, qty: r2(q / p.ids.length), rate: p.rate, sum: Math.round(q * p.rate / p.ids.length * 100) / 100, note: note + " № " + o.doc.slice(-4), key: null, ts: nowTs(), fix: true })); o.paid[st].qty = r2(p.qty + q); }
+const optRow = (list, cur, set) => h("div", { class: "stack", style: "gap:6px" }, list.map(([k, t]) => h("div", { class: "opt" + (cur === k ? " on" : ""), role: "button", onclick: () => set(k) }, t)));
+// «Вернуть на этап…»: ошибочный «Уехал», возврат от клиента, переделать
+function returnSheet(o) {
+  if (o.lines0) { say("Заказ частично собран: вернуть можно, когда сборка завершена"); return; }
+  const T = STAGES.slice(0, o.stage === "done" ? STAGES.length : stageIdx(o.stage)).map(s => s.code).reverse(), box = h("div", { class: "stack" }), txt = h("input", { class: "inl", placeholder: "Уточнение (необязательно)", "aria-label": "Уточнение" });
+  let to = T[0], why = null, mode = null, wage = null;
+  const undone = () => (stageIdx(to) <= stageIdx("pack") && stageIdx(o.stage === "done" ? "ship" : o.stage) > stageIdx("pack") || o.stage === "done" && to === "pack" ? ["pack"] : []).concat(to === "label" ? ["label"] : []);
+  const paid = () => undone().map(st => [st, payOf(o, st)]).filter(([, p]) => p && !p.open && p.qty > 0);
+  const draw = () => box.replaceChildren(...[h("label", {}, "На какой этап"), optRow(T.map(c => [c, stageTitle(c)]), to, k => { to = k; mode = wage = null; draw(); }),
+    h("label", {}, "Почему"), h("div", { class: "chips" }, ["Отметили по ошибке", "Вернул клиент", "Надо переделать", "Другое"].map(t => h("button", { class: "chip" + (why === t ? " on" : ""), onclick: () => { why = t; draw(); } }, t))), txt,
+    to === "ship" ? h("div", { class: "mut" }, "Заказ собран и снова стоит в зоне отгрузки. Зерно и зарплата не меняются.") : null,
+    to !== "ship" ? h("label", {}, "Работа на этих этапах была сделана?") : null,
+    to !== "ship" ? optRow([["keep", "Да, сделана — доработать. Зерно остаётся за заказом"], ["no", "Нет, отметили по ошибке. Зерно и коробки вернутся на склад"]], mode, k => { mode = k; wage = null; draw(); }) : null,
+    mode === "no" && paid().length ? h("label", {}, "За неё уже начислено: " + paid().map(([st, p]) => payText(p, st, p.qty)).join("; ")) : null,
+    mode === "no" && paid().length ? ST.role === "boss" ? optRow([["off", "Снять начисленное"], ["keep", "Оставить людям; за повторную работу второй раз не платить"]], wage, k => { wage = k; draw(); }) : h("div", { class: "reqbox" }, "Зарплата уже начислена — так вернуть может только директор.") : null].filter(Boolean));
+  draw();
+  sheet("Вернуть заказ № " + o.doc, [h("div", { class: "mut" }, "Сейчас: " + stageTitle(o.stage) + (o.stage === "done" && o.done ? " · " + fmtD(o.done) : "")), box], close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+    if (!why) return warn("Выберите, почему возвращаем"); if (to !== "ship" && !mode) return warn("Отметьте, была ли сделана работа");
+    if (mode === "no" && to === "label" && o.parts && o.parts.length) return warn("Заказ собирали частями: верните сначала на «Сборку»");
+    const P = mode === "no" ? paid() : []; if (P.length && ST.role !== "boss") return warn("Зарплата уже начислена — вернуть так может только директор"); if (P.length && !wage) return warn("Решите, что с начисленной зарплатой");
+    if (wage === "off") P.forEach(([st, p]) => { payFix(o, st, -p.qty, "сделано не было, заказ"); o.closedShift[st] = false; });
+    const from = stageTitle(o.stage), w = why + (txt.value.trim() ? ": " + txt.value.trim() : "");
+    audit("order.back", "Вернули заказ № " + o.doc.slice(-4) + ": " + from + " → " + stageTitle(to) + " · " + w + (mode === "no" ? " · работы не было, зерно на склад" : "") + (P.length ? wage === "off" ? " · начисленное снято" : " · начисленное оставлено" : ""), [o.id]);
+    doRollback(o, to, mode !== "no"); o.back.why = w; o.problem = null; o.hold = false; o.resolution = "Вернули на «" + stageTitle(to) + "»: " + w; render(); } }, "Вернуть")]);
+}
+// ---- состав изменили, когда заказ уже собран или уехал (решение владельца 22.12): куда зерно и что с зарплатой — решает директор
+function edFixAdd(o, was) { const F = o.edFix || { kg: 0, label: 0, was: clone(was) }, kg = L => L.reduce((a, l) => a + (wOf(l[0]) || 0) * (+l[1] || 0), 0), lb = L => L.filter(l => !isKraft(l[0])).reduce((a, l) => a + (+l[1] || 0), 0);
+  F.kg = r2(F.kg + kg(o.lines) - kg(was)); F.label = r2(F.label + lb(o.lines) - lb(was)); o.edFix = F; if (!F.kg && !F.label && !edGrain(o).length) o.edFix = null; }
+const edGrain = o => { const f = needFull(o, true), u = o.used || {}; return [...new Set([...Object.keys(f), ...Object.keys(u)])].map(n => [n, r2((+f[n] || 0) - (u[n] || 0))]).filter(([, d]) => Math.abs(d) > 0.005); };   // + доложить, − лишнее
+function edDiff(o) { const m = {}; o.edFix.was.forEach(l => { m[l[0]] = (m[l[0]] || 0) - l[1]; }); o.lines.forEach(l => { m[l[0]] = (m[l[0]] || 0) + l[1]; }); return Object.entries(m).filter(([, d]) => d).map(([n, d]) => n.replace(/, СТМ, /, " ").replace(/ гр$/, " г") + " " + (d > 0 ? "+" : "−") + Math.abs(d) + " шт").join("; "); }
+function edFixSheet(o) { const F = o.edFix; if (!F) return;
+  const G = edGrain(o), less = G.filter(x => x[1] < 0), more = G.filter(x => x[1] > 0), W = [["pack", F.kg, "Фасовка"], ["label", F.label, "Расклейка"]].map(([st, q, t]) => { const p = payOf(o, st); return { st, t, p, q: p ? Math.max(-p.qty, q) : 0 }; }).filter(w => w.q), pick = {}, box = h("div", { class: "stack" });
+  const kgs = L => L.map(([n, d]) => n + " " + fmtKg(Math.abs(d))).join(", "), row = (k, L) => optRow(L, pick[k], v => { pick[k] = v; draw(); });
+  const draw = () => box.replaceChildren(...[
+    less.length ? h("label", {}, "Лишнее зерно: " + kgs(less)) : null, less.length ? row("less", [["back", "Вернуть на склад готового"], ["gone", "Не возвращать: уехало или испорчено"]]) : null,
+    more.length ? h("label", {}, "Добавили зерна: " + kgs(more)) : null, more.length ? row("more", [["take", "Списать со склада готового"], ["none", "Не списывать"]]) : null,
+    ...W.flatMap(w => [h("label", {}, w.t + ": " + payText(w.p, w.st, w.q) + (w.p.open ? " (смена ещё не закрыта)" : "")), row(w.st, [["keep", "Зарплату не менять"], ["fix", w.q < 0 ? "Снять за убранное" : "Начислить за добавленное"]])]),
+    !W.length ? h("div", { class: "mut" }, "Начислений за этот заказ нет — зарплата не меняется.") : null].filter(Boolean)); draw();
+  sheet("Заказ № " + o.doc.slice(-4) + " изменили после сборки", [h("div", { class: "reqbox" }, h("b", {}, o.stage === "done" ? "Заказ уже выполнен" + (o.done ? " " + fmtD(o.done) : "") : "Заказ уже собран"), h("div", {}, edDiff(o) || "состав прежний")), box],
+    close => [h("button", { class: "b", onclick: () => { close(); say("Решение осталось в «Решить сегодня»"); } }, "Решить позже"), h("button", { class: "b g", onclick: () => {
+      if (o.edFix !== F) { close(); return; } if ([less.length && "less", more.length && "more", ...W.map(w => w.st)].some(k => k && !pick[k])) return warn("Отметьте решение в каждом пункте");
+      if (pick.more === "take") { const L = settleShort(o); if (L.length) return warn(shortMsg(L)); }
+      o.used = o.used || {}; less.forEach(([n, d]) => { o.used[n] = r2(o.used[n] + d); if (pick.less === "back") { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); move("roasted", n, -d, "Возврат: выполненный заказ изменён · заказ " + o.doc); } });
+      if (pick.more === "take") takeRoasted(o, Object.fromEntries(more), "Досборка после правки заказа"); else more.forEach(([n, d]) => { o.used[n] = r2((o.used[n] || 0) + d); });
+      W.forEach(w => { if (pick[w.st] === "fix") payFix(o, w.st, w.q, "правка заказа"); });
+      audit("order.fix", "Решение по изменённому заказу № " + o.doc.slice(-4) + " (" + edDiff(o) + "): " + [less.length ? "лишнее зерно — " + (pick.less === "back" ? "на склад" : "не возвращать") : "", more.length ? "добавленное зерно — " + (pick.more === "take" ? "списано" : "не списывать") : "", ...W.map(w => w.t.toLowerCase() + " — " + (pick[w.st] === "fix" ? payText(w.p, w.st, w.q) : "зарплата прежняя"))].filter(Boolean).join("; "), [o.id]);
+      o.edFix = null; close(); say("Решение записано"); } }, "Записать")]);
+}
+function rollbackSheet(o, to) {
+  if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
+  const go = keep => () => doRollback(o, to, keep);
+
   const packed = stageIdx(to) <= stageIdx("pack") && o.used && Object.values(o.used).some(v => v > 0);
   const kg = packed ? Object.entries(o.used).filter(([, v]) => v > 0).map(([n, v]) => n + " " + fmtNum(v) + " кг").join(", ") : "";
   sheet("Откатить заказ № " + o.doc, [effects("rollback", o), h("div", {}, "Заказ вернётся с этапа «" + stageTitle(o.stage) + "» на этап «" + stageTitle(to) + "»."),
     packed ? h("div", { class: "reqbox" }, h("b", {}, "На сборку этого заказа уже списано зерно: " + kg),
       h("div", {}, "Почему откатываем?"),
-      h("div", { class: "mut" }, "• Отметили «собрано» по ошибке, сборки не было — зерно вернётся на склад."),
+      h("div", { class: "mut" }, "• Отметили «собрано» по ошибке, сборки не было — зерно вернётся на склад." + (o.parts && o.parts.length && partsKept(o) ? " Сданное раньше частями остаётся собранным: вернётся только последняя сдача." : "")),
       h("div", { class: "mut" }, "• Заказ собран, но его надо доработать (переупаковать, исправить, досложить) — зерно остаётся за заказом, на склад не возвращается. При повторной сдаче спишется только разница, если состав поменяли.")) : h("div", { class: "mut" }, "Используйте, если статус отметили случайно.")],
     close => packed ? [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: go(false) }, "Сборки не было — вернуть зерно"), h("button", { class: "b g", onclick: go(true) }, "Собран, доработать — зерно оставить")]
       : [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: go(false) }, "Откатить")]);
@@ -1759,55 +1854,66 @@ function shipSheet(o, full) {
     h("div", { class: "mut" }, o.lines.slice(0, 8).map(lineText).join("; ") + (o.lines.length > 8 ? " … ещё " + (o.lines.length - 8) : "")), o.reqs && o.reqs.length ? h("div", { class: "mut" }, "Требования: " + o.reqs.join("; ")) : null) : null;
   sheet("№ " + o.doc + " · Отгрузка", [info, effects("ship", o), wrap, h("label", {}, "Паллет / комментарий"), reason],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (moved_(o, "ship")) return;
       if (mode2 === "no") { o.hold = true; o.problem = { reason: "Не уехал", text: reason.value || "причина не указана", from: "ship", by: roleName(ST.role) }; close(); say("Заказ ушёл менеджеру и директору"); return; }
-      markDone(o); close(); say("Отгружено ✓");
+      o.problem = null; o.hold = false; markDone(o); close(); say("Отгружено ✓");
     } }, "Подтвердить")]);
 }
 // Владелец 12.12: «Завершить смену» — сотрудник подтверждает, что собрал. Итог смены уходит в таблицу смен (статистика и будущий расчёт
 // зарплаты), а собранное за смену фиксируется: «Вернуть» и правка больше недоступны. Галочки без передачи в итог не входят.
-function shiftDone(role) {
-  const code = myStage(role), closed = new Set(ST.shifts.filter(x => x.day === TODAY && x.role === role).flatMap(x => x.keys));
-  const full = ST.orders.filter(o => o.lastFrom === code && o.packLast && o.packLast.day === TODAY && !closed.has("o:" + o.id))
+// D — за какой день: вчерашнюю смену, которую забыли закрыть, закрывают утром (владелец 22.12)
+const dayOfTs = ts => { const d = new Date(ts), z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+function shiftOpen(role) { const out = []; for (let i = 14; i >= 1; i--) { const d = addDays(TODAY, -i), R = shiftDone(role, d); if (R.full.length + R.parts.length + R.mixes.length + R.opt.length + R.labels.length) out.push({ d, R, kg: r2([...R.full, ...R.parts, ...R.opt].reduce((a, x) => a + x.kg, 0)), pcs: R.labels.reduce((a, x) => a + (x.pcs || 0), 0) }); } return out; }
+const shiftOpenText = (role, x) => role === "labeler" ? fmtNum(x.pcs) + " наклеек" : [x.kg ? fmtKg(x.kg) : "", x.R.mixes.length ? "смешали " + fmtKg(r2(x.R.mixes.reduce((a, m) => a + m.kg, 0))) : ""].filter(Boolean).join(", ");
+function shiftOpenBox(role) { return shiftOpen(role).map(x => h("div", { class: "reqbox fullw", style: "margin-bottom:8px" }, h("b", {}, "Смена за " + fmtD(x.d) + " не закрыта: " + shiftOpenText(role, x)), h("div", { class: "mut" }, "Пока её не закрыли, работа не оплачена."), h("button", { class: "b g s", style: "margin-top:6px", onclick: () => shiftSheet(role, x.d) }, "Закрыть смену за " + fmtD(x.d)))); }
+function shiftDone(role, D = TODAY) {
+  const code = myStage(role), paid = (o, st) => !!(o.closedShift || {})[st];
+  // проверка Б 22.12: смотрим на саму сборку, а не на последний этап — заказ, который днём уже уехал, выпадал из смены и из зарплаты
+  const pk_ = code === "pack", full = ST.orders.filter(o => pk_ && o.packLast && o.packLast.day === D && !paid(o, "pack"))
     .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
-  const parts = ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть" })).filter(x => (x.o.parts[+x.key.split(":")[2]].date === TODAY) && !closed.has(x.key)));
-  const mixes = ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !closed.has("m:" + m.id)).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
-  const ticked = ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
+  const parts = !pk_ ? [] : ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть", pt })).filter(x => x.pt.date === D && !x.pt.closed));
+  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && !m.undone && dayOfTs(m.ts) === D && !ST.shifts.some(x => x.role === role && x.keys.includes("m:" + m.id))).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
+  const ticked = D !== TODAY ? [] : ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
   // расклейщица: заказы, которые сегодня ушли с расклейки, — наклейки = штук пачек
-  const labels = role === "labeler" ? ST.orders.filter(o => o.labelLast && o.labelLast.day === TODAY && !closed.has("l:" + o.id)).map(o => ({ key: "l:" + o.id, o, pcs: o.labelLast.pcs })) : [];
-  const opt = role === "packer" ? WS().flatMap(c => c.log.filter(e => e.d === TODAY && !e.closed && !e.past).map(e => ({ c, e, kg: e.kg }))) : [];   // 12.12: оптовая фасовка за день тоже в итог смены
+  const labels = role === "labeler" ? ST.orders.filter(o => o.labelLast && o.labelLast.day === D && !paid(o, "label")).map(o => ({ key: "l:" + o.id, o, pcs: o.labelLast.pcs })) : [];
+  const opt = role === "packer" ? WS().flatMap(c => c.log.filter(e => e.d === D && !e.closed && !e.past).map(e => ({ c, e, kg: e.kg }))) : [];   // 12.12: оптовая фасовка за день тоже в итог смены
   return { full, parts, mixes, ticked, opt, labels };
 }
-function shiftSheet() {
-  const R = shiftDone(ST.role), rows = [...R.full, ...R.parts], optKg = r2(R.opt.reduce((t, x) => t + x.kg, 0)), kg = r2(rows.reduce((t, x) => t + x.kg, 0) + optKg), crew = crewOf(ST.role).map(sid => (staffById(sid) || {}).name).filter(Boolean);
+function shiftSheet(role = ST.role, D = TODAY) {
+  const R = shiftDone(role, D), rows = [...R.full, ...R.parts], optKg = r2(R.opt.reduce((t, x) => t + x.kg, 0)), kg = r2(rows.reduce((t, x) => t + x.kg, 0) + optKg);
+  // за прошлый день — те, кто записан в работе; если старший отметил помощника — старший с помощником
+  const lead = role === "packer" && leadOn(D), past = D !== TODAY, back = () => { document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(role, D); };
+  const ids = (!past ? crewOf(role) : lead && (ST.helperSet || {})[D] ? [lead.id, (helperOf(D) || {}).id] : [...new Set([...R.full.flatMap(x => x.o.packLast.crew || []), ...R.parts.flatMap(x => x.pt.crew || []), ...R.opt.flatMap(x => x.e.crew || []), ...R.labels.flatMap(x => (x.o.crewLog || {}).label || []), ...(R.mixes.length && lead ? [lead.id] : [])])]).filter(id => staffById(id)), crew = ids.map(sname);
   const ins = GRAINS.map(g => h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "мешков", "aria-label": g }));
   // заработок за смену: объём делим поровну на тех, кто в смене
-  const ids = crewOf(ST.role).filter(id => staffById(id)), nP = Math.max(1, ids.length), mixKg = r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0) + R.mixes.reduce((t, m) => t + m.kg, 0)), pcs = R.labels.reduce((t, x) => t + (x.pcs || 0), 0);
-  const PR = PAY().rates, my = ST.role === "labeler" ? pcs * PR.label / nP : (kg * PR.pack + mixKg * PR.mix) / nP;
+  const nP = Math.max(1, ids.length), mixKg = r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0) + R.mixes.reduce((t, m) => t + m.kg, 0)), pcs = R.labels.reduce((t, x) => t + (x.pcs || 0), 0);
+  const PR = PAY().rates, my = role === "labeler" ? pcs * PR.label / nP : (kg * PR.pack + mixKg * PR.mix) / nP;
   // владелец 19.12: помощника на сегодня не выбрали — старший отвечает, с кем работал (иначе смену не закрыть)
-  const askH = ST.role === "packer" && leadOn(TODAY) && !helperChosen(TODAY);
+  const askH = lead && !helperChosen(D);
   const askBox = askH ? h("div", { class: "reqbox" }, h("b", {}, "С кем вы работали эту смену?"), h("div", { class: "sdpat", style: "margin-top:6px" },
-    [...helpersAll().map(x => [x.id, x.name.split(" ")[0]]), ["", "Был один"]].map(([id, t]) => h("button", { onclick: () => { setHelper(TODAY, id); document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(); } }, t))),
+    [...helpersAll().map(x => [x.id, x.name.split(" ")[0]]), ["", "Был один"]].map(([id, t]) => h("button", { onclick: () => { setHelper(D, id); back(); } }, t))),
     h("div", { class: "mut" }, "От этого зависит зарплата: выработка делится 50/50.")) : null;
-  sheet("Завершить смену · " + fmtD(TODAY), [askBox, h("div", { onclick: e => { if (e.target.closest(".chip")) setTimeout(() => { document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(); }, 0); } }, askH ? null : ST.role === "packer" && leadOn(TODAY) ? helperChips() : crewChips(ST.role === "labeler" ? "labeler" : "packer")),
+  sheet("Завершить смену · " + fmtD(D), [askBox, past ? null : h("div", { onclick: e => { if (e.target.closest(".chip")) setTimeout(back, 0); } }, askH ? null : lead ? helperChips() : crewChips(role === "labeler" ? "labeler" : "packer")),
     h("div", { class: "paymy" }, h("small", {}, "Заработок за смену" + (nP > 1 ? " · каждому из " + nP : "")), h("b", {}, rub(my)),
-      h("span", {}, ST.role === "labeler" ? fmtNum(pcs) + " наклеек × " + String(PR.label).replace(".", ",") + " ₽" + (nP > 1 ? " ÷ " + nP : "") : fmtNum(kg) + " кг × " + PR.pack + " ₽" + (mixKg ? " + смешали " + fmtNum(mixKg) + " кг × " + PR.mix + " ₽" : "") + (nP > 1 ? " ÷ " + nP : ""))),
-    h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Собрано за смену: " + fmtKg(kg)), h("div", { class: "mut" }, "Смена: " + (crew.join(", ") || roleName(ST.role))),
+      h("span", {}, role === "labeler" ? fmtNum(pcs) + " наклеек × " + String(PR.label).replace(".", ",") + " ₽" + (nP > 1 ? " ÷ " + nP : "") : fmtNum(kg) + " кг × " + PR.pack + " ₽" + (mixKg ? " + смешали " + fmtNum(mixKg) + " кг × " + PR.mix + " ₽" : "") + (nP > 1 ? " ÷ " + nP : ""))),
+    h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Собрано за смену: " + fmtKg(kg)), h("div", { class: "mut" }, "Смена: " + (crew.join(", ") || roleName(role))),
       rows.length || optKg ? h("ul", { class: "lines" }, rows.map(x => h("li", {}, "№ " + x.o.doc.slice(-4) + " " + x.o.customer + " — " + x.what + ", " + fmtKg(x.kg)))) : h("div", { class: "mut" }, "За смену ещё ничего не передано дальше."),
       optKg ? h("div", {}, "Опт: " + [...new Set(R.opt.map(x => x.c))].map(c => c.name + " " + fmtKg(r2(R.opt.filter(x => x.c === c).reduce((t, x) => t + x.kg, 0)))).join(", ")) : null,
       (m => m ? h("div", { class: "wsmixn" }, "Смешали обжаренное (отдельная оплата): " + fmtKg(m)) : null)(r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0))),
       R.mixes.length ? h("div", {}, "Смеси: " + R.mixes.map(m => m.sort + " " + fmtKg(m.kg)).join(", ")) : null),
     R.ticked.length ? h("div", { class: "reqbox" }, h("b", {}, "Отмечено, но не передано: " + R.ticked.length), h("div", {}, R.ticked.map(o => "№ " + o.doc.slice(-4)).join(", ")),
       h("div", { class: "mut" }, "В итог смены не войдёт. Передайте частью в «Моих заказах», если хотите учесть.")) : null,
-    h("details", { class: "reqbox" }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
+    past ? null : h("details", { class: "reqbox" }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
     h("div", { class: "reqbox" }, "После подтверждения смена закрыта: собранное попадает в статистику и в расчёт зарплаты, исправить или вернуть его будет нельзя.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (askH) return warn("Отметьте, с кем вы работали эту смену");
-      ST.shifts.unshift({ id: Date.now(), day: TODAY, role: ST.role, crew, ts: nowTs(), kg, orders: R.full.length, parts: R.parts.length, mixes: R.mixes.map(m => [m.sort, m.kg]),
+      ST.shifts.unshift({ id: Date.now(), day: D, role, crew, late: past, ts: nowTs(), kg, orders: R.full.length, parts: R.parts.length, mixes: R.mixes.map(m => [m.sort, m.kg]),
         rows: [...rows.map(x => ["№ " + x.o.doc.slice(-4), x.o.customer, x.what, x.kg]), ...R.opt.map(x => ["Опт", x.c.name, (x.c.lines.find(l => l.id === x.e.line) || {}).item, x.kg])], keys: [...rows.map(x => x.key), ...R.mixes.map(m => m.key), ...R.labels.map(x => x.key)], pcs, pay: Math.round(my * nP) });
-      R.full.forEach(x => { x.o.closedShift = true; }); R.opt.forEach(x => { x.e.closed = true; });
-      ids.forEach(id => { if (ST.role === "labeler") earnAdd(TODAY, id, "label", pcs / nP, "наклеено " + fmtNum(pcs) + (nP > 1 ? " на " + nP : ""));
-        else { earnAdd(TODAY, id, "pack", kg / nP, "смена: фасовка " + fmtNum(kg) + " кг" + (nP > 1 ? " на " + nP : "")); if (mixKg) earnAdd(TODAY, id, "mix", mixKg / nP, "смешали обжаренное " + fmtNum(mixKg) + " кг" + (nP > 1 ? " на " + nP : "")); } }); R.parts.forEach(x => { x.o.parts[+x.key.split(":")[2]].closed = true; });
-      if (ins.some(i => +i.value)) ST.grain.unshift({ day: TODAY, who: roleName(ST.role), rows: GRAINS.map((g, i) => [g, +ins[i].value || 0]) });
+      [["pack", R.full], ["label", R.labels]].forEach(([st, L]) => L.forEach(x => { (x.o.closedShift = x.o.closedShift || {})[st] = true; })); R.opt.forEach(x => { x.e.closed = true; });
+      R.full.forEach(x => { (x.o.paid = x.o.paid || {}).pack = { qty: x.kg, ids, rate: PR.pack }; }); R.labels.forEach(x => { (x.o.paid = x.o.paid || {}).label = { qty: x.pcs || 0, ids, rate: PR.label }; });   // кому и сколько заплатили — если заказ потом изменят
+      ids.forEach(id => { if (role === "labeler") earnAdd(D, id, "label", pcs / nP, "наклеено " + fmtNum(pcs) + (nP > 1 ? " на " + nP : ""));
+        else { earnAdd(D, id, "pack", kg / nP, "смена: фасовка " + fmtNum(kg) + " кг" + (nP > 1 ? " на " + nP : "")); if (mixKg) earnAdd(D, id, "mix", mixKg / nP, "смешали обжаренное " + fmtNum(mixKg) + " кг" + (nP > 1 ? " на " + nP : "")); } }); R.parts.forEach(x => { x.pt.closed = true; });
+      if (ins.some(i => +i.value)) ST.grain.unshift({ day: TODAY, who: roleName(role), rows: GRAINS.map((g, i) => [g, +ins[i].value || 0]) });
       close(); say("Смена закрыта: " + fmtKg(kg) + " в статистике"); } }, "Подтверждаю — закрыть смену")]);
 }
 // Директор: таблица закрытых смен — основа для статистики и расчёта зарплаты
@@ -1892,7 +1998,7 @@ function partCommit(o, sel, bx) {
   const kgs = lines.map(l => wOf(l[0]) ? l[1] * wOf(l[0]) : null), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
   o.lines0 = o.lines0 || o.lines.map(l => l.slice());
   if (code === "pack") {
-    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx });
+    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx, use: autoNeed({ lines }).m, box: boxNeedLines(lines, o.customer) });
     boxPack(o, boxNeedLines(lines, o.customer), bx, "Сборка части · № " + o.doc.slice(-4));
     takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");   // аудит 18.12: и при уточнённом сырье — в конце сборки разница сверяется
     o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
@@ -1910,7 +2016,8 @@ function partSheet(o) {      // с экрана заказа: части — о�
   if (!done.length || done.length >= IX.length) return;
   partialSheet(o, done.map(i => ({ i, qty: qtyOf(o, i) })));
 }
-function partialSheet(o, preset, blank) {   // встреча 17.12: части не подставляем весь заказ — ввели 200 из 400, а списались все 400
+function partialSheet(o, preset, blank) {
+  if (o.stage === "pack" && !o.lines0 && Object.values(o.used || {}).some(v => v > 0)) return sheet("Сдайте заказ целиком", [h("div", {}, "№ " + o.doc.slice(-4) + " уже был собран, его вернули доработать: зерно за ним уже списано. Доделайте и передайте весь заказ.")], close => [h("button", { class: "b g", onclick: close }, "Понятно")]);   // встреча 17.12: части не подставляем весь заказ — ввели 200 из 400, а списались все 400
   const code = o.stage, isPack = code === "pack", IX = idxs(o), pre = {}; (preset || []).forEach(x => { pre[x.i] = x.qty; });
   const rows = IX.map(i => { const l = o.lines[i], w = wOf(l[0]);
     const chk = h("input", { type: "checkbox", checked: preset ? pre[i] != null : false, "aria-label": "Собрано: " + l[0] });
@@ -1929,6 +2036,7 @@ function partialSheet(o, preset, blank) {   // встреча 17.12: части 
     h("div", { class: "mut" }, "Отметьте виды, которые готовы, и сколько штук. Заказ останется на этапе «" + stageTitle(code) + "»: на следующий этап он перейдёт только целиком. В проблемы не уходит — если чего-то не хватает, нажмите «Проблема по заказу»."),
     h("div", { class: "plist2" }, rows.map(r => r.el)), total, ...(isPack ? [h("label", {}, "Коробок в этой части"), boxes] : []), crewChips(isPack ? "packer" : "labeler")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (moved_(o, code)) return;
       const sel = rows.filter(r => r.chk.checked).map(r => ({ i: r.i, qty: Math.min(r.l[1], Math.max(0, Math.round(parseFloat(String(r.q.value).replace(",", ".")) || 0))) })).filter(x => x.qty > 0);
       if (!sel.length) { say("Отметьте хотя бы один вид"); return; }
       if (IX.every(i => (sel.find(x => x.i === i) || {}).qty === o.lines[i][1])) { close(); say("Отмечено всё: это полная сдача"); IX.forEach(i => { const pp = pk(o, i); pp.ok = true; pp.qty = o.lines[i][1]; }); recalcTotals(o); return doneSheet(o); }
@@ -2032,7 +2140,9 @@ const VIEWS_DETAIL = function (body) {
   if (o.reqs) body.append(h("div", { class: "ph3" }, "Требования клиента"), h("div", { class: "ocard" }, h("ul", { class: "lines" }, o.reqs.map(r => h("li", {}, r)))));
   if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
   if (o.bcmt && isMgr()) body.append(h("div", { class: "ph3" }, "Комментарий · " + (o.bcmt.who || "директор")), h("button", { class: "ocard", style: "text-align:left;width:100%", onclick: () => bdCmtSheet(o) }, o.bcmt.t));   // аудит 18.12: исполнители его не видят
+  if (isMgr() && o.edFix) body.append(h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, "Изменён после сборки: " + edDiff(o)), h("div", {}, "Не решено, куда зерно и что с зарплатой."), ST.role === "boss" ? h("button", { class: "b g s", style: "margin-top:6px", onclick: () => edFixSheet(o) }, "Решить") : h("div", { class: "mut" }, "Решает директор.")));
   if (isMgr()) body.append(h("button", { class: "b g odedit", onclick: () => editSheet(o) }, "Изменить заказ"));
+  if (isMgr() && ["pack", "ship", "done"].includes(o.stage) && !o.lines0) body.append(h("button", { class: "b odedit", onclick: () => returnSheet(o) }, "Вернуть на этап…"));
   const vals = Object.entries(o.f).flatMap(([sc, fs]) => Object.entries(fs).map(([k, v]) => ((STAGES.find(x => x.code === sc) || { fields: [] }).fields.find(x => x.code === k) || {}).title + ": " + v)).filter(x => !x.startsWith("undefined"));
   const more = [["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
   body.append(h("details", { class: "odmore" }, h("summary", {}, "Подробнее: сырьё, состав по сортам, история"),
@@ -2047,7 +2157,7 @@ const VIEWS_DETAIL = function (body) {
     vals.length ? [h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v)))] : null,
     BX().byClient && BX().byClient[o.customer] ? h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг") : null,
     (o.hist || []).length ? [h("div", { class: "ph3" }, "Этапы"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1])))))] : null));
-  { const L = AUD().filter(e => (e.ref || []).includes(o.id)); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
+  { const L = AUD().filter(e => (e.ref || []).includes(o.id) && (isMgr() || !/Допуск|Разрешить погрузку/.test(e.text))); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
 };
 
@@ -2075,14 +2185,19 @@ const unitOf = n => (rawPos(n) || {}).unit || "кг";
 function autoNeed(o) {
   const m = {}, out = [];
   // владелец 13.12: рецептуру товара можно поправить — тогда зерно берём по её долям (смесь в зелёном жарится одной смесью — берём её)
-  const ov = l => { const r = (ST.rcOver || {})[l[0]]; return r && r.mix !== "green" ? r : null; };
+  const ov = l => { const r = o.rc && l[0] in o.rc ? o.rc[l[0]] : (ST.rcOver || {})[l[0]]; return r && r.mix !== "green" ? r : null; };   // o.rc — рецептуры, по которым заказ собран
   o.lines.filter(ov).forEach(l => { const r = ov(l), w = wOf(l[0]); if (!(w > 0)) { out.push(l[0] + " (вес не задан)"); return; } const kg = w * (+l[1] || 0); r.parts.forEach(([n, sh]) => { m[n] = Math.round(((m[n] || 0) + kg * sh) * 100) / 100; }); });
   sortVolumes({ ...o, lines: o.lines.filter(l => !ov(l)) }).forEach(([n, e]) => { const r = rawPos(n);
     if (!r) out.push(n); else if (e.unknown) out.push(n + " (вес не задан)"); else m[r.name] = Math.round(((m[r.name] || 0) + e.kg) * 100) / 100; });
   return { m, out };
 }
 // Для собранного заказа сырьё «заморожено» тем, что реально списали; пересчёт (fresh) — только когда правят сам заказ или его сырьё
-function needFull(o, fresh) { if (!fresh && o.used && ["ship", "done"].includes(o.stage)) return { ...o.used }; return o.need ? { ...o.need } : autoNeed(o.lines0 ? { lines: o.lines0 } : o).m; }
+// Сданное частями — по той рецептуре, что была при сдаче (use), остаток — по нынешней
+function needAuto(o) { const all = o.lines0 || o.lines; if (o.parts && o.parts.length && o.parts.every(p => p.use)) { const got = {}, m = {}, add = u => Object.entries(u).forEach(([n, v]) => { m[n] = r2((m[n] || 0) + v); });
+    o.parts.forEach(p => { p.lines.forEach(l => { got[l[0]] = (got[l[0]] || 0) + l[1]; }); add(p.use); }); const rem = []; all.forEach(l => { const x = Math.min(l[1], got[l[0]] || 0); got[l[0]] = (got[l[0]] || 0) - x; if (l[1] > x) rem.push([l[0], l[1] - x, l[2]]); });
+    if (!Object.values(got).some(v => v > 0)) { add(autoNeed({ lines: rem, rc: o.rc }).m); return m; } }
+  return autoNeed({ lines: all, rc: o.rc }).m; }
+function needFull(o, fresh) { if (!fresh && o.used && ["ship", "done"].includes(o.stage)) return { ...o.used }; return o.need ? { ...o.need } : needAuto(o); }
 function needLeft(o) { const f = needFull(o), u = o.used || {}, r = {}; Object.entries(f).forEach(([n, v]) => { const x = r2(+v - (u[n] || 0)); if (x > 0.001) r[n] = x; }); return r; }
 function needLeftTotals(orders) { const t = {}; orders.forEach(o => Object.entries(needLeft(o)).forEach(([n, v]) => { t[n] = r2((t[n] || 0) + v); })); return t; }
 // владелец 22.12: обжарка идёт днём, а данные о ней загружаются вечером — минус, который покроет сегодняшняя обжарка по графику, это не ошибка.
@@ -2160,6 +2275,8 @@ function rawListSheet(back) {
     close => [h("button", { class: "b", onclick: () => { close(); if (back) back(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const names = draft.map(r => r.name.toLowerCase()).filter(Boolean);
       if (new Set(names).size !== names.length) { warn("Названия в списке не должны повторяться"); return; }
+      // проверка Б 22.12: вторая дверь к тому же справочнику — правило то же (sortUse): остаток, заказы, график, рецептуры
+      for (const r of ST.raw) if (!draft.some(d => d.name === r.name)) { const why = sortUse(r.name); if (why.length) return warn("«" + r.name + "» убрать или переименовать нельзя: " + why.join("; ")); }
       ST.raw = draft.filter(r => r.name); ST.orders.forEach(o => { if (o.need) { Object.keys(o.need).forEach(k => { if (!rawPos(k)) delete o.need[k]; }); if (!Object.keys(o.need).length) o.need = null; } });
       close(); say("Список сохранён"); if (back) back(); } }, "Сохранить")]);
 }
@@ -2639,7 +2756,18 @@ function wsPacksSheet(c) { const ins = {};
     c.lines.some(l => wsVia(c, l) === "conveyor") ? h("div", { class: "mut" }, "На конвейере (наклейки не нужны): " + c.lines.filter(l => wsVia(c, l) === "conveyor").map(l => l.item).join(", ")) : null],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const m = c.lines.filter(l => ins[l.id]).map(l => [l, parseInt(ins[l.id].value, 10) || 0]).filter(x => x[1]);
       if (!m.length) return warn("Впишите, сколько пакетов наклеили"); if (m.some(x => !(x[1] > 0) || x[1] > 100000)) return warn("Пакетов — целое число больше нуля");
-      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item); }); audit("labels", "Наклеила пакеты · " + c.name + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " — " + v + " шт").join("; ")); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
+      m.forEach(([l, v]) => { wsPacks(c)[l.id] += v; (c.labLog = c.labLog || []).push({ d: TODAY, ts: nowTs(), line: l.id, n: v, sid: (meOf("labeler") || {}).id || null, key: "lab|" + Date.now() + "|" + Math.random() }); earnAdd(TODAY, (meOf("labeler") || {}).id, "label", v, "Опт · " + c.name + " · " + l.item, c.labLog[c.labLog.length - 1].key); }); audit("labels", "Наклеила пакеты · " + c.name + ": " + m.map(([l, v]) => l.item.replace(/, давальч\., /, " ") + " — " + v + " шт").join("; ")); close(); render(); say("Пакеты добавлены: " + m.reduce((a, x) => a + x[1], 0) + " шт"); } }, "Записать")]); }
+// владелец 22.12: ошиблись в числе — свою запись можно отменить в тот же день, как запись опта
+function wsLabToday(c) { const L = (c.labLog || []).filter(e => e.d === TODAY && e.key); return L.length ? h("div", { class: "wslog" }, h("div", { class: "ph3" }, "Наклеено сегодня"), [...L].reverse().map(e => { const l = c.lines.find(x => x.id === e.line) || { item: "—" };
+  return h("div", { class: "wse" }, h("span", {}, new Date(e.ts).toTimeString().slice(0, 5)), h("span", {}, l.item), h("b", {}, fmtNum(e.n) + " шт"), h("span", { class: "mut" }, sname(e.sid)), h("button", { class: "link", onclick: () => wsLabUndo(c, e, l) }, "отменить")); })) : null; }
+function wsLabUndo(c, e, l) { sheet("Отменить запись?", [h("div", {}, l.item + " — " + fmtNum(e.n) + " пакетов. Начисление за них тоже снимется.")], close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => {
+    if (!c.labLog.includes(e)) return close(); if ((wsPacks(c)[e.line] || 0) < e.n) return warn("Часть этих пакетов уже ушла на фасовку: осталось " + fmtNum(wsPacks(c)[e.line] || 0) + " шт");
+    c.labLog = c.labLog.filter(x => x !== e); wsPacks(c)[e.line] -= e.n; ST.earn = EARN().filter(x => x.key !== e.key); audit("labels.undo", "Отменила запись пакетов · " + c.name + ": " + l.item + " — " + e.n + " шт"); close(); say("Отменено: " + fmtNum(e.n) + " пакетов"); } }, "Отменить запись")]); }
+// смешивание: сорта возвращаются, смесь уходит; закрыли смену или смесь уже расфасовали — нельзя
+const mixToday = () => ST.moves.filter(m => m.mix && !m.undone && dayOfTs(m.ts) === TODAY && !ST.shifts.some(x => x.keys.includes("m:" + m.id)));
+function mixUndo(m) { sheet("Отменить смешивание?", [h("div", {}, m.sort + " — " + fmtKg(m.delta) + ". Вернутся на склад: " + m.mix.map(([c, v]) => c + " " + fmtKg(v)).join(", ") + ".")], close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => {
+    if (!mixToday().includes(m)) return close(); if ((ST.roasted[m.sort] || 0) < m.delta - 0.005) return warn("Часть смеси уже расфасована: осталось " + fmtKg(Math.max(0, ST.roasted[m.sort] || 0)));
+    m.undone = true; m.mix.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) + v); move("roasted", c, v, "Отмена смешивания " + m.sort); }); ST.roasted[m.sort] = r2(ST.roasted[m.sort] - m.delta); move("roasted", m.sort, -m.delta, "Отмена смешивания"); close(); say("Отменено: " + m.sort + " " + fmtKg(m.delta)); } }, "Отменить")]); }
 // фасовщику и расклейщице в «Опте» вместо зерна — когда жарят их зерно, сколько готового и пакетов
 function wsReadyBox(c) { const P = wsPacks(c), R = Object.keys(ST.plan).filter(k => { const q = ST.plan[k]; return q.ws === c.id && !posClosed(q) && kparts(k).d >= TODAY; }).sort((a, b) => kparts(a).d.localeCompare(kparts(b).d));
   // владелец 19.12: читаемее — по позиции: способ фасовки, сколько осталось, обжарено, пакетов с наклейкой против нужного
@@ -2707,7 +2835,7 @@ function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
   sheet("Отменить запись?", [h("div", {}, "Неделя " + e.wk + " · " + l.item + " — " + fmtKg(e.kg) + ". Их обжаренное вернётся на склад.")],
     close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { c.log = c.log.filter(x => x !== e);
       Object.entries(e.use || {}).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) + x); move("roasted", k, x, "Отмена записи · Опт · " + c.name + " · нед. " + e.wk + " · " + l.item); });
-      if (e.box) Object.entries(e.box).forEach(([k, n]) => { BX().kinds[k].left += n; BX().log.unshift({ d: TODAY, kind: k, v: n, t: "Отмена записи · Опт · " + c.name }); });
+      if (e.box) boxBack(e.box, "Отмена записи · Опт · " + c.name);
       if (e.packs) wsPacks(c)[e.line] = (wsPacks(c)[e.line] || 0) + e.packs;
       close(); say("Отменено, зерно вернулось"); } }, "Отменить запись")]); }
 function wsBar(p) { return h("div", { class: "wsbar" }, h("i", { style: "width:" + p + "%" })); }
@@ -2896,6 +3024,7 @@ function boxLine(o) { const fmt = n => [n.small ? n.small + " мал." : "", n.l
     return { text: "Коробок списано " + c + (fmt(o.boxCalc) ? " (" + fmt(o.boxCalc) + ")" : "") + (sd && sd !== c ? " · фасовщик указал " + sd : ""), warn: !!(sd && sd !== c) }; }
   const n = boxNeedLines(o.lines0 || o.lines, o.customer), c = n.small + n.large; return c ? { text: "Коробок понадобится " + c + " (" + fmt(n) + ")", warn: false } : null; }
 function boxTake(n, text) { const B = BX(); ["small", "large"].forEach(k => { if (n[k] > 0) { B.kinds[k].left -= n[k]; B.log.unshift({ d: TODAY, kind: k, v: -n[k], t: text }); } }); }
+function boxBack(n, text) { ["small", "large"].forEach(k => { if (n[k] > 0) { BX().kinds[k].left += n[k]; BX().log.unshift({ d: TODAY, kind: k, v: n[k], t: text }); } }); }   // сборки не было — коробки на месте
 function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
   ST.orders.filter(o => ["new", "label", "pack"].includes(o.stage)).forEach(o => { const x = boxNeedLines(o.lines, o.customer); n.small += x.small; n.large += x.large; });
   WS().forEach(c => c.lines.forEach(l => { const k = boxKind(l.item); if (k) n[k] += Math.ceil(wsLeftLine(c, l) / boxCap(k, c.name)); }));
@@ -2903,7 +3032,7 @@ function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
 // средний расход в день — по последним 10 рабочим дням; «хватит на N дней»; предупреждаем, когда дней осталось меньше, чем «за сколько предупредить»
 // средний расход на мелкие (обычные) заказы — опт сюда не входит, его считаем по его заказам
 function boxRate(k) { const B = BX(), D = []; for (let i = 1; i <= 21 && D.length < 10; i++) { const d = addDays(TODAY, -i); if (wdOf(d) < 5) D.push(d); }
-  const used = -B.log.filter(x => x.kind === k && x.v < 0 && D.includes(x.d) && !/^Опт/.test(x.t)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
+  const used = -B.log.filter(x => x.kind === k && (x.v < 0 || /^Откат/.test(x.t)) && D.includes(x.d) && !/^Опт/.test(x.t)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
 // владелец 13.12: считаем вперёд. Опт — по его заказам на будущие недели (по дням отгрузок: 15 т на следующей неделе — значит по 15 т);
 // мелкие заказы — по среднему расходу за прошлые 10 рабочих дней. День = средний расход + опт этого дня.
 function boxKnown(k) { const by = {}, B = BX().kinds, add = (d, n) => { if (n > 0) { const x = d < TODAY ? TODAY : d; by[x] = (by[x] || 0) + n; } };
@@ -3054,7 +3183,7 @@ function wsCabinet(c, forPacker) {
       ST.role === "packer" ? null : h("button", { class: "wslab", onclick: () => wsLabelsSheet(c, o) }, h("span", {}, "🏷 Этикетки недели " + o.wk), h("small", {}, o.labels.length ? "файлов: " + o.labels.length + " · нужно " + fmtNum(wsLabelNeed(c, o)) + " шт" : "не загружены · нужно " + fmtNum(wsLabelNeed(c, o)) + " шт"), h("b", {}, o.labels.length ? "🖨 ›" : "+ ›")),
       h("div", { class: "clk" }, [["Выполнено · " + s.pct + " %", fmtNum(Math.round(s.done)) + " кг"], ["Осталось", fmtNum(Math.round(s.left)) + " кг"], ["Всего", fmtNum(s.plan) + " кг"], ["В среднем за смену", fmtNum(wsAvg(c)) + " кг"]].map(([a, b]) => h("div", {}, h("small", {}, a), h("b", {}, String(b)))))),
     ST.role === "packer" && work ? h("button", { class: "b p wsgo", onclick: () => wsRecordSheet(c) }, "＋ Записать за сегодня") : null,
-    ST.role === "labeler" ? h("button", { class: "b p wsgo", onclick: () => wsPacksSheet(c) }, "＋ Наклеила пакеты") : null,
+    ST.role === "labeler" ? h("button", { class: "b p wsgo", onclick: () => wsPacksSheet(c) }, "＋ Наклеила пакеты") : null, ST.role === "labeler" ? wsLabToday(c) : null,
     ST.role === "labeler" ? null : wsPositions(c, o), ST.role === "labeler" ? null : wsTodayLog(c, forPacker),
     h("div", { class: "wsduo" }, forPacker ? wsReadyBox(c) : null, wsPicksBox(c, 4), forPacker ? null : wsGrainBox(c)),
     h("div", { class: "ph3" }, "Календарь выработки · 4 недели"), wsChart(c),
@@ -3128,7 +3257,7 @@ function clientsView(body) {
    ни грамма не теряется; остаток смеси после фасовки остаётся на складе смесью. */
 function shiftPlan() {
   const avail = { ...ST.roasted }, ok = [], wait = [], mixes = {};
-  const cand = ST.orders.filter(o => o.stage === "pack" && !o.problem && (!o.taker || o.taker === "packer"))
+  const cand = ST.orders.filter(o => o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack") && (!o.taker || o.taker === "packer"))
     .sort((a, b) => a.ship.localeCompare(b.ship) || (a.created || "").localeCompare(b.created || ""));
   for (const o of cand) {
     const need = needLeft(o), take = {}, mixNeed = {}, miss = [];
@@ -3161,7 +3290,7 @@ function mixSheet(n, kg, orders) {
       if (!(q > 0)) return warn("Укажите, сколько смешали");
       const short = pp.filter(([c, v]) => v > Math.max(0, availR(c)) + 0.001); if (short.length) return warn("Не хватает даже с сегодняшней обжаркой: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - Math.max(0, availR(c))))).join(", "));
       pp.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) - v); move("roasted", c, -v, "В смесь " + n); });
-      const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "));
+      const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "), { mix: pp });
       close(); say("Смешано " + fmtKg(sum) + " «" + n + "»"); } }, "Смешал")]);
 }
 // владелец 19.12: номер заказа в «соберите вместе» — нажать и быстро посмотреть состав (что уже собрано), без перехода
@@ -3199,11 +3328,12 @@ function planView(body) {
     h("small", { class: "plg" }, Object.entries(needLeft(o)).filter(([, v]) => v > 0.5).map(([n, v]) => n + " " + Math.round(v)).join(" · ")));
   const mixTag = x => x.mix.length ? h("span", { class: "pill blue" }, "смесь: " + x.mix.join(", ")) : null;
   // 22.12: «План» и «Лист» — одно место; можно отметить несколько заказов и взять разом, чтобы собрать одинаковое зерно вместе
-  body.append(h("div", { class: "ph2 fullw" }, "План на смену · " + fmtD(TODAY)), h("div", { class: "fullw" }, segRow([["plan", "По заказам"], ["bysort", "По сортам"]], "plan", k => { ST.tab = k; })));
+  body.append(h("div", { class: "ph2 fullw" }, "План на смену · " + fmtD(TODAY)), h("div", { class: "fullw" }, segRow([["plan", "По заказам"], ["bysort", "По сортам"]], "plan", k => { ST.tab = k; })), ...shiftOpenBox("packer"));
   { const my = ST.orders.filter(o => o.taker === "packer" && o.stage === "pack"); if (my.length) { const mx = Object.entries(P.mixes).filter(([, m]) => m.orders.some(o => my.includes(o))).map(([n]) => n); body.append(h("button", { class: "ocard gowork fullw", onclick: () => { ST.tab = "orders"; render(); } }, h("span", {}, h("b", {}, "В работе " + my.length + " " + plural(my.length, "заказ", "заказа", "заказов")), h("small", {}, mx.length ? "сначала смешать: " + mx.join(", ") : my.map(o => "№ " + o.doc.slice(-4)).join(", "))), h("b", {}, "Продолжить ›"))); } }
   { const M = Object.keys(ST.roasted).filter(k => isMixB(k) && ST.roasted[k] > 0.5);   // 16.12: смешали вчера, фасуем сегодня
     if (M.length) body.append(h("div", { class: "ocard mixc" }, h("b", {}, "Смешано, ждёт фасовки"), h("div", {}, M.map(k => k + " — " + fmtKg(Math.round(ST.roasted[k]))).join(" · ")), h("div", { class: "mut" }, "Фасуйте из смешанного: сорта на эти смеси второй раз не берутся."))); }
-  const SEL = ST.sel = (ST.sel || []).filter(id => { const o = ST.orders.find(x => x.id === id); return o && !o.taker && o.stage === "pack"; });
+  { const X = mixToday(); if (X.length) body.append(h("div", { class: "wslog fullw" }, h("div", { class: "ph3" }, "Смешали сегодня"), X.map(m => h("div", { class: "wse" }, h("span", {}, new Date(m.ts).toTimeString().slice(0, 5)), h("span", {}, m.sort), h("b", {}, fmtKg(m.delta)), h("span", { class: "mut" }, sname(m.sid)), h("button", { class: "link", onclick: () => mixUndo(m) }, "отменить"))))); }
+  const SEL = ST.sel = (ST.sel || []).filter(id => { const o = ST.orders.find(x => x.id === id); return o && !o.taker && o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack"); });
   const sec = (title, list, cls) => { if (!list.length) return; body.append(h("div", { class: "blk " + (cls || "") }, h("span", {}, title), h("i", {}, list.length)), h("div", { class: "ocard plist2" }, list.map(x => line(x.o, mixTag(x))))); };
   const T = P.ok.filter(x => x.o.ship <= TODAY), Tm = P.ok.filter(x => x.o.ship === tm), Lt = P.ok.filter(x => x.o.ship > tm);
   const free = L => L.filter(x => x.o.taker !== "packer"); 
@@ -3218,7 +3348,7 @@ function planView(body) {
   if (SEL.length) { const os = SEL.map(id => ST.orders.find(o => o.id === id)), kg = os.reduce((a, o) => a + Object.values(needLeft(o)).reduce((t, v) => t + v, 0), 0), cnt = {}; os.forEach(o => Object.keys(needLeft(o)).forEach(n => { cnt[n] = (cnt[n] || 0) + 1; })); const same = Object.keys(cnt).filter(n => cnt[n] > 1);
     body.append(h("div", { class: "selbar fullw" }, h("span", {}, h("b", {}, os.length + " " + plural(os.length, "заказ", "заказа", "заказов") + " · " + fmtKg(Math.round(kg))), h("small", {}, same.length ? "вместе: " + same.join(", ") : "одинаковых сортов нет")), h("button", { class: "b g", onclick: () => { os.forEach(o => { o.taker = ST.role; }); ST.sel = []; ST.tab = "orders"; if (os.length === 1) ST.open = os[0].id; say(os.length === 1 ? "Взято — собирайте" : "Взято заказов: " + os.length + ". Одинаковое зерно собрано вместе"); } }, "Взять и собрать"))); }
   const done = ST.shifts.find(x => x.day === TODAY && x.role === ST.role);
-  body.append(h("div", { class: "fullw", style: "margin-top:18px" }, h("button", { class: "b g", style: "align-self:flex-start", onclick: shiftSheet }, done ? "Закрыть смену ещё раз (то, что собрали после)" : "Завершить смену"),
+  body.append(h("div", { class: "fullw", style: "margin-top:18px" }, h("button", { class: "b g", style: "align-self:flex-start", onclick: () => shiftSheet() }, done ? "Закрыть смену ещё раз (то, что собрали после)" : "Завершить смену"),
     done ? h("div", { class: "mut" }, "Смена закрыта в " + new Date(done.ts).toTimeString().slice(0, 5) + ": " + fmtKg(done.kg)) : h("div", { class: "mut" }, "В конце смены: подтвердите, что собрали. После этого собранное за смену нельзя исправить или вернуть.")));
 }
 /* ---- «По сортам» (владелец 12.12, гипотеза): фасовщик собирает не по заказам, а по сорту — нажал «Бразилия»,
@@ -3226,7 +3356,7 @@ function planView(body) {
    Отметка «собрано» ставится на позицию заказа — та же, что в «Моих заказах». Сначала уезжает сегодня, потом завтра, потом позже. */
 function sortLines() {
   const G = {};
-  ST.orders.filter(o => o.stage === "pack" && !o.problem).sort((a, b) => a.ship.localeCompare(b.ship)).forEach(o => o.lines.forEach((l, i) => {
+  ST.orders.filter(o => o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack")).sort((a, b) => a.ship.localeCompare(b.ship)).forEach(o => o.lines.forEach((l, i) => {
     const n = Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0];
     (G[n] = G[n] || []).push({ o, i, l, kg: lineKg(o, i) || 0, ship: o.ship }); }));
   // владелец 12.12: если сорт нужен в смесь на сегодня — эта смесь выше заказов на послезавтра. Строка «в смесь» по дате самого раннего её заказа
@@ -3278,7 +3408,7 @@ const RSRC = {
       "Проблема": o.problem ? o.problem.reason : "", "Просрочен": o.ship < TODAY && o.stage !== "done" ? "да" : "" }; }) },
   lines: { t: "Позиции заказов", date: "Отгрузка", rows: () => ST.orders.flatMap(o => (o.lines0 || o.lines).map(l => ({ "№ заказа": o.doc, "Клиент": o.customer, "Отгрузка": o.ship, "Этап": stageTitle(o.stage),
     "Позиция": l[0], "Сорт": Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0], "Количество": +l[1], "Ед.": l[2], "Вес, кг": r2((wOf(l[0]) || 0) * l[1]) }))) },
-  moves: { t: "Движение зерна", date: "Дата", rows: () => ST.moves.map(m => { const d = new Date(m.ts).toISOString().slice(0, 10);
+  moves: { t: "Движение зерна", date: "Дата", rows: () => ST.moves.map(m => { const d = dayOfTs(m.ts);   // местная дата: по Гринвичу ночь уезжала на вчера
     return { "Дата": d, "Время": new Date(m.ts).toTimeString().slice(0, 5), "Склад": m.kind === "green" ? "Зелёное" : "Готовое", "Сорт": String(m.sort).split(" · ")[0], "Что произошло": m.text,
       "Пришло, кг": m.delta > 0 ? m.delta : 0, "Ушло, кг": m.delta < 0 ? -m.delta : 0, "Изменение, кг": m.delta }; }) },
   stock: { t: "Остатки склада", date: null, rows: () => [...ST.green.map(g => ({ "Склад": "Зелёное", "Сорт": g.name, "Чьё": g.owner ? "давальческое · " + g.owner : "своё", "Остаток, кг": r2(g.kg), "Мешков ≈": Math.round(g.kg / 20) })),
@@ -3417,7 +3547,8 @@ const VIEWS = {
         if (pr.shortLines && pr.shortLines.length) {
           acts.push(h("button", { class: "b g", onclick: () => {
             const dn = ST.orders.length; const sl = pr.shortLines;
-            ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: sl.map(x => [x.name, x.short, x.unit]), stage: "new", f: {}, pk: {}, kgManual: false, packsManual: false, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go", mgr: null });
+            if (!o.lines0 && o.lines.every((l, i) => sl.some(x => x.i === i && x.short >= l[1]))) return warn("Собранного нет — отгружать нечего. Верните заказ в работу или перенесите");
+            shortOrder(o, sl.map(x => [x.name, x.short, x.unit]));
             sl.forEach(x => { const l = o.lines[x.i]; l[1] = l[1] - x.short; });
             const keep = []; const np = {}; const stg = pr.from; o.lines.forEach((l, i) => { if (l[1] > 0) { np[keep.length] = { ok: true, qty: l[1], kg: null, why: null }; keep.push(l); } }); o.lines = keep; o.pk = { ...(o.pk || {}), [stg]: np }; o.kgManual = false; o.packsManual = false; recalcTotals(o);
             resolve(o, "Отгружаем собранное, недостающее ушло в недовоз " + o.doc + "-Н"); } }, "Отгрузить что есть, остаток → недовоз"));
@@ -3426,7 +3557,7 @@ const VIEWS = {
         if (!pr.waiting) acts.push(h("button", { class: "b g", onclick: () => { pr.waiting = true; say("Ждём: заказ остаётся у вас и директора"); } }, "Ждём, заказ остаётся у нас"));
         acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
         acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
-        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: miss, stage: "new", f: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go" }); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
+        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); shortOrder(o, miss); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
         acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship)), true) }, "Перенести…"));
       }
       if (o.admit === "stop") acts.push(h("button", { class: "b", onclick: () => { o.admit = "go"; say("Допуск: Грузим"); } }, "Разрешить погрузку"));
@@ -3456,6 +3587,7 @@ const VIEWS = {
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
     /* владелец 12.12: у директора в плитках — только «Группировать» (по дате отгрузки / по этапам); строки этапов, отгрузки и готовности убраны */
+    if (!past && ST.role === "labeler") body.append(...shiftOpenBox("labeler"));   // до отбора: на телефоне отбор сворачивается, а это прятать нельзя
     const slimL = ST.role === "labeler" && ST.device !== "desk", at = body.childNodes.length;
     if (!isMgr()) { const SF = ST.shipF || "", BS = ST.bSort || "asc", tm = addDays(D, 1);     // 11.12: отбор и сортировка по дате отгрузки — у всех, кто видит лист
       body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Отгрузка:"), h("div", { class: "seg2" }, [["", "Все"], ["late", "Просрочено"], ["today", "Сегодня"], ["tom", "Завтра · " + fmtD(tm)], ["later", "Позже"]].map(([k, t]) =>
@@ -3509,7 +3641,7 @@ const VIEWS = {
       cols.append(col);
     });
     body.append(cols);
-    if (!past && ["packer", "labeler"].includes(ST.role)) body.append(h("div", { class: "acts", style: "margin-top:18px" }, h("button", { class: "b g", onclick: shiftSheet }, "Завершить смену")), ...(ST.grain[0] ? [h("div", { class: "mut", style: "margin-top:6px" }, "Последняя смена: " + fmtD(ST.grain[0].day) + ", записал " + ST.grain[0].who)] : []));
+    if (!past && ["packer", "labeler"].includes(ST.role)) body.append(h("div", { class: "acts", style: "margin-top:18px" }, h("button", { class: "b g", onclick: () => shiftSheet() }, "Завершить смену")), ...(ST.grain[0] ? [h("div", { class: "mut", style: "margin-top:6px" }, "Последняя смена: " + fmtD(ST.grain[0].day) + ", записал " + ST.grain[0].who)] : []));
     if (fin.length && !opStage) { body.append(h("div", { class: "blk done" }, h("span", {}, "Выполнено в этот день"), h("i", {}, fin.length))); fin.forEach(o => body.append(orderCard(o, { day: D, maxLines: 2 }))); }
   },
   mine(body) {
@@ -3518,7 +3650,7 @@ const VIEWS = {
     body.append(h("div", { class: "ph2" }, "Мои заказы · " + st.title), h("div", { class: "mut" }, "Только то, что вы взяли в работу. Здесь вносятся данные по заказу и заказ передаётся дальше."));
     if (ST.role === "packer" && todo.length > 1) togetherBlock(body, shiftPlan());      // владелец 12.12: взятые заказы — одинаковые сорта и смеси одной сборкой
     if (!todo.length) body.append(h("div", { class: "empty" }, "Вы пока ничего не взяли в работу.", h("br"), "Откройте «Лист», выберите заказ в вашем блоке и нажмите «Взять в работу»."));
-    const undo = ST.orders.filter(o => !o.closedShift && o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
+    const undo = ST.orders.filter(o => !(o.closedShift || {})[o.lastFrom] && o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
     if (undo.length) { body.append(h("div", { class: "ph3" }, "Вы недавно передали (если отметили случайно)"), ...undo.map(o => h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + o.doc + " · " + o.customer), h("span", { class: "mut" }, "сейчас: " + stageTitle(o.stage))), h("div", { class: "acts" }, h("button", { class: "b s", onclick: () => rollbackSheet(o, o.lastFrom) }, "Откатить назад"))))); }
     todo.forEach(o => {
       const cur = o.f[code] || {};
@@ -3680,6 +3812,7 @@ function addStaffSheet() {
     } }, "Добавить")]);
 }
 function toggleRole(x, k) {
+  if (!x.roleH || !x.roleH.length || x.roleH[x.roleH.length - 1].until !== TODAY) (x.roleH = x.roleH || []).push({ until: TODAY, roles: x.roles.slice() });
   const has = hasRole(x, k), title = (ROLES.find(r => r[0] === k) || [k, k])[1];
   if (has) {
     if (x.roles.length === 1) return say("У сотрудника должна остаться хотя бы одна роль");
@@ -3727,6 +3860,10 @@ const EARN = () => ST.earn || (ST.earn = EARN0());
 const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
 function earnAdd(d, sid, kind, qty, note, key) { if (!sid || !(qty > 0)) return 0; const rate = PAY().rates[kind] || 0, sum = Math.round(qty * rate * 100) / 100;
   if (key && EARN().some(e => e.key === key)) return 0; EARN().push({ d, sid, kind, qty: r2(qty), rate, sum, note, key: key || null, ts: d === TODAY ? nowTs() : null }); return sum; }
+// проверка Б 22.12: начисление обжарщику помнит, за какую обжарку оно (pos): факт исправили — кг и сумма по той же ставке меняются, отменили — снимаются
+function earnFix(pos, was, now) { const E = EARN(), L = E.filter(e => e.pos === pos && e.kind === "roaster"); if (!L.length || !(was > 0)) return;
+  if (!(now > 0)) { ST.earn = E.filter(e => !L.includes(e)); return; }
+  let left = r2(L.reduce((a, e) => a + e.qty, 0) * now / was); L.forEach((e, i) => { e.qty = i === L.length - 1 ? left : r2(e.qty * now / was); left = r2(left - e.qty); e.sum = Math.round(e.qty * e.rate * 100) / 100; }); }
 const asstId = name => (ST.staff.find(x => hasRole(x, "assistant") && x.name.split(" ")[0] === (name || "").split(" ")[0]) || {}).id;
 // демо: начисления за прошлые три недели
 function EARN0() { const E = [], R = PAY0().rates; let seed = 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -3743,13 +3880,18 @@ function EARN0() { const E = [], R = PAY0().rates; let seed = 5; const rnd = () 
 const PAYPER = () => { const W = mondayOf(TODAY), m0 = TODAY.slice(0, 8) + "01", pm = new Date(m0 + "T12:00:00Z"); pm.setUTCMonth(pm.getUTCMonth() - 1); const pm0 = pm.toISOString().slice(0, 10), MN = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
   return [["week", "Эта неделя", W, addDays(W, 6)], ["prev", "Прошлая неделя", addDays(W, -7), addDays(W, -1)], ["pm", MN[pm.getUTCMonth()][0].toUpperCase() + MN[pm.getUTCMonth()].slice(1), pm0, addDays(m0, -1)], ["m", MN[+TODAY.slice(5, 7) - 1][0].toUpperCase() + MN[+TODAY.slice(5, 7) - 1].slice(1), m0, addDays(TODAY, 40).slice(0, 8) + "00"]]; };
 // рабочие дни 5/2 в периоде (до сегодня), минус пропуски
+// проверка Б 22.12: какая роль и ставка были в тот день — раньше новая ставка или роль меняли начисленное за все 60 дней
+const rolesAt = (x, d) => ((x.roleH || []).find(q => d < q.until) || x).roles;
+const rateAt = (r, d) => { const q = ((PAY().hist || {})[r] || []).find(z => d < z.until); return q ? q.rate : PAY().rates[r]; };
 const payDays52 = (sid, a, b) => { const D = []; for (let d = a; d <= b && d <= TODAY; d = addDays(d, 1)) if (schedWorks(sid, d) && !PAY().off[sid + "|" + d]) D.push(d); return D; };   // 16.12: по расписанию
+const ratesOf = L => [...new Set(L.map(e => e.rate))].sort((p, q) => p - q).map(fmtNum).join(" и ");
 function payRows(a, b) { const rows = [];
   ST.staff.forEach(x => { const r = x.roles[0], E = EARN().filter(e => e.sid === x.id && e.d >= a && e.d <= b), lines = [];
     const grp = k => E.filter(e => e.kind === k), sum = L => L.reduce((t, e) => t + e.sum, 0), qty = L => L.reduce((t, e) => t + e.qty, 0);
-    [["pack", "кг фасовки"], ["mix", "кг смешивания"], ["roaster", "кг обжарки"], ["label", "наклеек"]].forEach(([k, u]) => { const L = grp(k); if (L.length) lines.push({ t: fmtNum(Math.round(qty(L))) + " " + u + " × " + String(PAY().rates[k]).replace(".", ",") + " ₽", s: sum(L) }); });
-    { const L = grp("assistant"); if (L.length) lines.push({ t: L.length + " смен × " + fmtNum(PAY().rates.assistant) + " ₽", s: sum(L) }); }
-    if (r === "loader" || r === "keeper") { const D = payDays52(x.id, a, b); if (D.length) lines.push({ t: D.length + " смен × " + fmtNum(PAY().rates[r]) + " ₽ (5/2)", s: D.length * PAY().rates[r], d52: D }); }
+    [["pack", "кг фасовки"], ["mix", "кг смешивания"], ["roaster", "кг обжарки"], ["label", "наклеек"]].forEach(([k, u]) => { const L = grp(k); if (L.length) lines.push({ t: fmtNum(Math.round(qty(L))) + " " + u + " × " + ratesOf(L) + " ₽", s: sum(L) }); });
+    { const L = grp("assistant"); if (L.length) lines.push({ t: L.length + " смен × " + ratesOf(L) + " ₽", s: sum(L) }); }
+    { const G = {}; payDays52(x.id, a, b).forEach(d => { const q = rolesAt(x, d)[0]; if (q === "loader" || q === "keeper") { const v = rateAt(q, d) || 0; (G[q + v] = G[q + v] || { v, D: [] }).D.push(d); } });
+      Object.values(G).forEach(({ v, D }) => lines.push({ t: D.length + " смен × " + fmtNum(v) + " ₽ (5/2)", s: D.length * v, d52: D })); }
     if (r === "manager") lines.push({ t: PAY().rates.manager ? "оклад " + rub(PAY().rates.manager) + " в месяц" : "оклад не задан", s: 0, note: true });
     if (lines.length && r !== "boss") rows.push({ x, r, lines, total: lines.reduce((t, l) => t + l.s, 0), E }); });
   return rows.sort((p, q) => ROLES.findIndex(z => z[0] === p.r) - ROLES.findIndex(z => z[0] === q.r)); }
@@ -3850,6 +3992,7 @@ function payRatesSheet() { const R = PAY().rates, ins = {};
     ...Object.entries(PAYR).map(([k, [t, u]]) => h("label", { class: "payrl" }, h("span", {}, t, h("small", {}, u)), ins[k] = h("input", { class: "inl", type: "number", min: "0", step: k === "label" ? "0.1" : "1", inputmode: "decimal", value: R[k] ? String(R[k]) : "", placeholder: "не задано" })))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const v = {};
       for (const k of Object.keys(PAYR)) { const x = ins[k].value.trim() === "" ? 0 : parseFloat(ins[k].value.replace(",", ".")); if (!(x >= 0) || x > 1e6) return warn("Ставка — число от 0"); v[k] = x; }
+      ["loader", "keeper"].forEach(k => { if (v[k] === R[k]) return; const H = ((PAY().hist = PAY().hist || {})[k] = PAY().hist[k] || []); if (!H.length || H[H.length - 1].until !== TODAY) H.push({ until: TODAY, rate: R[k] }); });   // прошлые дни — по прежней ставке
       Object.assign(R, v); close(); render(); say("Ставки сохранены"); } }, "Сохранить")]); }
 /* ---- 16.12 владелец: расписание ведут сами сотрудники, не директор.
    Фасовщики, расклейщица, грузчик, кладовщик — график (4/3, 5/2, 2/2) и правка отдельных дней; у фасовщиков всё правит старший смены.
@@ -4099,7 +4242,7 @@ function effects(key, o) {
     pack: () => ["Готовое зерно уменьшается на сырьё заказа: " + kgList(needLeft(o)) + ".", "«Нужно на заказы» уменьшается на те же килограммы — поэтому в «Хватит ли кофе» итог не меняется: зерно просто перешло со склада в заказ.", "Заказ переходит на «Отгрузку» и попадает в зону отгрузки: +" + planPcs(o) + " пачек" + (planKg(o) != null ? ", +" + fmtKg(planKg(o)) : "") + ". Грузчик видит его у себя."],
     part: () => ["Готовое зерно уменьшается только на собранную часть.", "«Нужно на заказы» уменьшается на столько же.", "Заказ остаётся на сборке; при досборке спишется только остаток, без повторного списания."],
     ship: () => ["Склад зерна не меняется: зерно списали при сборке.", "«Уехал» — заказ уходит из зоны отгрузки (−" + zPcs(o) + " пачек) и переходит на «Изменение документов»; на графике отгрузка встаёт на сегодня.", "«Не уехал» — заказ остаётся в зоне отгрузки с пометкой и уходит менеджеру и директору; на графике он красный, если срок прошёл."],
-    edit: () => ["Сырьё заказа пересчитывается по новому составу — меняется «Нужно на заказы» и таблица «Хватит ли кофе».", ["ship", "done"].includes(o.stage) ? "Заказ уже собран: разница сразу докладывается со склада готового зерна или возвращается на него." : "Склад не меняется, пока заказ не собран."],
+    edit: () => ["Сырьё заказа пересчитывается по новому составу — меняется «Нужно на заказы» и таблица «Хватит ли кофе».", ["ship", "done"].includes(o.stage) ? "Заказ уже собран: склад и зарплата изменятся, когда директор решит, что с разницей." : "Склад не меняется, пока заказ не собран."],
     need: () => ["Меняется «Нужно на заказы» и таблица «Хватит ли кофе» по дням.", ["ship", "done"].includes(o.stage) ? "Заказ уже собран: разница сразу докладывается со склада готового зерна или возвращается на него." : "Склад не меняется: зерно спишется при сборке по этим цифрам."],
     rollback: ["Если заказ был в зоне отгрузки — он уходит из неё обратно на сборку.", "«Сборки не было» — готовое зерно заказа возвращается на склад, «Нужно на заказы» растёт обратно.", "«Собран, доработать» — склад не меняется, зерно остаётся за заказом.", "Если заказ ещё не собирали — склад не меняется, меняется только этап."],
     plan: ["Склад не меняется.", "В «Хватит ли кофе» растёт «обжарим по графику» — на дни после этого слота.", "Замечания по неделе пересчитываются: хватит ли зелёного зерна, есть ли обжарщик."],
@@ -4209,7 +4352,16 @@ const shiftKeys = (M, d, sh) => Object.keys(ST.plan).filter(k => { const p = kpa
 const shiftBatches = (M, d, sh, skip) => shiftKeys(M, d, sh).filter(k => k !== skip).reduce((a, k) => a + (ST.plan[k].batches || 0), 0);
 const shCrew = (M, d, sh) => (ST.crew || {})[ckey(M, d, sh)] || {};
 const posDone = c => (c.fact && c.fact.n) || 0;
-const posClosed = c => !!c.fact && posDone(c) >= (c.batches || 1);
+// владелец 22.12: пожарили 3 из 9. Смена кончилась (Пробат и день — 20:00, ночь — 06:00) — как есть, так и учитываем; до конца смены — спрашиваем (off: сказали «не дожарим»)
+const nowS = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return TODAY + " " + (ST.planHour != null ? z(ST.planHour) + ":00" : z(d.getHours()) + ":" + z(d.getMinutes())); };
+const shiftEndS = k => posShift(ST.plan[k]) === "night" && !isBatch(kparts(k).m) ? addDays(kparts(k).d, 1) + " 06:00" : kparts(k).d + " 20:00";
+const posFull = c => !!c.fact && posDone(c) >= (c.batches || 1);
+const posClosed = c => posFull(c) || !!c.fact && posDone(c) > 0 && (!!c.fact.off || !!c.fact.end && nowS() >= c.fact.end);
+function askRest(ks) { const L = ks.filter(k => ST.plan[k] && ST.plan[k].fact && !posClosed(ST.plan[k])); if (!L.length) return; const pick = {}, box = h("div", { class: "stack" });
+  const draw = () => box.replaceChildren(...L.flatMap(k => { const c = ST.plan[k], n = c.batches - posDone(c); return [h("label", {}, cellTitle(k) + " · " + c.prod + ": пожарено " + posDone(c) + " из " + c.batches + ", осталось " + n + " (≈ " + fmtKg(leftKg(k)) + ")"), optRow([["yes", "Да, дожарим в эту смену"], ["no", "Нет — учесть, как есть"]], pick[k], v => { pick[k] = v; draw(); })]; })); draw();
+  sheet("Остальное дожарим?", [h("div", { class: "mut" }, "Смена ещё идёт. От ответа зависит, хватит ли кофе на заказы. После конца смены остаток перестанем ждать сами."), box], close => [h("button", { class: "b g", onclick: () => {
+    if (L.some(k => !pick[k])) return warn("Ответьте по каждой обжарке"); L.forEach(k => { const c = ST.plan[k]; if (pick[k] === "no" && c.fact) c.fact.off = true; });
+    audit("roast.rest", "Остаток обжарки: " + L.map(k => cellTitle(k) + " — " + posDone(ST.plan[k]) + " из " + ST.plan[k].batches + ", " + (pick[k] === "no" ? "не дожарим" : "дожарим")).join("; ")); close(); say("Записано"); } }, "Записать")]); }
 // Владелец 11.12: слот Беска = батчи по 100 кг зелёного; днём 9 батчей на слот (3 слота = 27), ночью 15 (2 слота = 30).
 // В слоте основной сорт + «+ сорт» со своим числом батчей; они вычитаются из батчей слота. Факт — сколько батчей пожарили по каждому сорту и причина, если меньше плана.
 const BATCH_KG = 100;
@@ -4225,7 +4377,7 @@ function cellParts(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod) 
   return slotParts(k).filter(x => x.n > 0).map(x => ({ prod: x.prod, kg: bKg(x.n), left: bKg(x.n) })); }
 function cellPlanKg(k) { const p = kparts(k), s = slotById(p.s), c = ST.plan[k] || {}; if (isPos(p.s)) return Math.round(posGreen(c) * NORM_YIELD / 100); return s ? bKg(slotCap(s)) : 0; }
 // сколько ещё ждём с ячейки: слот без факта — весь план; позиция — оставшиеся обжарки
-function leftKg(k) { const c = ST.plan[k]; if (!c || !c.prod) return 0; if (isPos(kparts(k).s)) return Math.round(Math.max(0, (c.batches || 0) - posDone(c)) * (c.batchKg || 0) * NORM_YIELD / 100); return c.fact ? 0 : cellPlanKg(k); }
+function leftKg(k) { const c = ST.plan[k]; if (!c || !c.prod) return 0; if (isPos(kparts(k).s)) return posClosed(c) ? 0 : Math.round(Math.max(0, (c.batches || 0) - posDone(c)) * (c.batchKg || 0) * NORM_YIELD / 100); return c.fact ? 0 : cellPlanKg(k); }
 function cellKg(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod || !(slotById(p.s) || isPos(p.s))) return 0; return (c.fact ? c.fact.outKg : 0) + (isPos(p.s) || !c.fact ? leftKg(k) : 0); }
 function slotGreen(k) { const c = ST.plan[k]; return c && c.fact ? c.fact.inKg : slotParts(k).reduce((a, x) => a + x.n * BATCH_KG, 0); }
 const weekCells = W => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.d >= W && p.d < addDays(W, 7) && ST.plan[k].prod && (slotById(p.s) || isPos(p.s)); });
@@ -4262,7 +4414,7 @@ function ROASTSEED() {
   plan[ckey("Беска", W, "a")].fact = { inKg: 300, outKg: 246, green: "Бразилия Сантос", parts: [{ prod: "Бразилия Сантос", n: 3, plan: 9, inKg: 300, outKg: 246, green: "Бразилия Сантос" }], why: "Поломка оборудования: меняли ремень барабана", ts: ago(190) };   // пример: 3 из 9 батчей
   plan[ckey("Беска", W, "c")].extra = [{ prod: "Робуста", n: 3 }];                       // пример «+ сорт» в дневном слоте
   if (plan[ckey("Беска", addDays(W, 1), "e")]) plan[ckey("Беска", addDays(W, 1), "e")].extra = [{ prod: "Колумбия Супремо", n: 4 }, { prod: "Кения АА", n: 3 }];   // ночью три сорта в слоте
-  plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170) };   // из 3 обжарок записаны 2
+  plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170), end: W + " 20:00" };   // из 3 обжарок записаны 2
   // владелец 13.12: у Беска не слоты, а обжарки по сменам (день 10–20, ночь 20–6) — «+», как у Пробата
   const crew = {};
   Object.keys(plan).filter(k => kparts(k).m === "Беска" && !isPos(kparts(k).s)).sort().forEach(k => {
@@ -4276,7 +4428,7 @@ function ROASTSEED() {
       if (same) { plan[same].batches += x.n; return; }
       let i = 1; while (plan[ckey("Беска", p.d, "p" + i)]) i++;
       const pos = { prod: x.prod, batches: x.n, batchKg: BATCH_KG, shift: sh, roaster: c.roaster || null, asst: c.asst || null };
-      if (fp) pos.fact = { n: fp.n, inKg: fp.inKg, outKg: fp.outKg, green: fp.green, ts: c.fact.ts, why: c.fact.why };
+      if (fp) pos.fact = { n: fp.n, inKg: fp.inKg, outKg: fp.outKg, green: fp.green, ts: c.fact.ts, why: c.fact.why, end: sh === "night" ? addDays(p.d, 1) + " 06:00" : p.d + " 20:00" };
       plan[ckey("Беска", p.d, "p" + i)] = pos; }); });
   const green = [["Бразилия Сантос", 5200], ["Колумбия Супремо", 3600], ["Робуста", 4800], ["Кения АА", 1900], ["Малабар", 140], ["Эфиопия Сидамо", 600], ["Мексика Чьяпас", 80], ["Декаф", 40]].map(([name, kg]) => ({ name, kg, owner: null }));
   green.push({ name: "Колумбия Супремо", kg: 400, owner: "Кофе-клуб / ек" });
@@ -4456,11 +4608,12 @@ function posView(k) {
     !isBatch(p.m) ? h("div", { class: "mut" }, "Смена: " + shiftName(posShift(c)) + " · обжарщик: " + (c.roaster ? sname(c.roaster) : "не назначен") + (c.asst ? " · ассистент: " + c.asst : "")) : null,
     c.ahead && !f ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Из них " + c.ahead + " б. — вперёд"), " (" + (c.aheadWhy || "в запас") + "). Поставлено само в свободные батчи смены — продолжением этой же обжарки. Нужны батчи под срочное — уберите «вперёд».") : null,
     f && f.why ? h("div", { class: "reqbox", style: "border-left:3px solid #c98a1e" }, h("b", {}, "Почему меньше плана: "), f.why) : null,
-    f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Записано обжарок " + posDone(c) + " из " + c.batches + ": загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (f.fixed ? " · исправлено" : "")))
+    f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Записано обжарок " + posDone(c) + " из " + c.batches + ": загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), left > 0 && posClosed(c) ? h("div", { class: "mut" }, "Остальные " + left + " уже не ждём" + (f.off ? ": отметили «не дожарим»" : ": смена кончилась")) : null, h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (f.fixed ? " · исправлено" : "")))
       : h("div", { class: "mut" }, p.d > TODAY ? "Обжарки записываются в день позиции." : "Обжарки ещё не записаны.")],
     close => [h("button", { class: "b", onclick: close }, "Закрыть"),
       ST.role === "boss" && !f && c.ahead ? h("button", { class: "b", onclick: () => { c.batches -= c.ahead; delete c.ahead; delete c.aheadWhy; c.noAhead = true; close(); say("«Вперёд» убрано: " + c.batches + " б. освободилось под другое"); } }, "Убрать «вперёд»") : null,
       ST.role === "boss" && !f && p.d >= TODAY ? h("button", { class: "b", onclick: () => { close(); posSheet(k, null, null, true); } }, "Изменить") : null,
+      may && f && left > 0 && !posClosed(c) ? h("button", { class: "b", onclick: () => { close(); askRest([k]); } }, "Остальное дожарим?") : null,
       may && left > 0 ? h("button", { class: "b g", onclick: () => { close(); factSheet(k); } }, "Записать обжарки") : null,
       may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); fixSheet(k); } }, "Исправить") : null,
       may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); cancelFactSheet(k); } }, "Отменить") : null]);
@@ -4471,7 +4624,7 @@ function greenSelect(prod, cur) {
   return h("select", { "aria-label": "Из какого зелёного" }, list.map(g => h("option", { value: gkey(g), selected: gkey(g) === def }, gkey(g) + " — " + fmtKg(g.kg))));
 }
 function factSheet(k) {
-  const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posClosed(c))) return;
+  const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posFull(c))) return;   // остаток, который уже не ждём, всё равно можно дописать
   if (pos) return batchFactSheet(k);
   // 11.12: по каждому сорту слота — сколько батчей пожарили (по 100 кг зелёного) и сколько готового получили; меньше плана — причина
   const parts = slotParts(k).filter(x => x.n > 0), cap = slotCap(slotById(kparts(k).s));
@@ -4524,10 +4677,10 @@ function batchFactSheet(k) {
       else { if (a > g.kg) return warn("На складе только " + fmtKg(g.kg) + " зелёного «" + gkey(g) + "»"); g.kg = r2(g.kg - a); move("green", gkey(g), -a, "Обжарка · " + MM); takes = [[gkey(g), a]]; }
       ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + b); move("roasted", c.prod, b, "С обжарки · " + MM);
       const f = c.fact || { n: 0, inKg: 0, outKg: 0, green: bg ? "смесь в зелёном" : gkey(g), takes: [] }; const tk = (f.takes || []).map(x => [...x]); takes.forEach(([key, v]) => { const e = tk.find(x => x[0] === key); if (e) e[1] = r2(e[1] + v); else tk.push([key, v]); });
-      c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why }; wsSyncRoast(k);
-      const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod);
+      c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why, end: shiftEndS(k), off: false }; wsSyncRoast(k);
+      const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod); if (mine) EARN()[EARN().length - 1].pos = k;
       if (!isBatch(MM) && c.asst) earnAdd(kp.d, asstId(c.asst), "assistant", 1, MM + " · " + shiftName(posShift(c)) + " смена", "asst|" + kp.d + "|" + posShift(c) + "|" + c.asst);   // ассистенту — один раз за смену
-      close(); say((posClosed(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches) + " · начислено " + sname(who.value) + " " + rub(mine)); } }, "Записать")]);
+      close(); say((posFull(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches + (posClosed(c) ? ", остальное не ждём" : "")) + " · начислено " + sname(who.value) + " " + rub(mine)); render(); askRest([k]); } }, "Записать")]);
 }
 function fixSheet(k) {
   const c = ST.plan[k], f = c && c.fact; if (!f) return;
@@ -4536,8 +4689,8 @@ function fixSheet(k) {
     h("div", { class: "mut" }, ST.role === "boss" ? "Директор может исправить факт в любой день." : "Обжарщик исправляет в течение часа. Потом — только директор.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const b = num(out.value); if (!(b > 0) || b > f.inKg) return warn("Проверьте число: от 0 до " + fmtKg(f.inKg));
-      if ((ST.roasted[c.prod] || 0) - f.outKg + b < 0) return warn("Часть этого зерна уже ушла на фасовку: столько убрать нельзя");
-      ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) - f.outKg + b); move("roasted", c.prod, b - f.outKg, "Исправление факта: было " + fmtKg(f.outKg) + ", стало " + fmtKg(b)); f.outKg = b; f.fixed = true; wsSyncRoast(k); close(); say("Исправлено"); } }, "Сохранить")]);
+      if (b < f.outKg && (ST.roasted[c.prod] || 0) - f.outKg + b < 0) return warn("Часть этого зерна уже ушла на фасовку: столько убрать нельзя");
+      ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) - f.outKg + b); move("roasted", c.prod, b - f.outKg, "Исправление факта: было " + fmtKg(f.outKg) + ", стало " + fmtKg(b)); earnFix(k, f.outKg, b); f.outKg = b; f.fixed = true; wsSyncRoast(k); close(); say("Исправлено"); } }, "Сохранить")]);
 }
 function cancelFactSheet(k) {
   const c = ST.plan[k], f = c && c.fact; if (!f) return;
@@ -4546,7 +4699,7 @@ function cancelFactSheet(k) {
       if ((ST.roasted[c.prod] || 0) < f.outKg) return warn("Часть этого зерна уже ушла на фасовку: отменить нельзя, исправьте факт");
       (f.takes && f.takes.length ? f.takes : [[f.green, f.inKg]]).forEach(([key, v]) => { let g = gr(key); if (!g) { const own = !/давальческое/.test(key); g = { name: key.split(" · ")[0], kg: 0, owner: own ? null : key.replace(/^.*\(|\)$/g, "") }; ST.green.push(g); }
         g.kg = r2(g.kg + v); move("green", gkey(g), v, "Отмена факта · " + kparts(k).m); });
-      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
+      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); if (f.byPlan) c.noPost = true; earnFix(k, f.outKg, 0); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
 }
 function slotsSheet() {
   const draft = ST.slots.map(s => ({ ...s })), rates = ST.machines.map(m => ({ ...m })), box = h("div", { class: "stack" }), mb = h("div", { class: "stack" });
@@ -4787,6 +4940,7 @@ function roastEnd(k) { const p = kparts(k); if (isPos(p.s)) return isBatch(p.m) 
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
   const W = mondayOf(TODAY), days = weekDays(W).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
+  if (!days.length) days.push(TODAY);   // воскресенье: рабочая неделя (Пн–Сб) кончилась — считаем на сегодня и просроченное, остальное в «позже»
   const roastBy = (n, d) => weekCells(W).concat(weekCells(mondayOf(addDays(TODAY, -1))).filter(k => kparts(k).d === addDays(TODAY, -1))).filter((k, i, a) => a.indexOf(k) === i)
     .filter(k => { const p = kparts(k); return p.d >= addDays(TODAY, -1) && roastEnd(k) <= d + " " + cutoff(); }) /* 12.12: успевает, если обжарка кончится до времени сборки этого дня */.reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
   const dayNeed = (n, i) => open.filter(o => (i === 0 ? o.ship <= days[0] : o.ship === days[i])).reduce((a, o) => a + (needLeft(o)[n] || 0), 0) + wsNeedDay(n, days, i);   // 12.12: + план «Опт» по дням
@@ -4852,7 +5006,7 @@ function coverTable() {
    Жарим накануне отгрузки (если не хватает на сегодня — сегодня). Занятые слоты не трогаем; зелёное списываем с учётом уже поставленного. */
 const PROBAT_KG = 20;
 const probatCap = () => { const m = mach("Пробат"); return Math.max(1, Math.floor((m && m.rate || 12) * 10 / (PROBAT_KG * NORM_YIELD / 100))); };   // батчей за день (10 ч) по «кг готового в час»
-const probUsed = d => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === d && isPos(p.s); }).reduce((a, k) => a + Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])), 0);
+const probUsed = d => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === d && isPos(p.s) && !posClosed(ST.plan[k]); }).reduce((a, k) => a + Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])), 0);
 function autoRoastPlan(mode) {
   const rows = coverByDay(); if (!rows.length) return { items: [], buy: [] };
   const days = rows[0].cells.map(c => c.d), Y = NORM_YIELD / 100, green = {}, items = [], buy = {}, usedSlot = {}, posN = {};
@@ -5105,7 +5259,7 @@ function postFact(k, a, b, why, byPlan) {
 const shiftStartH = sh => sh === "night" ? 20 : 10;
 function planPost() {             // смены, которые уже начались сегодня, без факта — провести по плану (один раз)
   if (ST.planPostOff) return; const h_ = new Date().getHours(); let n = 0, skip = 0;
-  Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k]; if (p.d !== TODAY || p.m !== "Беска" || !isPos(p.s) || !c.prod || c.fact || !c.batches || c.reserve) return;
+  Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k]; if (p.d !== TODAY || p.m !== "Беска" || !isPos(p.s) || !c.prod || c.fact || c.noPost || !c.batches || c.reserve) return;   // noPost: проведённое по плану отменили — ждём настоящий факт
     if ((ST.planHour != null ? ST.planHour : h_) < shiftStartH(posShift(c))) return;
     const a = c.batches * c.batchKg, y = (c.ws ? WS_YIELD : NORM_YIELD) / 100;
     if (postFact(k, a, r2(a * y), "смена " + shiftName(posShift(c)).toLowerCase(), true)) n++; else skip++; });
@@ -5118,7 +5272,11 @@ function cropsterApply(rows) { let n = 0;
     if (dIn) { const T = greenTakes(c, Math.abs(dIn)); T.forEach(([G, v]) => { const q = dIn > 0 ? -v : v; G.kg = r2(G.kg + q); move("green", gkey(G), q, "Cropster · подгонка · " + MM);
       const e = f.takes.find(x => x[0] === gkey(G)); if (e) e[1] = r2(e[1] - q); }); }
     if (dOut) { ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + dOut); move("roasted", c.prod, dOut, "Cropster · подгонка · " + MM); }
-    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true }; wsSyncRoast(r.k); n++; });
+    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true, end: shiftEndS(r.k) }; wsSyncRoast(r.k); n++;
+    // владелец 22.12: проведённое по плану оплачивается, когда цифры стали точными, — за день смены и по выходу из Cropster
+    const p = kparts(r.k), sh = posShift(c), cr = shCrew(p.m, p.d, sh), ro = c.roaster || cr.roaster, as = c.asst || cr.asst;
+    if (r.cout > 0 && earnAdd(p.d, ro, "roaster", r.cout, p.m + " · " + shiftName(sh) + " · " + c.prod + " · Cropster")) EARN()[EARN().length - 1].pos = r.k;
+    if (r.cout > 0 && as) earnAdd(p.d, asstId(as), "assistant", 1, p.m + " · " + shiftName(sh) + " смена", "asst|" + p.d + "|" + sh + "|" + as); });
   return n; }
 function odataSheet(W) {
   const box = h("div", { class: "stack" }), file = h("input", { type: "file", accept: ".xlsx,.xls,.csv,.json,.xml", "aria-label": "Файл выгрузки из Cropster" });
@@ -5137,7 +5295,7 @@ function odataSheet(W) {
             h("span", { class: "n " + (r.ours === r.one ? "ok" : "bad") }, r.ours === r.one ? "✓" : df != null ? (df > 0 ? "+" : "−") + fmtNum(Math.abs(df)) : r.ours == null ? "нет в журнале" : "нет в Cropster")]; })),
       h("div", { class: "mut" }, "Нажмите на позицию — откроется запись: там «Исправить» поправит факт и склад. Строки «нет в журнале» — обжарка есть в Cropster, а у нас не записана: внесите её в графике."),
       plan.length ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Проведено днём по плану: " + plan.length + " обжарок"), h("div", { class: "mut" }, "Подогнать под Cropster: разница по загрузке вернётся на склад зелёного (или спишется), разница по выходу — на склад готового."),
-        h("button", { class: "b g s", style: "margin-top:6px", onclick: () => { const n = cropsterApply(plan); document.querySelectorAll(".ov").forEach(x => x.remove()); say("Подогнано по Cropster: " + n); } }, "Подогнать по Cropster")) : null); };
+        h("button", { class: "b g s", style: "margin-top:6px", onclick: () => { const n = cropsterApply(plan); document.querySelectorAll(".ov").forEach(x => x.remove()); say("Подогнано по Cropster: " + n); render(); askRest(plan.map(r => r.k)); } }, "Подогнать по Cropster")) : null); };
   file.onchange = () => { if (file.files[0]) show("Файл «" + file.files[0].name + "»"); };
   box.append(h("div", { class: "mut" }, "Выгрузка обжарок из Cropster (загрузка и выход по каждой обжарке) за день или неделю. Файлом CSV/Excel; позже — по API Cropster."));
   sheet("Факт обжарки из Cropster · неделя " + isoWeek(W), [h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, file, h("button", { class: "b s", onclick: () => show("Cropster (демо)") }, "Получить из Cropster (демо)")), box],
@@ -5420,7 +5578,7 @@ function receiveSheet() {
         if (!(f > 0)) return warn("Впишите факт по «" + n + "»"); if (f > 30000) return warn("Проверьте число: «" + n + "» — " + fmtKg(f) + " в одной строке, больше 30 т"); if (!(d >= 0) || d > 30000) return warn("Проверьте число по документу: «" + n + "»"); L.push({ name: n, doc: r2(d), fact: r2(f) }); }
       if (!L.length) return warn("Добавьте хотя бы одну позицию");
       const dn = x => (x || "").toLowerCase().replace(/[^0-9a-zа-яё]/g, ""), dup = pdoc.value.trim() && ST.recv.find(x => x.party === who && dn(x.pdoc) === dn(pdoc.value));
-      if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(new Date(dup.ts).toISOString().slice(0, 10)) + ". Второй раз зерно не ложится на склад");
+      if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(dayOfTs(dup.ts)) + ". Второй раз зерно не ложится на склад");
       const t = type.value, rec = { id: "r" + Date.now(), n: "ПР-0" + (141 + ST.recv.length), ts: nowTs(), type: t, party: who, pdoc: pdoc.value.trim(), lines: L, by: "Кладовщик" };
       L.forEach(l => { const key = gkey({ name: l.name, owner: t === "toll" ? who : null }); let g = gr(key); if (!g) { g = { name: l.name, kg: 0, owner: t === "toll" ? who : null }; ST.green.push(g); } g.kg = r2(g.kg + l.fact); move("green", key, l.fact, "Приход · " + rec.n, { supplier: who, date: rec.ts }); });
       ST.recv.push(rec); close(); say(rDiff(rec) ? "Принято. Есть расхождение с документом: оформите акт" : "Принято. Документ готов к отправке в 1С"); } }, "Принять")]);
@@ -5455,7 +5613,10 @@ function previewChanges() {
     h("div", { class: "reqbox" }, h("b", {}, "Что изменится"), h("ul", {}, h("li", {}, "Изменённый заказ уходит на допроверку: этап, который уже прошёл, проверяет и отвечает «готово». Если зерно уже списали при сборке — оно вернётся и спишется заново."), h("li", {}, "Отменённый заказ уходит из цеха и с графика; если его кто-то правил — правка снимается."), h("li", {}, "«Нужно на заказы» и «Хватит ли кофе» пересчитываются.")))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-      if (ch) { const l = ch.lines[li], was = l[1]; l[1] = was - 2; ch.ch1c = true; delete ST.locks[ch.id];
+      if (ch) { const l = ch.lines[li], was = l[1]; needShift(ch, [[l[0], was, l[2]]], [[l[0], was - 2, l[2]]]); l[1] = was - 2; ch.ch1c = true;
+        if (ch.lines0) { const z = ch.lines0.find(x => x[0] === l[0]); if (z) z[1] -= 2; }   // частично собран: полный состав меняется вместе с остатком
+        Object.values(ch.pk || {}).forEach(q => { delete q[li]; }); ch.kgManual = false; ch.packsManual = false; recalcTotals(ch);   // отметка была за прежнее количество
+        delete ST.locks[ch.id];
         const done = ch.stage === "pack" ? "Расклейка" : null;
         if (done) { ch.hold = true; ch.problem = { reason: "Изменён в 1С", lines: [li], text: "Было " + l[0].split(",")[0] + " " + was + " шт, стало " + l[1] + " шт. Расклейка: проверьте и переделайте, потом «готово»", from: "label", by: "1С" }; }
         ST.xlog.unshift({ at: fmtD(TODAY) + " " + t, dir: "in", text: "№ " + ch.doc + " изменён в 1С" + (done ? " → допроверка: " + done : "") }); }

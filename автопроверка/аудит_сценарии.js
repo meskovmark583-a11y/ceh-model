@@ -334,7 +334,7 @@ await sc(b,'#журнал Каждое действие — в журнале с
   eq(r.act,'order.edit','запись правки');eq(r.sid,'s6','кто правил');ok(/→/.test(r.text),'в записи нет «было → стало»: '+r.text);ok(r.ts,'нет времени');ok(r.hasAudTab,'нет журнала у директора');ok(r.inHist,'нет истории в заказе');ok(r.last,'последняя запись без сотрудника');});
 
 await sc(b,'#сводка Решения: заказ «ждёт зерно, а оно есть» возвращается одной кнопкой; срочные выше; кнопки ведут куда надо',async p=>{
-  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4)));row.querySelector('button.b').click();
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4))&&/ждёт зерно/.test(e.textContent));row.querySelector('button.b').click();
     const after=decisions().some(x=>/ждёт зерно, а оно/.test(x.t));ST.tab='sum';ST.dAll=true;render();const box=[...document.querySelectorAll('.dc')].find(e=>/коробки/.test(e.textContent));box.querySelector('button.b').click();
     return {sorted:D.every((x,i)=>!i||D[i-1].sev<=x.sev),gw:!!o.grainWait,after,tab:ST.tab,sec:ST.ssec,aud:AUD().some(e=>(e.ref||[]).includes(o.id)&&e.sid)}});
   ok(r.sorted,'порядок по срочности');eq(r.gw,false,'ожидание не снято');eq(r.after,false,'решение осталось в списке');eq([r.tab,r.sec],['store','box'],'куда ведут коробки');ok(r.aud,'снятие ожидания не в журнале');});
@@ -386,6 +386,209 @@ await sc(b,'#склад Близнецы: частичная сдача спра
     const B=Object.keys(DEMO_BLEND).find(isMixB),C=Object.keys(DEMO_BLEND[B]);const set=()=>C.forEach((c,j)=>ST.plan['Беска|'+TODAY+'|p'+(j+1)]={prod:c,batches:3,batchKg:20,shift:'day'});ST.roasted[B]=0;C.forEach(c=>ST.roasted[c]=0);
     mixSheet(B,10,[]);S(/мешал/).click();X.m0=ST.roasted[B];document.querySelectorAll('.ov').forEach(x=>x.remove());set();mixSheet(B,10,[]);S(/мешал/).click();X.m1=ST.roasted[B];X.min=C.every(c=>ST.roasted[c]<0&&minusOk(c));return X});
   eq(r.p,['Проверьте количество',false],'часть сверх учёта');eq(r.p2,1,'часть с причиной');eq(r.m0,0,'смешали из ничего');ok(Math.abs(r.m1-10)<0.2,'не смешать из сегодняшней обжарки: '+r.m1);ok(r.min,'минус сортов не спокойный');});
+
+// ---------- проверка Б 22.12: жизненные случаи цеха
+const packUI=(p,doc)=>ev(p,doc=>{const o=ST.orders.find(x=>x.doc.endsWith(doc)),S=t=>{const b=[...document.querySelectorAll('.sheet')].pop();return [...(b||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent))};document.querySelectorAll('.ov').forEach(x=>x.remove());
+  o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const all=S(/Отметить все позиции/);if(all)all.click();S(/Передать дальше/).click();S(/Подтвердить/).click();return o.stage},doc);
+
+await sc(b,'#б-смена Заказ собран и в тот же день отгружен: сборка остаётся в смене и в зарплате фасовщика; расклейщице чужие части не показываются',async p=>{
+  eq(await packUI(p,'3355'),'ship','сдача сборки');
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='loader';ST.tab='zone';render();const S=(t,s)=>[...(s||document).querySelectorAll('button')].find(x=>t.test(x.textContent)),sh=()=>[...document.querySelectorAll('.sheet')].pop();
+    S(/№ НФНЛ-003355/,document.getElementById('screen')).click();S(/Подтвердить/,sh()).click();const st=o.stage;ST.role='packer';ST.tab='plan';render();S(/Завершить смену/).click();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();
+    const e=EARN().filter(x=>x.d===TODAY&&x.kind==='pack');const q=ST.orders.find(x=>x.stage==='pack'&&!x.lines0);q.parts=[{date:TODAY,crew:['s2'],lines:[['x',1,'шт']],pcs:1,kg:1,boxes:0}];return {st,kg:planKg(o),e:e.reduce((t,x)=>t+x.qty,0),lab:shiftDone('labeler').parts.length}});
+  eq(r.st,'done','отгрузка');eq(r.e,r.kg,'кг в зарплате фасовщика');eq(r.lab,0,'в смене расклейщицы — части фасовщика');});
+
+await sc(b,'#б-откат «Сборки не было» и ошибочная расклейка: в смену и зарплату не идут; «собран, доработать» — остаётся; закрытую смену откатить нельзя',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const o=ST.orders.find(x=>x.doc.endsWith('3355')),pack=()=>{o.taker='packer';ST.open=o.id;render();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()},und=t=>{ST.role='packer';ST.tab='orders';ST.open=null;render();S(/Откатить назад/).click();S(t,sh()).click()};
+    X.a=shiftDone('packer').full.length;und(/доработать/);X.keep=shiftDone('packer').full.length;pack();und(/Сборки не было/);X.no=shiftDone('packer').full.length;
+    const l=ST.orders.find(x=>x.doc.endsWith('3431')),lab=()=>{l.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=l.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()};
+    lab();X.l1=shiftDone('labeler').labels.length;ST.open=null;render();S(/Откатить назад/).click();S(/^Откатить$/,sh()).click();X.l2=shiftDone('labeler').labels.length;
+    lab();ST.tab='list';render();S(/Завершить смену/).click();S(/Подтверждаю/,sh()).click();clr();ST.tab='orders';ST.open=null;render();X.closed=!!S(/Откатить назад/);
+    return X});
+  eq([r.a,r.keep,r.no],[1,1,0],'фасовка в смене: сдал / доработать / сборки не было');eq([r.l1,r.l2],[1,0],'расклейка в смене: сдала / откатила');eq(r.closed,false,'расклейщица откатывает после закрытия смены');});
+
+await sc(b,'#б-коробки Откат «Сборки не было» возвращает коробки; собрали снова — списаны один раз; «доработать» — коробки за заказом',async p=>{
+  const L=()=>ev(p,()=>[BX().kinds.small.left,BX().kinds.large.left]),und=t=>ev(p,t=>{ST.role='packer';ST.tab='orders';ST.open=null;render();const B=[...document.querySelectorAll('#screen button')].find(x=>/Откатить назад/.test(x.textContent));B.click();[...document.querySelector('.sheet').querySelectorAll('button')].find(x=>x.textContent.includes(t)).click()},t);
+  const a=await L();await packUI(p,'3355');const c=await L();ok(c[1]<a[1],'коробки не списались');await und('Сборки не было');eq(await L(),a,'коробки после отката');
+  await packUI(p,'3355');eq(await L(),c,'коробки после новой сборки');ok(!/undefined/.test(await ev(p,()=>boxLine(ST.orders.find(x=>x.doc.endsWith('3355'))).text)),'строка коробок');
+  await und('доработать');eq(await L(),c,'«доработать» вернул коробки');});
+
+await sc(b,'#б-недовоз Собрали часть, остального не хватило: заказ едет без недостающего, недовоз — новый чистый заказ, зерно и наклейки — один раз',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0);
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});const s0={...ST.roasted},need0=needFull(o);o.labelLast={day:TODAY,pcs:510};X.lab0=shiftDone('labeler').labels.length;
+    ST.role='packer';ST.tab='orders';o.taker='packer';ST.open=o.id;render();partialSheet(o,[{i:0,qty:300}]);S(/Сохранить часть/,sh()).click();
+    o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();pk(o,0).qty=0;pk(o,0).why='Не хватило зерна';render();S(/недовозом/).click();S(/Отправить менеджеру/,sh()).click();
+    ST.role='manager';ST.tab='prob';render();S(/остаток → недовоз/).click();const N=ST.orders[ST.orders.length-1];X.N=[N.doc.slice(-6),N.stage,pcs(N.lines),!!(N.used||N.lines0||N.parts||N.lparts||N.boxCalc||N.packLast||N.need)];X.full=pcs(o.lines0);X.lab=shiftDone('labeler').labels.length-X.lab0;
+    o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click();X.end=[o.stage,pcs(o.lines),o.f.pack.pcs];
+    X.tot=['Бразилия Сантос','Робуста'].map(n=>[r2(s0[n]-ST.roasted[n]+(needLeft(N)[n]||0)),need0[n]]);
+    const q=ST.orders.find(x=>x.doc.endsWith('3430'));q.taker='packer';ST.open=q.id;render();S(/Отметить все/).click();pk(q,0).qty=0;render();S(/недовозом/).click();S(/Отправить менеджеру/,sh()).click();ST.role='manager';ST.tab='prob';render();
+    const c=[...document.querySelectorAll('.ocard')].find(x=>x.textContent.includes('3430'));S(/остаток → недовоз/,c).click();X.empty=q.lines.length;return X});
+  eq(r.N,['3381-Н','new',100,false],'недовоз');eq(r.full,410,'полный состав основного');eq(r.lab,0,'наклейки второй раз');eq(r.end,['ship',410,'410'],'основной после сборки');r.tot.forEach(x=>eq(x[0],x[1],'зерно: списано + нужно недовозу = сырьё заказа'));eq(r.empty,1,'отгрузили пустой заказ');});
+
+await sc(b,'#б-факт1 Факт обжарки: исправить вверх при минусе можно; отменили проведённое по плану — оно не возвращается само',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.planHour=12;ST.role='boss';ST.tab='rlog';render();
+    const T=Object.keys(ST.plan).filter(k=>kparts(k).d===TODAY&&ST.plan[k].fact),k=T.find(k=>!ST.plan[k].fact.byPlan&&ST.plan[k].prod==='Бразилия Сантос'),f=ST.plan[k].fact;
+    const fix=v=>{clr();fixSheet(k);sh().querySelector('input').value=String(v);S(/Сохранить/).click();return ST.roasted['Бразилия Сантос']};ST.roasted['Бразилия Сантос']=-50;X.up=fix(f.outKg+20);X.down=fix(f.outKg-20);clr();
+    const q=T.find(k=>ST.plan[k].fact.byPlan),n=ST.plan[q].prod;ST.roasted[n]=2000;const g=gr(n).kg,out=ST.plan[q].fact.outKg,inn=ST.plan[q].fact.inKg;cancelFactSheet(q);S(/Да, отменить/).click();render();render();X.c=[!!ST.plan[q].fact,r2(2000-ST.roasted[n])===out,r2(gr(n).kg-g)===inn];
+    factSheet(q);X.man=!!S(/Записать/);return X});
+  eq(r.up,-30,'исправление вверх');eq(r.down,-30,'вниз ниже нуля — как раньше, отказ');eq(r.c,[false,true,true],'факт отменён, готовое и зелёное вернулись');ok(r.man,'настоящий факт не записать');});
+
+await sc(b,'#б-факт2 Обжарщик записал, отменил, записал снова, исправил: начислено ровно за то, что в журнале',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.planHour=7;ST.role='roaster';ST.tab='rplan';render();
+    const k='Пробат|'+TODAY+'|p2',e=()=>EARN().filter(x=>x.d===TODAY&&x.kind==='roaster').reduce((a,x)=>[r2(a[0]+x.qty),r2(a[1]+x.sum)],[0,0]);gr('Декаф').kg=500;
+    const go=(n,i,o)=>{clr();factSheet(k);const L=sh().querySelectorAll('input');L[0].value=n;L[1].value=i;L[2].value=o;S(/Записать/).click()};
+    go(2,40,33);X.a=e();cancelFactSheet(k);S(/Да, отменить/).click();X.b=e();go(1,20,16.5);go(1,20,16);X.c=e();clr();fixSheet(k);sh().querySelector('input').value='30';S(/Сохранить/).click();X.d=e();X.f=ST.plan[k].fact.outKg;return X});
+  eq(r.a,[33,165],'записал');eq(r.b,[0,0],'после отмены');eq(r.c,[32.5,162.5],'записал двумя частями');eq(r.d,[30,150],'после исправления');eq(r.f,30,'факт');});
+
+await sc(b,'#б-взять «Не грузим» нельзя взять ни из плана, ни по сортам; отметили заказ, а он ушёл на допроверку — «Взять и собрать» его не берёт',async p=>{
+  const r=await ev(p,()=>{const X={},t=()=>document.getElementById('screen').innerText,B=d=>[...document.querySelectorAll('#screen input.pck')].find(e=>e.getAttribute('aria-label').includes(d));ST.planHour=12;Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Колумбия Супремо':2000,'Смесь №2':500,'Смесь №4':500});ST.role='packer';ST.tab='plan';render();X.stop=t().includes('3424');X.srt=Object.values(sortLines()).flat().some(x=>x.o&&x.o.admit==='stop');
+    B('3355').click();B('3430').click();X.n=ST.sel.length;const o=ST.orders.find(x=>x.doc.endsWith('3430'));o.hold=true;o.problem={reason:'Изменён в 1С',from:'label',by:'1С',text:''};render();[...document.querySelectorAll('.selbar button')][0].click();X.tk=[o.taker,ST.orders.find(x=>x.doc.endsWith('3355')).taker];
+    const q=ST.orders.find(x=>x.doc.endsWith('3424'));q.admit='go';ST.open=null;ST.tab='plan';render();X.go=!!B('3424');return X});
+  eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
+
+await sc(b,'#б-смесь Смесь, оплаченная вчера, сегодня второй раз в смену не идёт; незакрытая — идёт; откат коробок не завышает средний расход',async p=>{
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T12:00:00').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=(shiftOpen('packer')[0]||{R:{mixes:[]}}).R.mixes.length;
+    ST.shifts.unshift({id:1,day:y,role:'packer',crew:[],ts,kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:777.5']});X.closed=shiftDone('packer').mixes.length+shiftOpen('packer').length;
+    let d=y;while(wdOf(d)>4)d=addDays(d,-1);const a=boxRate('small');BX().log.unshift({d,kind:'small',v:-50,t:'Сборка'},{d,kind:'small',v:50,t:'Откат сборки · № 1'});X.rate=boxRate('small')===a;return X});
+  eq([r.open,r.closed],[1,0],'смесь в смене: не закрыта / закрыта вчера');ok(r.rate,'средний расход коробок вырос от отката');});
+
+await sc(b,'#б-1с Заказ изменили в 1С, когда он частично собран: собранное + остаток = новый состав; отметка изменённой позиции снята',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0);const o=changes1C().ch,li=0;ST.role='packer';ST.tab='orders';o.taker='packer';ST.open=o.id;render();
+    ST.roasted['Мексика Чьяпас']=100;partialSheet(o,[{i:li,qty:1}]);S(/Сохранить часть/).click();const j=o.lines.findIndex(l=>l[1]>2),full=pcs(o.lines0);o.taker='packer';o.lines.forEach((l,i)=>okLine(o,i,true));
+    ST.role='manager';ST.tab='x1c';ST.open=null;render();previewChanges();S(/Принять/).click();X.full=pcs(o.lines0)-full;X.sum=pcs(o.lines0)-pcs(o.lines)-pcs(o.parts.flatMap(x=>x.lines));X.pk=[pkGet(o,j).ok,pkGet(o,j===0?1:0).ok];X.pcs=+o.f.pack.pcs===pcs(o.lines)-o.lines[j][1];return X});
+  eq([r.full,r.sum],[-2,0],'состав: изменение / собранное + остаток');eq(r.pk,[false,true],'отметки');ok(r.pcs,'штуки в «Итого»');});
+
+await sc(b,'#б-двое Двое открыли «Подтвердить» на одном заказе: он передан один раз; остановленный менеджером не уезжает; «Не уехал», потом уехал — пометки нет',async p=>{
+  const r=await ev(p,()=>{const X={},W=()=>[...document.querySelectorAll('.sheet')],S=(t,s)=>[...s.querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='packer';ST.tab='orders';o.taker='packer';render();
+    doneSheet(o);doneSheet(o);const [a,b2]=W();S(/Подтвердить/,b2).click();S(/Подтвердить/,a).click();X.st=o.stage;clr();
+    const q=ST.orders.find(x=>x.doc.endsWith('3430'));q.taker='packer';partialSheet(q,[{i:0,qty:5}]);partialSheet(q,[{i:0,qty:50}]);const [c,d]=W();S(/Сохранить часть/,d).click();S(/Подтвердить/,W().pop()).click();S(/Сохранить часть/,c).click();X.q=[q.stage,(q.parts||[]).length];clr();
+    ST.role='loader';ST.tab='zone';render();const g=ST.orders.find(x=>x.doc.endsWith('3048'));shipSheet(g,true);g.admit='stop';S(/Подтвердить/,W()[0]).click();X.g=g.stage;g.admit='go';clr();
+    shipSheet(g,true);S(/^Не уехал$/,W()[0]).click();S(/Подтвердить/,W()[0]).click();X.no=[g.stage,g.problem.reason];clr();shipSheet(g,true);S(/Подтвердить/,W()[0]).click();X.yes=[g.stage,g.hold,!!g.problem];return X});
+  eq(r.st,'ship','после двух «Подтвердить»');eq(r.q,['ship',0],'часть после полной сдачи');eq(r.g,'ship','остановленный заказ');eq(r.no,['ship','Не уехал'],'не уехал');eq(r.yes,['done',false,false],'уехал');});
+
+await sc(b,'#б-правка Директор поправил сырьё, потом менеджер — состав: сырьё меняется на разницу, запас директора остаётся; грузчик видит новое число пачек',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop();ST.role='manager';ST.tab='list';render();ST.roasted['Бразилия Сантос']=2000;ST.roasted['Колумбия Супремо']=2000;
+    const edit=(o,i,v)=>{editSheet(o);const q=sh().querySelectorAll('.erow input[type=number]')[i];q.value=v;q.dispatchEvent(new Event('change',{bubbles:true}));[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click()};
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));edit(o,0,'100');X.a={...o.need};edit(o,0,'400');X.b={...o.need};return X});eq(r.a,{'Бразилия Сантос':108,'Робуста':112},'сырьё после 400 → 100');eq(r.b,{'Бразилия Сантос':408,'Робуста':112},'вернули 400');
+  await packUI(p,'3355');const z=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop();const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='manager';render();editSheet(o);const q=sh().querySelector('.erow input[type=number]');q.value='46';q.dispatchEvent(new Event('change',{bubbles:true}));[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();return [zPcs(o),planPcs(o)]});eq(z,[56,56],'пачек у грузчика / по заказу');});
+
+await sc(b,'#б-части Часть собрала прошлая смена и закрылась, остаток сдали по ошибке: откат возвращает только остаток, часть остаётся собранной и оплачивается один раз',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});const snap=()=>[ST.roasted['Бразилия Сантос'],ST.roasted['Робуста'],BX().kinds.large.left];
+    const close=()=>{clr();ST.role='packer';ST.tab='plan';ST.open=null;render();S(/Завершить смену|Закрыть смену/).click();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click()};
+    const full=()=>{o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()};
+    ST.role='packer';o.taker='packer';partialSheet(o,[{i:1,qty:50}]);S(/Сохранить часть/,sh()).click();close();const s1=snap();full();const s2=snap();ST.open=null;render();S(/Откатить назад/).click();X.txt=/только последняя сдача/.test(sh().innerText);S(/Сборки не было/,sh()).click();
+    X.back=JSON.stringify(snap())===JSON.stringify(s1);X.o=[o.stage,pcs(o.lines),pcs(o.lines0),o.parts.length,o.used['Робуста'],o.acc.pcs];full();X.again=JSON.stringify(snap())===JSON.stringify(s2);X.end=[o.stage,pcs(o.lines),o.f.pack.pcs];close();
+    X.paid=EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.qty,0);return X});
+  ok(r.txt,'в окне не сказано, что вернётся');ok(r.back,'после отката склад не как после части');eq(r.o,['pack',460,510,1,50,50],'заказ после отката');ok(r.again,'после новой сдачи склад другой');eq(r.end,['ship',510,'510'],'сдан снова');eq(r.paid,510,'кг в зарплате');});
+
+await sc(b,'#б-допуск Менеджер менял допуск — фасовщик в истории заказа этого не видит, менеджер видит',async p=>{
+  await ev(p,()=>{ST.role='manager';ST.tab='list';ST.detail=ST.orders.find(o=>o.doc.endsWith('3355')).id;render()});await p.selectOption('#screen select[aria-label=Допуск]','noship');await p.selectOption('#screen select[aria-label=Допуск]','go');await ev(p,()=>{audTick();ST.toast=null;render()});
+  const t=()=>ev(p,()=>document.getElementById('screen').textContent);ok(/«Допуск: Сборка без отгрузки»/.test(await t()),'менеджер не видит историю допуска');
+  await ev(p,()=>{ST.role='packer';ST.detail=ST.orders.find(o=>o.doc.endsWith('3355')).id;render()});ok(!/Допуск|Сборка без отгрузки/.test(await t()),'фасовщик видит допуск');});
+
+await sc(b,'#б-воскресенье Все экраны всех ролей открываются в любой день недели, на Новый год и в конце месяца',async p=>{
+  const html=require('fs').readFileSync(decodeURI(URL).replace('file://',''),'utf8');ok(html.includes('const TODAY = "2026-11-02"'),'дата демо изменилась');await p.route('http://ceh.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:p.html}));const bad=[];
+  for(const d of ['2026-11-07','2026-11-08','2026-11-30','2026-12-31','2027-01-01','2027-01-03']){p.html=html.replace('const TODAY = "2026-11-02"','const TODAY = "'+d+'"');await p.goto('http://ceh.local/');await p.waitForTimeout(200);
+    bad.push(...await ev(p,d=>{const out=[],S={store:['green','roasted','box'],rplan:['shifts','cover','week'],rep:['main','fc','xls'],staff:['today','pay','sched','audit','people']};
+      for(const dev of ['phone','desk'])for(const r of ['roaster','keeper','labeler','packer','loader','manager','boss']){ST.device=dev;ST.role=r;for(const x of tabsFor(r)){const t=Array.isArray(x)?x[0]:x;for(const s of S[t]||['']){Object.assign(ST,{tab:t,detail:null,open:null,ssec:s,rsec:s,repTab:s,staffTab:s});
+        try{render();const m=document.getElementById('screen').innerText.match(/\b(undefined|NaN|null)\b/);if(m)out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+m[0])}catch(e){out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+e.message)}}}}return out},d))}
+  eq(bad.slice(0,3),[],'экраны с ошибкой ('+bad.length+')');});
+
+// ---------- решения владельца 22.12 («да» на вопросы проверки Б)
+await sc(b,'#д-кропстер Обжарка по плану подогнана по Cropster: обжарщику — за выход, ассистенту — смена один раз; повторная подгонка не платит дважды',async p=>{
+  const r=await ev(p,()=>{const X={};ST.planHour=12;ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
+    cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;X.sh=new Set(K.map(k=>posShift(ST.plan[k]))).size;return X});
+  ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,r.sh,'смен ассистента');});
+
+const nextDayHtml=async p=>{const html=require('fs').readFileSync(decodeURI(URL).replace('file://',''),'utf8').replace('const TODAY = "2026-11-02"','let TODAY = "2026-11-02"');await p.route('http://ceh.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));await p.goto('http://ceh.local/');await p.waitForTimeout(200);await ev(p,()=>{window.nextDay=()=>{TODAY=addDays(TODAY,1);ST.day=TODAY;ST.crews={};ST.detail=ST.open=null;render()}})};
+await sc(b,'#д-вчера Забыли закрыть смену: утром её закрывают — оплата за вчерашний день и один раз; директор видит строку; сегодняшняя смена отдельно',async p=>{
+  await nextDayHtml(p);await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),y=TODAY;
+    const l=ST.orders.find(x=>x.doc.endsWith('3431'));l.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=l.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click();mixSheet('Смесь №4',50,[]);S(/мешал/,sh()).click();
+    nextDay();X.today=shiftDone('packer').full.length+shiftDone('packer').mixes.length;X.dec=decisions().filter(d=>/Не закрыта смена/.test(d.t)).length;ST.role='packer';ST.tab='plan';render();S(/Закрыть смену за/).click();const h=S(/Олег/,sh());if(h)h.click();X.two=/каждому из 2/.test(sh().innerText);S(/Подтверждаю/,sh()).click();render();X.gone=!S(/Закрыть смену за/);
+    ST.role='boss';ST.tab='sum';ST.dAll=true;render();decisions().find(d=>/расклейки/.test(d.t)).act();S(/Подтверждаю/,sh()).click();X.dec2=decisions().filter(d=>/Не закрыта смена/.test(d.t)).length;
+    const E=EARN().filter(e=>e.ts===null&&e.d===y&&!/на двоих|один$|за смену$|Беска/.test(e.note)),q=k=>E.filter(e=>e.kind===k).reduce((a,e)=>a+e.qty,0);X.p=[q('pack'),q('mix'),q('label')];X.t=EARN().filter(e=>e.d===TODAY).length;X.day=ST.shifts.map(x=>x.day===y);return X});
+  eq(r.today,0,'вчерашнее в сегодняшней смене');eq(r.dec,2,'строк у директора');ok(r.two&&r.gone,'смена на двоих / плашка ушла');eq(r.dec2,0,'строки после закрытия');eq(r.p,[16,50,31],'оплачено: фасовка, смешивание, наклейки');eq(r.t,0,'записано на сегодня');eq(r.day,[true,true],'день смен');});
+
+await sc(b,'#д-вернуть Ошибочный «Уехал» и «сборки не было» после закрытой смены: менеджер возвращает в зону отгрузки, зарплату решает директор',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355')),snap=()=>JSON.stringify([ST.roasted['Бразилия Сантос'],ST.roasted['Колумбия Супремо'],BX().kinds.large.left]),pay=()=>r2(EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.sum,0));
+    ST.role='packer';shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();X.p0=pay();const s1=snap();shipSheet(o,true);S(/Подтвердить/,sh()).click();
+    const open=role=>{clr();ST.role=role;ST.tab='list';ST.detail=o.id;render();S(/Вернуть на этап/).click()};
+    open('manager');S(/^Вернуть$/,sh()).click();X.noWhy=o.stage;S(/по ошибке$/,sh()).click();S(/^Вернуть$/,sh()).click();X.a=[o.stage,o.done,snap()===s1,pay()===X.p0,/по ошибке/.test(o.resolution)];ST.role='loader';ST.tab='zone';ST.detail=null;render();X.zone=/003355/.test(document.getElementById('screen').innerText);
+    open('manager');S(/^Сборка$/,sh()).click();S(/по ошибке$/,sh()).click();S(/^Нет, отметили/,sh()).click();S(/^Вернуть$/,sh()).click();X.mgr=o.stage;
+    open('boss');S(/^Сборка$/,sh()).click();S(/по ошибке$/,sh()).click();S(/^Нет, отметили/,sh()).click();S(/^Вернуть$/,sh()).click();X.ask=o.stage;S(/Снять начисленное/,sh()).click();S(/^Вернуть$/,sh()).click();X.b=[o.stage,pay(),snap()!==s1,o.used];X.sh=shiftDone('packer').full.length;X.aud=AUD().some(e=>e.act==='order.back'&&/снято/.test(e.text));return X});
+  eq(r.p0,80,'начислено');eq(r.noWhy,'done','без причины вернули');eq(r.a,['ship',null,true,true,true],'в зону отгрузки');ok(r.zone,'грузчик не видит');eq(r.mgr,'ship','менеджер снял зарплату');eq(r.ask,'ship','директор не решил');eq(r.b,['pack',0,true,null],'после решения директора');eq(r.sh,0,'осталось в смене');ok(r.aud,'нет в журнале');
+  await packUI(p,'3355');eq(await ev(p,()=>shiftDone('packer').full.map(x=>x.kg)),[16],'собрали снова — в смену');});
+
+await sc(b,'#д-выполнен Менеджер убрал пачки из уехавшего заказа: склад и зарплата не меняются, пока директор не решит; каждый выбор делает своё',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355')),n='Колумбия Супремо',st=()=>ST.roasted[n],pay=()=>r2(EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.sum,0));
+    ST.role='packer';shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();shipSheet(o,true);S(/Подтвердить/,sh()).click();clr();
+    const edit=(role,v)=>{clr();ST.role=role;ST.tab='list';ST.detail=o.id;render();S(/Изменить заказ/).click();X.mark=/Заказ уже выполнен/.test(sh().innerText);const q=sh().querySelector('.erow input[type=number]');q.value=v;q.dispatchEvent(new Event('change',{bubbles:true}));S(/^Сохранить$/,sh()).click()},D=()=>decisions().find(d=>/изменили, когда он уже выполнен/.test(d.t));
+    const a=st();edit('manager','2');X.a=[st()===a,pay(),!!D(),!!sh()];ST.role='boss';D().act();S(/^Записать$/,sh()).click();X.need=!!o.edFix;S(/Вернуть на склад/,sh()).click();S(/Снять за убранное/,sh()).click();S(/^Записать$/,sh()).click();X.b=[r2(st()-a),pay(),!!D(),o.used[n]];
+    edit('boss','1');X.boss=!!sh();S(/Не возвращать/,sh()).click();S(/не менять/,sh()).click();S(/^Записать$/,sh()).click();X.c=[r2(st()-a),pay(),o.used[n],!!o.edFix];
+    edit('boss','5');S(/Списать со склада/,sh()).click();S(/Начислить/,sh()).click();S(/^Записать$/,sh()).click();X.d=[r2(st()-a),pay(),o.used[n]];X.aud=AUD().filter(e=>e.act==='order.fix').length;return X});
+  ok(r.mark,'нет пометки в окне правки');eq(r.a,[true,80,true,false],'после менеджера: склад, зарплата, строка у директора');ok(r.need,'записалось без решения');eq(r.b,[4,60,false,2],'вернуть и снять');ok(r.boss,'директору не показали выбор');eq(r.c,[4,60,1,false],'не возвращать и не менять');eq(r.d,[0,80,5],'списать и начислить');eq(r.aud,3,'записей решений');});
+
+await sc(b,'#д-отмена Пакеты 30 000 вместо 3 000 и лишнее смешивание: отмена возвращает зерно, пакеты и начисление; расфасованное и закрытое не отменить',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const c=WS()[1],l=c.lines[0],q=()=>r2(EARN().filter(e=>e.d===TODAY&&e.kind==='label').reduce((a,e)=>a+e.sum,0)),p0=wsPacks(c)[l.id];
+    const add=v=>{wsPacksSheet(c);const i=sh().querySelector('input');i.value=v;S(/^Записать$/,sh()).click()};ST.role='labeler';ST.tab='opt';ST.wsSel=c.id;add('30000');render();X.a=[wsPacks(c)[l.id]-p0,q()];S(/^отменить$/).click();S(/Отменить запись/,sh()).click();X.b=[wsPacks(c)[l.id]-p0,q()];
+    add('100');wsPacks(c)[l.id]=50;render();S(/^отменить$/).click();S(/Отменить запись/,sh()).click();X.used=q();clr();
+    ST.role='packer';ST.tab='plan';const s0=JSON.stringify(Object.entries(ST.roasted).filter(([,v])=>v));const mix=()=>{mixSheet('Смесь №4',60,[]);S(/мешал/,sh()).click();render()};mix();X.m1=shiftDone('packer').mixes.length;S(/^отменить$/).click();S(/^Отменить$/,sh()).click();X.m=[JSON.stringify(Object.entries(ST.roasted).filter(([,v])=>v))===s0,shiftDone('packer').mixes.length];
+    mix();const k=ST.roasted['Смесь №4'];ST.roasted['Смесь №4']=5;S(/^отменить$/).click();S(/^Отменить$/,sh()).click();X.m3=shiftDone('packer').mixes.length;clr();ST.roasted['Смесь №4']=k;shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();render();X.closed=!!S(/^отменить$/);return X});
+  eq(r.a,[30000,105000],'записали');eq(r.b,[0,0],'пакеты и начисление после отмены');eq(r.used,350,'израсходованные отменили');eq(r.m1,1,'смесь в смене');eq(r.m,[true,0],'зерно и смена после отмены');eq(r.m3,1,'отменили расфасованную смесь');eq(r.closed,false,'отмена после закрытия смены');});
+
+await sc(b,'#д-поломка Пожарили 3 из 9: днём спрашиваем про остаток, после 20:00 учитываем как есть; ночная — до 06:00; остаток не ждём ни в минусе, ни в «Хватит ли»',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||sh()).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.role='boss';ST.tab='rplan';const n='Колумбия Супремо',D='Беска|'+TODAY+'|p2',N='Беска|'+TODAY+'|p5';
+    const set=H=>{clr();ST.planHour=7;Object.assign(ST,ROASTSEED());ST.planPostOff=true;ST.planHour=H;render()},go=(k,b2)=>{factSheet(k);const L=sh().querySelectorAll('input');L[0].value=b2;L[1].value=b2*100;L[2].value=b2*82;S(/^Записать$/).click();const h=sh()&&sh().querySelector('h2').textContent;return h||null};
+    set(15);X.t=go(D,3);X.w=roastDue(n);S(/^Нет/).click();S(/^Записать$/).click();X.no=[roastDue(n),posClosed(ST.plan[D]),AUD()[0].act];X.neg=(ST.roasted[n]=-100,decisions().find(d=>d.t.includes(n)&&/минус/.test(d.t))||{}).sev;clr();
+    set(15);go(D,3);S(/^Да/).click();S(/^Записать$/).click();X.yes=roastDue(n);ST.planHour=20;X.after=roastDue(n);X.more=(clr(),go(D,6),posDone(ST.plan[D]));
+    set(20);X.late=[go(D,3),roastDue(n)];set(22);X.night=go(N,5);
+    set(15);const rows=[{k:D,cin:300,cout:246}];ST.plan[D].fact={n:9,inKg:900,outKg:738,green:n,takes:[[n,900]],byPlan:true,ts:nowTs()};cropsterApply(rows);askRest([D]);X.cr=!!sh();return X});
+  eq(r.t,'Остальное дожарим?','днём');eq(r.w,492,'пока не ответили');eq(r.no,[0,true,'roast.rest'],'«нет»');eq(r.neg,0,'минус должен стать срочным');eq([r.yes,r.after],[492,0],'«да»: до и после 20:00');eq(r.more,9,'дописать остальное после 20:00');eq(r.late,[null,0],'в 20:00 не спрашиваем');eq(r.night,'Остальное дожарим?','ночная в 22:00');ok(r.cr,'после Cropster днём не спросили');});
+
+await sc(b,'#б-доработать Заказ вернули доработать: частью не сдаётся, целиком — зерно второй раз не списывается',async p=>{
+  await packUI(p,'3355');const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3355')),s=JSON.stringify(ST.roasted);doRollback(o,'pack',true);o.taker='packer';partialSheet(o,[{i:0,qty:1}]);const S=[...document.querySelectorAll('.sheet')].pop(),b=[...S.querySelectorAll('button')].find(x=>/Сохранить часть/.test(x.textContent));if(b)b.click();document.querySelectorAll('.ov').forEach(x=>x.remove());return [(o.parts||[]).length,JSON.stringify(ST.roasted)===s]});eq(r,[0,true],'частей / зерно на месте');
+  await ev(p,()=>{window.s0=JSON.stringify(ST.roasted)});eq(await packUI(p,'3355'),'ship','сдача целиком');ok(await ev(p,()=>JSON.stringify(ST.roasted)===window.s0),'зерно списано второй раз');});
+
+await sc(b,'#б-ставка Подняли ставку грузчику, расклейщице дали роль кладовщика, грузчику — фасовщика: начисленное за прошлые дни не меняется',async p=>{
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1),e=id=>{const z=payRows(PAY_FROM(),y).find(z=>z.x.id===id);return z?z.total:0},sh=()=>[...document.querySelectorAll('.sheet')].pop();ST.role='boss';ST.tab='staff';render();PAID();X.a=[e('s5'),e('s1')];
+    payRatesSheet();const L=[...sh().querySelectorAll('.payrl')].find(x=>/Грузчик/.test(x.textContent)).querySelector('input');L.value='6000';[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();X.b=e('s5');X.today=payRows(TODAY,TODAY).find(z=>z.x.id==='s5').total;
+    toggleRole(staffById('s1'),'keeper');toggleRole(staffById('s5'),'packer');X.c=[e('s5'),e('s1')];toggleRole(staffById('s1'),'keeper');X.d=e('s1');PAY().rates.pack=8;X.t=payRows(PAY_FROM(),y).find(z=>z.x.id==='s2').lines[0].t;return X});
+  ok(r.a[0]>100000,'у грузчика нет начислений');eq(r.b,r.a[0],'после новой ставки');eq(r.today,6000,'сегодня — по новой');eq(r.c,r.a,'после смены ролей');eq(r.d,r.a[1],'роль сняли');ok(/× 5 ₽/.test(r.t),'в строке не та ставка: '+r.t);});
+
+await sc(b,'#б-рецепт Рецептуру сменили после части и после сборки: списанное остаётся, остаток — по новой; правка одной пачки не меняет сорт у остальных; «сборки не было» — по новой',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...(sh()||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),B='Бразилия Сантос',K='Кения АА';Object.assign(ST.roasted,{[B]:2000,'Робуста':2000,[K]:2000,'Колумбия Супремо':2000});const d=()=>[2000-ST.roasted[B],2000-ST.roasted[K]];
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));o.need=null;ST.role='packer';ST.tab='orders';o.taker='packer';partialSheet(o,[{i:0,qty:300}]);S(/Сохранить часть/).click();const it=o.lines0[0][0];ST.rcOver={[it]:{parts:[[K,1]]}};X.left=needLeft(o);
+    o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();X.end=d();const w=clone(o.lines);o.lines[0][1]=399;edFixAdd(o,w);X.ed=edGrain(o);o.edFix=null;o.lines=w;
+    const q=ST.orders.find(x=>x.doc.endsWith('3355')),i2=q.lines.findIndex(l=>/Колумбия/.test(l[0]));q.taker='packer';ST.open=q.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();ST.rcOver[q.lines[i2][0]]={parts:[['Робуста',1]]};X.q=edGrain(q);const w2=clone(q.lines);q.lines[i2][1]=5;X.q1=edGrain(q);q.lines=w2;doRollback(q,'pack',false);X.no=needLeft(q)['Робуста'];return X});
+  eq(r.left,{'Кения АА':100,'Робуста':110},'осталось взять');eq(r.end,[300,100],'списано после сдачи: старый и новый сорт');eq(r.ed,[['Кения АА',-1]],'правка на 1 пачку');eq(r.q,[],'разница на ровном месте');eq(r.q1,[['Колумбия Супремо',-1]],'правка собранного');eq(r.no,6,'после «сборки не было» — новая рецептура');});
+
+await sc(b,'#б-полночь Записали в 01:30 ночи: в отчёте и в журнале склада — сегодняшняя дата',async p=>{
+  const c=await b.newContext({timezoneId:'Europe/Moscow'}),q=await c.newPage();await q.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());await q.goto(URL);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{ST.moves.unshift({id:9.5,ts:new Date(TODAY+'T01:30:00').getTime(),kind:'roasted',sort:'Робуста',delta:1,text:'ночь'});const x=RSRC.moves.rows()[0];return [x['Дата']===TODAY,x['Время'],dmy(ST.moves[0].ts).slice(0,2)===TODAY.slice(8)]});await c.close();eq(r,[true,'01:30',true],'дата ночной записи');});
+
+await sc(b,'#б-дата Правка заказа: отгрузка в прошлом не сохраняется, просроченный с прежней датой правится',async p=>{
+  const r=await ev(p,()=>{const go=(o,v,q)=>{editSheet(o);const s=[...document.querySelectorAll('.sheet')].pop(),d=s.querySelector('input[type=date]');if(v)d.value=v;if(q){const i=s.querySelector('.erow input[type=number]');i.value=q;i.dispatchEvent(new Event('change',{bubbles:true}))}[...s.querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();const op=!!document.querySelector('.sheet');document.querySelectorAll('.ov').forEach(x=>x.remove());ST.locks={};return [o.ship,op]};ST.role='manager';render();
+    const o=ST.orders.find(x=>x.doc.endsWith('3355')),z=ST.orders.find(x=>x.doc.endsWith('3398')),s=z.ship;return {a:go(o,'2020-01-01'),c:go(o,addDays(TODAY,2)),z:go(z,null,'60'),s,q:z.lines[0][1],t:TODAY,n:addDays(TODAY,2)}});
+  eq(r.a,[r.t,true],'прошлая дата');eq(r.c,[r.n,false],'будущая');eq([r.z,r.q],[[r.s,false],60],'просроченный');});
+
+await sc(b,'#б-крафт Расклейка заказа с крафт-мешками без вписанного числа: наклейки только за пачки; один крафт — 0',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3431')),B='Бразилия Сантос, СТМ, 1000 гр',M='Миндаль, СТМ, в крафт мешке, 10 кг',go=L=>{o.stage='label';o.f={};o.pk={};o.labelLast=null;o.lines=L;o.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=null;render();doneSheet(o);[...document.querySelectorAll('.sheet button')].find(x=>/Подтвердить/.test(x.textContent)).click();return [o.stage,shiftDone('labeler').labels.reduce((a,x)=>a+x.pcs,0)]};return [go([[B,5,'шт'],[M,2,'шт']]),go([[M,2,'шт']])]});
+  eq(r,[['pack',5],['pack',0]],'наклеек');});
+
+await sc(b,'#б-сорт Список сортов сырья: переименовать или убрать нужный сорт нельзя, ненужный — можно; заказы сырьё не теряют',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),go=f=>{document.querySelectorAll('.ov').forEach(x=>x.remove());rawListSheet();f([...sh().querySelectorAll('.erow')]);[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();return !!document.querySelector('.sheet')},row=(L,n)=>L.find(e=>e.querySelector('input').value===n),o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='boss';render();const n0=JSON.stringify(needLeft(o));
+    X.ren=go(L=>{const i=row(L,'Колумбия Супремо').querySelector('input');i.value='Колумбия';i.dispatchEvent(new Event('change',{bubbles:true}))});X.del=go(L=>row(L,'Колумбия Супремо').querySelector('button').click());X.same=JSON.stringify(needLeft(o))===n0;
+    X.add=go(()=>{[...sh().querySelectorAll('button')].find(x=>/Добавить сорт/.test(x.textContent)).click();const i=[...sh().querySelectorAll('.erow input')].pop();i.value='Новый сорт';i.dispatchEvent(new Event('change',{bubbles:true}))});X.n=ST.raw.some(r=>r.name==='Новый сорт');X.free=go(L=>row(L,'Новый сорт').querySelector('button').click());X.n2=ST.raw.some(r=>r.name==='Новый сорт');return X});
+  eq([r.ren,r.del],[true,true],'нужный сорт: окно должно остаться с объяснением');ok(r.same,'заказ потерял сырьё');eq([r.add,r.n,r.free,r.n2],[false,true,false,false],'добавить и убрать ненужный');});
+
+await sc(b,'#б-вмест Вместимость коробки поменяли между частью и откатом: возвращаются коробки только последней сдачи',async p=>{
+  const r=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...(sh()||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),L=()=>BX().kinds.large.left,o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});ST.role='packer';ST.tab='orders';o.taker='packer';BX().kinds.large.cap=2;partialSheet(o,[{i:0,qty:100}]);S(/Сохранить часть/).click();const a=L();BX().kinds.large.cap=10;o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();doRollback(o,'pack',false);return [L()-a,o.boxCalc.large]});eq(r,[0,50],'лишние вернувшиеся / за заказом');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
