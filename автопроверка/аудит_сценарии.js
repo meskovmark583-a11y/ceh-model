@@ -394,5 +394,11 @@ await sc(b,'#б-откат «Сборки не было» и ошибочная 
     return X});
   eq([r.a,r.keep,r.no],[1,1,0],'фасовка в смене: сдал / доработать / сборки не было');eq([r.l1,r.l2],[1,0],'расклейка в смене: сдала / откатила');eq(r.closed,false,'расклейщица откатывает после закрытия смены');});
 
+await sc(b,'#б-коробки Откат «Сборки не было» возвращает коробки; собрали снова — списаны один раз; «доработать» — коробки за заказом',async p=>{
+  const L=()=>ev(p,()=>[BX().kinds.small.left,BX().kinds.large.left]),und=t=>ev(p,t=>{ST.role='packer';ST.tab='orders';ST.open=null;render();const B=[...document.querySelectorAll('#screen button')].find(x=>/Откатить назад/.test(x.textContent));B.click();[...document.querySelector('.sheet').querySelectorAll('button')].find(x=>x.textContent.includes(t)).click()},t);
+  const a=await L();await packUI(p,'3355');const c=await L();ok(c[1]<a[1],'коробки не списались');await und('Сборки не было');eq(await L(),a,'коробки после отката');
+  await packUI(p,'3355');eq(await L(),c,'коробки после новой сборки');ok(!/undefined/.test(await ev(p,()=>boxLine(ST.orders.find(x=>x.doc.endsWith('3355'))).text)),'строка коробок');
+  await und('доработать');eq(await L(),c,'«доработать» вернул коробки');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -1270,6 +1270,7 @@ function rollbackSheet(o, to) {
     // проверка Б 22.12: сдали по ошибке — в итог смены и в зарплату эта сдача не идёт («собран, доработать» — остаётся: работа сделана)
     if (!keep && stageIdx(to) <= stageIdx("pack")) o.packLast = null;
     if (!keep && to === "label") o.labelLast = null;
+    if (!keep && stageIdx(to) <= stageIdx("pack") && o.boxCalc) { boxBack(o.boxCalc, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = null; }
     o.back = { from: o.stage, d: TODAY };   // встреча 17.12: заказы ходят между этапами в обе стороны — на доске видно «вернули из …»
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
@@ -2269,7 +2270,7 @@ function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
   sheet("Отменить запись?", [h("div", {}, "Неделя " + e.wk + " · " + l.item + " — " + fmtKg(e.kg) + ". Их обжаренное вернётся на склад.")],
     close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { c.log = c.log.filter(x => x !== e);
       Object.entries(e.use || {}).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) + x); move("roasted", k, x, "Отмена записи · Опт · " + c.name + " · нед. " + e.wk + " · " + l.item); });
-      if (e.box) Object.entries(e.box).forEach(([k, n]) => { BX().kinds[k].left += n; BX().log.unshift({ d: TODAY, kind: k, v: n, t: "Отмена записи · Опт · " + c.name }); });
+      if (e.box) boxBack(e.box, "Отмена записи · Опт · " + c.name);
       if (e.packs) wsPacks(c)[e.line] = (wsPacks(c)[e.line] || 0) + e.packs;
       close(); say("Отменено, зерно вернулось"); } }, "Отменить запись")]); }
 function wsBar(p) { return h("div", { class: "wsbar" }, h("i", { style: "width:" + p + "%" })); }
@@ -2458,6 +2459,7 @@ function boxLine(o) { const fmt = n => [n.small ? n.small + " мал." : "", n.l
     return { text: "Коробок списано " + c + (fmt(o.boxCalc) ? " (" + fmt(o.boxCalc) + ")" : "") + (sd && sd !== c ? " · фасовщик указал " + sd : ""), warn: !!(sd && sd !== c) }; }
   const n = boxNeedLines(o.lines0 || o.lines, o.customer), c = n.small + n.large; return c ? { text: "Коробок понадобится " + c + " (" + fmt(n) + ")", warn: false } : null; }
 function boxTake(n, text) { const B = BX(); ["small", "large"].forEach(k => { if (n[k] > 0) { B.kinds[k].left -= n[k]; B.log.unshift({ d: TODAY, kind: k, v: -n[k], t: text }); } }); }
+function boxBack(n, text) { ["small", "large"].forEach(k => { if (n[k] > 0) { BX().kinds[k].left += n[k]; BX().log.unshift({ d: TODAY, kind: k, v: n[k], t: text }); } }); }   // сборки не было — коробки на месте
 function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
   ST.orders.filter(o => ["new", "label", "pack"].includes(o.stage)).forEach(o => { const x = boxNeedLines(o.lines, o.customer); n.small += x.small; n.large += x.large; });
   WS().forEach(c => c.lines.forEach(l => { const k = boxKind(l.item); if (k) n[k] += Math.ceil(wsLeftLine(c, l) / boxCap(k, c.name)); }));
