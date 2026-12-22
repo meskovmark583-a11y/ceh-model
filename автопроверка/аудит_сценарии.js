@@ -527,5 +527,14 @@ await sc(b,'#д-отмена Пакеты 30 000 вместо 3 000 и лишн�
     mix();const k=ST.roasted['Смесь №4'];ST.roasted['Смесь №4']=5;S(/^отменить$/).click();S(/^Отменить$/,sh()).click();X.m3=shiftDone('packer').mixes.length;clr();ST.roasted['Смесь №4']=k;shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();render();X.closed=!!S(/^отменить$/);return X});
   eq(r.a,[30000,105000],'записали');eq(r.b,[0,0],'пакеты и начисление после отмены');eq(r.used,350,'израсходованные отменили');eq(r.m1,1,'смесь в смене');eq(r.m,[true,0],'зерно и смена после отмены');eq(r.m3,1,'отменили расфасованную смесь');eq(r.closed,false,'отмена после закрытия смены');});
 
+await sc(b,'#д-поломка Пожарили 3 из 9: днём спрашиваем про остаток, после 20:00 учитываем как есть; ночная — до 06:00; остаток не ждём ни в минусе, ни в «Хватит ли»',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||sh()).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.role='boss';ST.tab='rplan';const n='Колумбия Супремо',D='Беска|'+TODAY+'|p2',N='Беска|'+TODAY+'|p5';
+    const set=H=>{clr();ST.planHour=7;Object.assign(ST,ROASTSEED());ST.planPostOff=true;ST.planHour=H;render()},go=(k,b2)=>{factSheet(k);const L=sh().querySelectorAll('input');L[0].value=b2;L[1].value=b2*100;L[2].value=b2*82;S(/^Записать$/).click();const h=sh()&&sh().querySelector('h2').textContent;return h||null};
+    set(15);X.t=go(D,3);X.w=roastDue(n);S(/^Нет/).click();S(/^Записать$/).click();X.no=[roastDue(n),posClosed(ST.plan[D]),AUD()[0].act];X.neg=(ST.roasted[n]=-100,decisions().find(d=>d.t.includes(n)&&/минус/.test(d.t))||{}).sev;clr();
+    set(15);go(D,3);S(/^Да/).click();S(/^Записать$/).click();X.yes=roastDue(n);ST.planHour=20;X.after=roastDue(n);X.more=(clr(),go(D,6),posDone(ST.plan[D]));
+    set(20);X.late=[go(D,3),roastDue(n)];set(22);X.night=go(N,5);
+    set(15);const rows=[{k:D,cin:300,cout:246}];ST.plan[D].fact={n:9,inKg:900,outKg:738,green:n,takes:[[n,900]],byPlan:true,ts:nowTs()};cropsterApply(rows);askRest([D]);X.cr=!!sh();return X});
+  eq(r.t,'Остальное дожарим?','днём');eq(r.w,492,'пока не ответили');eq(r.no,[0,true,'roast.rest'],'«нет»');eq(r.neg,0,'минус должен стать срочным');eq([r.yes,r.after],[492,0],'«да»: до и после 20:00');eq(r.more,9,'дописать остальное после 20:00');eq(r.late,[null,0],'в 20:00 не спрашиваем');eq(r.night,'Остальное дожарим?','ночная в 22:00');ok(r.cr,'после Cropster днём не спросили');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -3886,7 +3886,16 @@ const shiftKeys = (M, d, sh) => Object.keys(ST.plan).filter(k => { const p = kpa
 const shiftBatches = (M, d, sh, skip) => shiftKeys(M, d, sh).filter(k => k !== skip).reduce((a, k) => a + (ST.plan[k].batches || 0), 0);
 const shCrew = (M, d, sh) => (ST.crew || {})[ckey(M, d, sh)] || {};
 const posDone = c => (c.fact && c.fact.n) || 0;
-const posClosed = c => !!c.fact && posDone(c) >= (c.batches || 1);
+// владелец 22.12: пожарили 3 из 9. Смена кончилась (Пробат и день — 20:00, ночь — 06:00) — как есть, так и учитываем; до конца смены — спрашиваем (off: сказали «не дожарим»)
+const nowS = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return TODAY + " " + (ST.planHour != null ? z(ST.planHour) + ":00" : z(d.getHours()) + ":" + z(d.getMinutes())); };
+const shiftEndS = k => posShift(ST.plan[k]) === "night" && !isBatch(kparts(k).m) ? addDays(kparts(k).d, 1) + " 06:00" : kparts(k).d + " 20:00";
+const posFull = c => !!c.fact && posDone(c) >= (c.batches || 1);
+const posClosed = c => posFull(c) || !!c.fact && posDone(c) > 0 && (!!c.fact.off || !!c.fact.end && nowS() >= c.fact.end);
+function askRest(ks) { const L = ks.filter(k => ST.plan[k] && ST.plan[k].fact && !posClosed(ST.plan[k])); if (!L.length) return; const pick = {}, box = h("div", { class: "stack" });
+  const draw = () => box.replaceChildren(...L.flatMap(k => { const c = ST.plan[k], n = c.batches - posDone(c); return [h("label", {}, cellTitle(k) + " · " + c.prod + ": пожарено " + posDone(c) + " из " + c.batches + ", осталось " + n + " (≈ " + fmtKg(leftKg(k)) + ")"), optRow([["yes", "Да, дожарим в эту смену"], ["no", "Нет — учесть, как есть"]], pick[k], v => { pick[k] = v; draw(); })]; })); draw();
+  sheet("Остальное дожарим?", [h("div", { class: "mut" }, "Смена ещё идёт. От ответа зависит, хватит ли кофе на заказы. После конца смены остаток перестанем ждать сами."), box], close => [h("button", { class: "b g", onclick: () => {
+    if (L.some(k => !pick[k])) return warn("Ответьте по каждой обжарке"); L.forEach(k => { const c = ST.plan[k]; if (pick[k] === "no" && c.fact) c.fact.off = true; });
+    audit("roast.rest", "Остаток обжарки: " + L.map(k => cellTitle(k) + " — " + posDone(ST.plan[k]) + " из " + ST.plan[k].batches + ", " + (pick[k] === "no" ? "не дожарим" : "дожарим")).join("; ")); close(); say("Записано"); } }, "Записать")]); }
 // Владелец 11.12: слот Беска = батчи по 100 кг зелёного; днём 9 батчей на слот (3 слота = 27), ночью 15 (2 слота = 30).
 // В слоте основной сорт + «+ сорт» со своим числом батчей; они вычитаются из батчей слота. Факт — сколько батчей пожарили по каждому сорту и причина, если меньше плана.
 const BATCH_KG = 100;
@@ -3902,7 +3911,7 @@ function cellParts(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod) 
   return slotParts(k).filter(x => x.n > 0).map(x => ({ prod: x.prod, kg: bKg(x.n), left: bKg(x.n) })); }
 function cellPlanKg(k) { const p = kparts(k), s = slotById(p.s), c = ST.plan[k] || {}; if (isPos(p.s)) return Math.round(posGreen(c) * NORM_YIELD / 100); return s ? bKg(slotCap(s)) : 0; }
 // сколько ещё ждём с ячейки: слот без факта — весь план; позиция — оставшиеся обжарки
-function leftKg(k) { const c = ST.plan[k]; if (!c || !c.prod) return 0; if (isPos(kparts(k).s)) return Math.round(Math.max(0, (c.batches || 0) - posDone(c)) * (c.batchKg || 0) * NORM_YIELD / 100); return c.fact ? 0 : cellPlanKg(k); }
+function leftKg(k) { const c = ST.plan[k]; if (!c || !c.prod) return 0; if (isPos(kparts(k).s)) return posClosed(c) ? 0 : Math.round(Math.max(0, (c.batches || 0) - posDone(c)) * (c.batchKg || 0) * NORM_YIELD / 100); return c.fact ? 0 : cellPlanKg(k); }
 function cellKg(k) { const c = ST.plan[k], p = kparts(k); if (!c || !c.prod || !(slotById(p.s) || isPos(p.s))) return 0; return (c.fact ? c.fact.outKg : 0) + (isPos(p.s) || !c.fact ? leftKg(k) : 0); }
 function slotGreen(k) { const c = ST.plan[k]; return c && c.fact ? c.fact.inKg : slotParts(k).reduce((a, x) => a + x.n * BATCH_KG, 0); }
 const weekCells = W => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.d >= W && p.d < addDays(W, 7) && ST.plan[k].prod && (slotById(p.s) || isPos(p.s)); });
@@ -3939,7 +3948,7 @@ function ROASTSEED() {
   plan[ckey("Беска", W, "a")].fact = { inKg: 300, outKg: 246, green: "Бразилия Сантос", parts: [{ prod: "Бразилия Сантос", n: 3, plan: 9, inKg: 300, outKg: 246, green: "Бразилия Сантос" }], why: "Поломка оборудования: меняли ремень барабана", ts: ago(190) };   // пример: 3 из 9 батчей
   plan[ckey("Беска", W, "c")].extra = [{ prod: "Робуста", n: 3 }];                       // пример «+ сорт» в дневном слоте
   if (plan[ckey("Беска", addDays(W, 1), "e")]) plan[ckey("Беска", addDays(W, 1), "e")].extra = [{ prod: "Колумбия Супремо", n: 4 }, { prod: "Кения АА", n: 3 }];   // ночью три сорта в слоте
-  plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170) };   // из 3 обжарок записаны 2
+  plan[ckey("Пробат", W, "p1")].fact = { n: 2, inKg: 48, outKg: 39, green: "Малабар", ts: ago(170), end: W + " 20:00" };   // из 3 обжарок записаны 2
   // владелец 13.12: у Беска не слоты, а обжарки по сменам (день 10–20, ночь 20–6) — «+», как у Пробата
   const crew = {};
   Object.keys(plan).filter(k => kparts(k).m === "Беска" && !isPos(kparts(k).s)).sort().forEach(k => {
@@ -3953,7 +3962,7 @@ function ROASTSEED() {
       if (same) { plan[same].batches += x.n; return; }
       let i = 1; while (plan[ckey("Беска", p.d, "p" + i)]) i++;
       const pos = { prod: x.prod, batches: x.n, batchKg: BATCH_KG, shift: sh, roaster: c.roaster || null, asst: c.asst || null };
-      if (fp) pos.fact = { n: fp.n, inKg: fp.inKg, outKg: fp.outKg, green: fp.green, ts: c.fact.ts, why: c.fact.why };
+      if (fp) pos.fact = { n: fp.n, inKg: fp.inKg, outKg: fp.outKg, green: fp.green, ts: c.fact.ts, why: c.fact.why, end: sh === "night" ? addDays(p.d, 1) + " 06:00" : p.d + " 20:00" };
       plan[ckey("Беска", p.d, "p" + i)] = pos; }); });
   const green = [["Бразилия Сантос", 5200], ["Колумбия Супремо", 3600], ["Робуста", 4800], ["Кения АА", 1900], ["Малабар", 140], ["Эфиопия Сидамо", 600], ["Мексика Чьяпас", 80], ["Декаф", 40]].map(([name, kg]) => ({ name, kg, owner: null }));
   green.push({ name: "Колумбия Супремо", kg: 400, owner: "Кофе-клуб / ек" });
@@ -4133,11 +4142,12 @@ function posView(k) {
     !isBatch(p.m) ? h("div", { class: "mut" }, "Смена: " + shiftName(posShift(c)) + " · обжарщик: " + (c.roaster ? sname(c.roaster) : "не назначен") + (c.asst ? " · ассистент: " + c.asst : "")) : null,
     c.ahead && !f ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Из них " + c.ahead + " б. — вперёд"), " (" + (c.aheadWhy || "в запас") + "). Поставлено само в свободные батчи смены — продолжением этой же обжарки. Нужны батчи под срочное — уберите «вперёд».") : null,
     f && f.why ? h("div", { class: "reqbox", style: "border-left:3px solid #c98a1e" }, h("b", {}, "Почему меньше плана: "), f.why) : null,
-    f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Записано обжарок " + posDone(c) + " из " + c.batches + ": загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (f.fixed ? " · исправлено" : "")))
+    f ? h("div", { class: "ocard", style: "margin:0" }, h("b", {}, "Записано обжарок " + posDone(c) + " из " + c.batches + ": загружено " + fmtKg(f.inKg) + " → получено " + fmtKg(f.outKg)), left > 0 && posClosed(c) ? h("div", { class: "mut" }, "Остальные " + left + " уже не ждём" + (f.off ? ": отметили «не дожарим»" : ": смена кончилась")) : null, h("div", { class: "mut" }, "Выход " + pct1(yldOf(f)) + " %" + (f.fixed ? " · исправлено" : "")))
       : h("div", { class: "mut" }, p.d > TODAY ? "Обжарки записываются в день позиции." : "Обжарки ещё не записаны.")],
     close => [h("button", { class: "b", onclick: close }, "Закрыть"),
       ST.role === "boss" && !f && c.ahead ? h("button", { class: "b", onclick: () => { c.batches -= c.ahead; delete c.ahead; delete c.aheadWhy; c.noAhead = true; close(); say("«Вперёд» убрано: " + c.batches + " б. освободилось под другое"); } }, "Убрать «вперёд»") : null,
       ST.role === "boss" && !f && p.d >= TODAY ? h("button", { class: "b", onclick: () => { close(); posSheet(k, null, null, true); } }, "Изменить") : null,
+      may && f && left > 0 && !posClosed(c) ? h("button", { class: "b", onclick: () => { close(); askRest([k]); } }, "Остальное дожарим?") : null,
       may && left > 0 ? h("button", { class: "b g", onclick: () => { close(); factSheet(k); } }, "Записать обжарки") : null,
       may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); fixSheet(k); } }, "Исправить") : null,
       may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); cancelFactSheet(k); } }, "Отменить") : null]);
@@ -4148,7 +4158,7 @@ function greenSelect(prod, cur) {
   return h("select", { "aria-label": "Из какого зелёного" }, list.map(g => h("option", { value: gkey(g), selected: gkey(g) === def }, gkey(g) + " — " + fmtKg(g.kg))));
 }
 function factSheet(k) {
-  const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posClosed(c))) return;
+  const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posFull(c))) return;   // остаток, который уже не ждём, всё равно можно дописать
   if (pos) return batchFactSheet(k);
   // 11.12: по каждому сорту слота — сколько батчей пожарили (по 100 кг зелёного) и сколько готового получили; меньше плана — причина
   const parts = slotParts(k).filter(x => x.n > 0), cap = slotCap(slotById(kparts(k).s));
@@ -4201,10 +4211,10 @@ function batchFactSheet(k) {
       else { if (a > g.kg) return warn("На складе только " + fmtKg(g.kg) + " зелёного «" + gkey(g) + "»"); g.kg = r2(g.kg - a); move("green", gkey(g), -a, "Обжарка · " + MM); takes = [[gkey(g), a]]; }
       ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + b); move("roasted", c.prod, b, "С обжарки · " + MM);
       const f = c.fact || { n: 0, inKg: 0, outKg: 0, green: bg ? "смесь в зелёном" : gkey(g), takes: [] }; const tk = (f.takes || []).map(x => [...x]); takes.forEach(([key, v]) => { const e = tk.find(x => x[0] === key); if (e) e[1] = r2(e[1] + v); else tk.push([key, v]); });
-      c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why }; wsSyncRoast(k);
+      c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why, end: shiftEndS(k), off: false }; wsSyncRoast(k);
       const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod); if (mine) EARN()[EARN().length - 1].pos = k;
       if (!isBatch(MM) && c.asst) earnAdd(kp.d, asstId(c.asst), "assistant", 1, MM + " · " + shiftName(posShift(c)) + " смена", "asst|" + kp.d + "|" + posShift(c) + "|" + c.asst);   // ассистенту — один раз за смену
-      close(); say((posClosed(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches) + " · начислено " + sname(who.value) + " " + rub(mine)); } }, "Записать")]);
+      close(); say((posFull(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches + (posClosed(c) ? ", остальное не ждём" : "")) + " · начислено " + sname(who.value) + " " + rub(mine)); render(); askRest([k]); } }, "Записать")]);
 }
 function fixSheet(k) {
   const c = ST.plan[k], f = c && c.fact; if (!f) return;
@@ -4530,7 +4540,7 @@ function coverTable() {
    Жарим накануне отгрузки (если не хватает на сегодня — сегодня). Занятые слоты не трогаем; зелёное списываем с учётом уже поставленного. */
 const PROBAT_KG = 20;
 const probatCap = () => { const m = mach("Пробат"); return Math.max(1, Math.floor((m && m.rate || 12) * 10 / (PROBAT_KG * NORM_YIELD / 100))); };   // батчей за день (10 ч) по «кг готового в час»
-const probUsed = d => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === d && isPos(p.s); }).reduce((a, k) => a + Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])), 0);
+const probUsed = d => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === d && isPos(p.s) && !posClosed(ST.plan[k]); }).reduce((a, k) => a + Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])), 0);
 function autoRoastPlan(mode) {
   const rows = coverByDay(); if (!rows.length) return { items: [], buy: [] };
   const days = rows[0].cells.map(c => c.d), Y = NORM_YIELD / 100, green = {}, items = [], buy = {}, usedSlot = {}, posN = {};
@@ -4795,7 +4805,7 @@ function cropsterApply(rows) { let n = 0;
     if (dIn) { const T = greenTakes(c, Math.abs(dIn)); T.forEach(([G, v]) => { const q = dIn > 0 ? -v : v; G.kg = r2(G.kg + q); move("green", gkey(G), q, "Cropster · подгонка · " + MM);
       const e = f.takes.find(x => x[0] === gkey(G)); if (e) e[1] = r2(e[1] - q); }); }
     if (dOut) { ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + dOut); move("roasted", c.prod, dOut, "Cropster · подгонка · " + MM); }
-    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true }; wsSyncRoast(r.k); n++;
+    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true, end: shiftEndS(r.k) }; wsSyncRoast(r.k); n++;
     // владелец 22.12: проведённое по плану оплачивается, когда цифры стали точными, — за день смены и по выходу из Cropster
     const p = kparts(r.k), sh = posShift(c), cr = shCrew(p.m, p.d, sh), ro = c.roaster || cr.roaster, as = c.asst || cr.asst;
     if (r.cout > 0 && earnAdd(p.d, ro, "roaster", r.cout, p.m + " · " + shiftName(sh) + " · " + c.prod + " · Cropster")) EARN()[EARN().length - 1].pos = r.k;
@@ -4818,7 +4828,7 @@ function odataSheet(W) {
             h("span", { class: "n " + (r.ours === r.one ? "ok" : "bad") }, r.ours === r.one ? "✓" : df != null ? (df > 0 ? "+" : "−") + fmtNum(Math.abs(df)) : r.ours == null ? "нет в журнале" : "нет в Cropster")]; })),
       h("div", { class: "mut" }, "Нажмите на позицию — откроется запись: там «Исправить» поправит факт и склад. Строки «нет в журнале» — обжарка есть в Cropster, а у нас не записана: внесите её в графике."),
       plan.length ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Проведено днём по плану: " + plan.length + " обжарок"), h("div", { class: "mut" }, "Подогнать под Cropster: разница по загрузке вернётся на склад зелёного (или спишется), разница по выходу — на склад готового."),
-        h("button", { class: "b g s", style: "margin-top:6px", onclick: () => { const n = cropsterApply(plan); document.querySelectorAll(".ov").forEach(x => x.remove()); say("Подогнано по Cropster: " + n); } }, "Подогнать по Cropster")) : null); };
+        h("button", { class: "b g s", style: "margin-top:6px", onclick: () => { const n = cropsterApply(plan); document.querySelectorAll(".ov").forEach(x => x.remove()); say("Подогнано по Cropster: " + n); render(); askRest(plan.map(r => r.k)); } }, "Подогнать по Cropster")) : null); };
   file.onchange = () => { if (file.files[0]) show("Файл «" + file.files[0].name + "»"); };
   box.append(h("div", { class: "mut" }, "Выгрузка обжарок из Cropster (загрузка и выход по каждой обжарке) за день или неделю. Файлом CSV/Excel; позже — по API Cropster."));
   sheet("Факт обжарки из Cropster · неделя " + isoWeek(W), [h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, file, h("button", { class: "b s", onclick: () => show("Cropster (демо)") }, "Получить из Cropster (демо)")), box],
