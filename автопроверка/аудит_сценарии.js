@@ -319,7 +319,7 @@ await sc(b,'#журнал Каждое действие — в журнале с
   eq(r.act,'order.edit','запись правки');eq(r.sid,'s6','кто правил');ok(/→/.test(r.text),'в записи нет «было → стало»: '+r.text);ok(r.ts,'нет времени');ok(r.hasAudTab,'нет журнала у директора');ok(r.inHist,'нет истории в заказе');ok(r.last,'последняя запись без сотрудника');});
 
 await sc(b,'#сводка Решения: заказ «ждёт зерно, а оно есть» возвращается одной кнопкой; срочные выше; кнопки ведут куда надо',async p=>{
-  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4)));row.querySelector('button.b').click();
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4))&&/ждёт зерно/.test(e.textContent));row.querySelector('button.b').click();
     const after=decisions().some(x=>/ждёт зерно, а оно/.test(x.t));ST.tab='sum';ST.dAll=true;render();const box=[...document.querySelectorAll('.dc')].find(e=>/коробки/.test(e.textContent));box.querySelector('button.b').click();
     return {sorted:D.every((x,i)=>!i||D[i-1].sev<=x.sev),gw:!!o.grainWait,after,tab:ST.tab,sec:ST.ssec,aud:AUD().some(e=>(e.ref||[]).includes(o.id)&&e.sid)}});
   ok(r.sorted,'порядок по срочности');eq(r.gw,false,'ожидание не снято');eq(r.after,false,'решение осталось в списке');eq([r.tab,r.sec],['store','box'],'куда ведут коробки');ok(r.aud,'снятие ожидания не в журнале');});
@@ -434,7 +434,7 @@ await sc(b,'#б-взять «Не грузим» нельзя взять ни и
   eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
 
 await sc(b,'#б-смесь Смесь, оплаченная вчера, сегодня второй раз в смену не идёт; незакрытая — идёт; откат коробок не завышает средний расход',async p=>{
-  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T15:00:00Z').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=(shiftOpen('packer')[0]||{R:{mixes:[]}}).R.mixes.length;
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T12:00:00').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=(shiftOpen('packer')[0]||{R:{mixes:[]}}).R.mixes.length;
     ST.shifts.unshift({id:1,day:y,role:'packer',crew:[],ts,kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:777.5']});X.closed=shiftDone('packer').mixes.length+shiftOpen('packer').length;
     let d=y;while(wdOf(d)>4)d=addDays(d,-1);const a=boxRate('small');BX().log.unshift({d,kind:'small',v:-50,t:'Сборка'},{d,kind:'small',v:50,t:'Откат сборки · № 1'});X.rate=boxRate('small')===a;return X});
   eq([r.open,r.closed],[1,0],'смесь в смене: не закрыта / закрыта вчера');ok(r.rate,'средний расход коробок вырос от отката');});
@@ -485,8 +485,8 @@ await sc(b,'#б-воскресенье Все экраны всех ролей �
 // ---------- решения владельца 22.12 («да» на вопросы проверки Б)
 await sc(b,'#д-кропстер Обжарка по плану подогнана по Cropster: обжарщику — за выход, ассистенту — смена один раз; повторная подгонка не платит дважды',async p=>{
   const r=await ev(p,()=>{const X={};ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
-    cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;return X});
-  ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,1,'смен ассистента');});
+    cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;X.sh=new Set(K.map(k=>posShift(ST.plan[k]))).size;return X});
+  ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,r.sh,'смен ассистента');});
 
 const nextDayHtml=async p=>{const html=require('fs').readFileSync(decodeURI(URL).replace('file://',''),'utf8').replace('const TODAY = "2026-11-02"','let TODAY = "2026-11-02"');await p.route('http://ceh.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));await p.goto('http://ceh.local/');await p.waitForTimeout(200);await ev(p,()=>{window.nextDay=()=>{TODAY=addDays(TODAY,1);ST.day=TODAY;ST.crews={};ST.detail=ST.open=null;render()}})};
 await sc(b,'#д-вчера Забыли закрыть смену: утром её закрывают — оплата за вчерашний день и один раз; директор видит строку; сегодняшняя смена отдельно',async p=>{
