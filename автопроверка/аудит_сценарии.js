@@ -433,5 +433,11 @@ await sc(b,'#б-взять «Не грузим» нельзя взять ни и
     const q=ST.orders.find(x=>x.doc.endsWith('3424'));q.admit='go';ST.open=null;ST.tab='plan';render();X.go=!!B('3424');return X});
   eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
 
+await sc(b,'#б-смесь Смесь, оплаченная вчера, сегодня второй раз в смену не идёт; незакрытая — идёт; откат коробок не завышает средний расход',async p=>{
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T15:00:00Z').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=shiftDone('packer').mixes.length;
+    ST.shifts.unshift({id:1,day:y,role:'packer',crew:[],ts,kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:777.5']});X.closed=shiftDone('packer').mixes.length;
+    let d=y;while(wdOf(d)>4)d=addDays(d,-1);const a=boxRate('small');BX().log.unshift({d,kind:'small',v:-50,t:'Сборка'},{d,kind:'small',v:50,t:'Откат сборки · № 1'});X.rate=boxRate('small')===a;return X});
+  eq([r.open,r.closed],[1,0],'смесь в смене: не закрыта / закрыта вчера');ok(r.rate,'средний расход коробок вырос от отката');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

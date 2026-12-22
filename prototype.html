@@ -1341,7 +1341,7 @@ function shiftDone(role) {
   const pk_ = code === "pack", full = ST.orders.filter(o => pk_ && o.packLast && o.packLast.day === TODAY && !closed.has("o:" + o.id))
     .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
   const parts = !pk_ ? [] : ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть" })).filter(x => (x.o.parts[+x.key.split(":")[2]].date === TODAY) && !closed.has(x.key)));
-  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !closed.has("m:" + m.id)).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
+  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !ST.shifts.some(x => x.role === role && x.keys.includes("m:" + m.id))).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
   const ticked = ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
   // расклейщица: заказы, которые сегодня ушли с расклейки, — наклейки = штук пачек
   const labels = role === "labeler" ? ST.orders.filter(o => o.labelLast && o.labelLast.day === TODAY && !closed.has("l:" + o.id)).map(o => ({ key: "l:" + o.id, o, pcs: o.labelLast.pcs })) : [];
@@ -2475,7 +2475,7 @@ function boxNeedOpen() { const n = { small: 0, large: 0 }, B = BX().kinds;
 // средний расход в день — по последним 10 рабочим дням; «хватит на N дней»; предупреждаем, когда дней осталось меньше, чем «за сколько предупредить»
 // средний расход на мелкие (обычные) заказы — опт сюда не входит, его считаем по его заказам
 function boxRate(k) { const B = BX(), D = []; for (let i = 1; i <= 21 && D.length < 10; i++) { const d = addDays(TODAY, -i); if (wdOf(d) < 5) D.push(d); }
-  const used = -B.log.filter(x => x.kind === k && x.v < 0 && D.includes(x.d) && !/^Опт/.test(x.t)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
+  const used = -B.log.filter(x => x.kind === k && (x.v < 0 || /^Откат/.test(x.t)) && D.includes(x.d) && !/^Опт/.test(x.t)).reduce((a, x) => a + x.v, 0); return D.length ? used / D.length : 0; }
 // владелец 13.12: считаем вперёд. Опт — по его заказам на будущие недели (по дням отгрузок: 15 т на следующей неделе — значит по 15 т);
 // мелкие заказы — по среднему расходу за прошлые 10 рабочих дней. День = средний расход + опт этого дня.
 function boxKnown(k) { const by = {}, B = BX().kinds, add = (d, n) => { if (n > 0) { const x = d < TODAY ? TODAY : d; by[x] = (by[x] || 0) + n; } };
