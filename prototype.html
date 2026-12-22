@@ -1261,6 +1261,7 @@ function editSheet(o) {
     close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
       const lines = draft.filter(l => l[0] && l[1] > 0);
+      if (ship.value && ship.value !== o.ship && ship.value < TODAY) return warn("Дата отгрузки уже прошла: выберите сегодня или позже");
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines), before = JSON.parse(JSON.stringify({ lines: o.lines, ship: o.ship, customer: o.customer, addr: o.addr, deliv: o.deliv, cz: o.cz, reqs: o.reqs }));
       if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines, n0 = o.need; needShift(o, l0, lines); o.lines = lines; const L = settleShort(o); o.lines = l0; o.need = n0; if (L.length) { say(shortMsg(L)); return; } }

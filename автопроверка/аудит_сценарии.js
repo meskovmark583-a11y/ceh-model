@@ -557,5 +557,10 @@ await sc(b,'#б-полночь Записали в 01:30 ночи: в отчёт
   const c=await b.newContext({timezoneId:'Europe/Moscow'}),q=await c.newPage();await q.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());await q.goto(URL);await q.waitForTimeout(300);
   const r=await q.evaluate(()=>{ST.moves.unshift({id:9.5,ts:new Date(TODAY+'T01:30:00').getTime(),kind:'roasted',sort:'Робуста',delta:1,text:'ночь'});const x=RSRC.moves.rows()[0];return [x['Дата']===TODAY,x['Время'],dmy(ST.moves[0].ts).slice(0,2)===TODAY.slice(8)]});await c.close();eq(r,[true,'01:30',true],'дата ночной записи');});
 
+await sc(b,'#б-дата Правка заказа: отгрузка в прошлом не сохраняется, просроченный с прежней датой правится',async p=>{
+  const r=await ev(p,()=>{const go=(o,v,q)=>{editSheet(o);const s=[...document.querySelectorAll('.sheet')].pop(),d=s.querySelector('input[type=date]');if(v)d.value=v;if(q){const i=s.querySelector('.erow input[type=number]');i.value=q;i.dispatchEvent(new Event('change',{bubbles:true}))}[...s.querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();const op=!!document.querySelector('.sheet');document.querySelectorAll('.ov').forEach(x=>x.remove());ST.locks={};return [o.ship,op]};ST.role='manager';render();
+    const o=ST.orders.find(x=>x.doc.endsWith('3355')),z=ST.orders.find(x=>x.doc.endsWith('3398')),s=z.ship;return {a:go(o,'2020-01-01'),c:go(o,addDays(TODAY,2)),z:go(z,null,'60'),s,q:z.lines[0][1],t:TODAY,n:addDays(TODAY,2)}});
+  eq(r.a,[r.t,true],'прошлая дата');eq(r.c,[r.n,false],'будущая');eq([r.z,r.q],[[r.s,false],60],'просроченный');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
