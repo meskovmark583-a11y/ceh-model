@@ -536,5 +536,9 @@ await sc(b,'#д-поломка Пожарили 3 из 9: днём спраши�
     set(15);const rows=[{k:D,cin:300,cout:246}];ST.plan[D].fact={n:9,inKg:900,outKg:738,green:n,takes:[[n,900]],byPlan:true,ts:nowTs()};cropsterApply(rows);askRest([D]);X.cr=!!sh();return X});
   eq(r.t,'Остальное дожарим?','днём');eq(r.w,492,'пока не ответили');eq(r.no,[0,true,'roast.rest'],'«нет»');eq(r.neg,0,'минус должен стать срочным');eq([r.yes,r.after],[492,0],'«да»: до и после 20:00');eq(r.more,9,'дописать остальное после 20:00');eq(r.late,[null,0],'в 20:00 не спрашиваем');eq(r.night,'Остальное дожарим?','ночная в 22:00');ok(r.cr,'после Cropster днём не спросили');});
 
+await sc(b,'#б-доработать Заказ вернули доработать: частью не сдаётся, целиком — зерно второй раз не списывается',async p=>{
+  await packUI(p,'3355');const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3355')),s=JSON.stringify(ST.roasted);doRollback(o,'pack',true);o.taker='packer';partialSheet(o,[{i:0,qty:1}]);const S=[...document.querySelectorAll('.sheet')].pop(),b=[...S.querySelectorAll('button')].find(x=>/Сохранить часть/.test(x.textContent));if(b)b.click();document.querySelectorAll('.ov').forEach(x=>x.remove());return [(o.parts||[]).length,JSON.stringify(ST.roasted)===s]});eq(r,[0,true],'частей / зерно на месте');
+  await ev(p,()=>{window.s0=JSON.stringify(ST.roasted)});eq(await packUI(p,'3355'),'ship','сдача целиком');ok(await ev(p,()=>JSON.stringify(ST.roasted)===window.s0),'зерно списано второй раз');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
