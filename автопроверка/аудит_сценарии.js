@@ -261,7 +261,7 @@ await sc(b,'#коробки О2: «+ клиент» и «убрать» в на�
   eq(r.afterCancel,r.was,'после «Отмена» настройки клиентов');eq(r.afterSave,r.n0+1,'после «Сохранить» клиентов');});
 
 await sc(b,'#смеси Смесь «в зелёном» (№4): нехватку жарят смесью, а не сортами; нет «смешать»; нехватка видна',async p=>{
-  const r=await ev(p,()=>{ST.roasted['Смесь №4']=0;ST.role='boss';const P=autoRoastPlan();const prods=[...new Set(P.items.map(x=>x.prod))];
+  const r=await ev(p,()=>{ST.planHour=12;render();ST.roasted['Смесь №4']=0;ST.role='boss';const P=autoRoastPlan();const prods=[...new Set(P.items.map(x=>x.prod))];
     ST.tab='rplan';render();const mixCells=[...document.querySelectorAll('.cvqc.mix, td.mixcell')].length,txt=document.getElementById('screen').innerText;
     const rows=coverByDay(),r4=rows.find(x=>x.name==='Смесь №4');return {prods,mixCells,hasRow:!!r4,short:!!(r4&&r4.firstShort),smesh:/смешать \d/.test(txt),rc:recipeOf('Смесь №4, СТМ, 1000 гр').mix}});
   ok(r.hasRow&&r.short,'нехватка Смеси №4 не видна в покрытии');ok(r.prods.includes('Смесь №4'),'автоплан не жарит Смесь №4 смесью: '+r.prods.join(', '));
@@ -317,6 +317,37 @@ await sc(b,'#журнал Каждое действие — в журнале с
     ST.role='boss';ST.tab='staff';ST.staffTab='audit';render();const txt=document.getElementById('screen').innerText;ST.detail=o.id;ST.tab='list';render();const hist=document.getElementById('screen').textContent;
     return {act:e.act,sid:e.sid,text:e.text,ts:!!e.ts,hasAudTab:/Каждое действие в приложении/.test(txt),inHist:/История действий/.test(hist)&&/Правка заказа/.test(hist),last:AUD()[0].sid}});
   eq(r.act,'order.edit','запись правки');eq(r.sid,'s6','кто правил');ok(/→/.test(r.text),'в записи нет «было → стало»: '+r.text);ok(r.ts,'нет времени');ok(r.hasAudTab,'нет журнала у директора');ok(r.inHist,'нет истории в заказе');ok(r.last,'последняя запись без сотрудника');});
+
+await sc(b,'#сводка Решения: заказ «ждёт зерно, а оно есть» возвращается одной кнопкой; срочные выше; кнопки ведут куда надо',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4)));row.querySelector('button.b').click();
+    const after=decisions().some(x=>/ждёт зерно, а оно/.test(x.t));ST.tab='sum';ST.dAll=true;render();const box=[...document.querySelectorAll('.dc')].find(e=>/коробки/.test(e.textContent));box.querySelector('button.b').click();
+    return {sorted:D.every((x,i)=>!i||D[i-1].sev<=x.sev),gw:!!o.grainWait,after,tab:ST.tab,sec:ST.ssec,aud:AUD().some(e=>(e.ref||[]).includes(o.id)&&e.sid)}});
+  ok(r.sorted,'порядок по срочности');eq(r.gw,false,'ожидание не снято');eq(r.after,false,'решение осталось в списке');eq([r.tab,r.sec],['store','box'],'куда ведут коробки');ok(r.aud,'снятие ожидания не в журнале');});
+
+await sc(b,'#сборка Фасовщик отмечает несколько заказов и берёт разом; чужие и уже взятые не выбираются',async p=>{
+  const r=await ev(p,()=>{ST.role='packer';ST.tab='plan';render();const free=()=>[...document.querySelectorAll('#screen input.pck')];const n=free().length;free()[0].click();free()[1].click();const sel=ST.sel.slice(),bar=document.querySelector('.selbar').innerText;
+    [...document.querySelectorAll('.selbar button')][0].click();return {n,sel,bar,t:sel.map(id=>ST.orders.find(o=>o.id===id).taker),tab:ST.tab,left:ST.sel.length,aud:AUD()[0]&&AUD()[0].sid}});
+  ok(r.n>=2,'нет галочек');eq(r.sel.length,2,'выбрано');ok(/2 заказа/.test(r.bar),'полоса: '+r.bar);eq(r.t,['packer','packer'],'взяты');eq([r.tab,r.left],['orders',0],'после взятия');ok(r.aud,'нет записи в журнале');});
+
+await sc(b,'#клиенты Ритм: замолчавший клиент найден, прогноз = заказано + ожидаем, прогноз не меняет план и заказы',async p=>{
+  const r=await ev(p,()=>{const pl=JSON.stringify(ST.plan),on=ST.orders.length;ST.role='boss';ST.tab='rep';ST.repTab='fc';render();const t=document.getElementById('screen').innerText;const s=cStat(clientsAll()['Кафе «Рассвет»']);
+    const rows=[...document.querySelectorAll('.fcr')].map(e=>{const n=x=>+x.replace(/[^\d]/g,'');return [n(e.querySelector('.row b:last-child').textContent),...e.querySelector('small').textContent.split('·').map(n)]});return {t:/Рассвет/.test(t),silent:s.silent,rows,same:pl===JSON.stringify(ST.plan)&&on===ST.orders.length}});
+  ok(r.t&&r.silent,'замолчавший не показан');eq(r.rows.length,3,'недель');r.rows.forEach(x=>eq(x[0],x[1]+x[2],'сумма недели'));ok(r.same,'прогноз изменил данные');});
+
+await sc(b,'#склад Нехватка на заказы и на план — раздельно; все сорта и всё зерно клиентов на месте',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.device='desk';ST.tab='store';ST.smode='stock';render();const t=document.getElementById('screen').innerText;const col=[...document.querySelectorAll('.sr2')].find(e=>/Колумбия/.test(e.textContent)).textContent;
+    return {col,own:ST.green.filter(g=>!g.owner&&!t.includes(g.name)).map(g=>g.name),toll:ST.green.filter(g=>g.owner&&!t.includes(g.owner)).map(g=>g.owner),box:/Коробки/.test(t)}});
+  ok(/на заказы хватает; на план обжарки не хватит/.test(r.col),'Колумбия: '+r.col);eq(r.own,[],'пропали сорта');eq(r.toll,[],'пропали клиенты');ok(r.box,'нет коробок');});
+
+await sc(b,'#обжарка Директор: «По клиентам» и «жарить вперёд» есть и на телефоне, и на компьютере; кнопка плана сверху',async p=>{
+  const r=await ev(p,()=>['phone','desk'].map(d=>{ST.device=d;ST.role='boss';ST.tab='rplan';ST.rsec='shifts';ST.rgroup='client';render();const S=document.getElementById('screen'),b=[...S.querySelectorAll('button')].find(x=>/Составить план по заказам/.test(x.textContent));const y=b.getBoundingClientRect().top-S.querySelector('.body').getBoundingClientRect().top;
+    const c=[...S.querySelectorAll('.ropt input[type=checkbox]')][0],was=!!ST.reserveOff;c.click();return [!!S.querySelector('.cwg'),y<400,!!ST.reserveOff!==was]}));
+  r.forEach((x,i)=>eq(x,[true,true,true],i?'компьютер':'телефон'));});
+
+await sc(b,'#сводка Собрали больше, чем есть по учёту: минус виден директору первым в «Решить сегодня»; список сортов сырья открывается со склада',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='pack'),n=Object.keys(autoNeed(o).m)[0];ST.roasted[n]=0;takeRoasted(o,{[n]:5},'На фасовку');const v=ST.roasted[n];ST.role='boss';ST.tab='sum';render();const d=decisions()[0],scr=document.getElementById('screen').innerText;
+    ST.tab='store';ST.smode='stock';render();const lk=[...document.querySelectorAll('#screen button')].find(x=>/Сорта сырья/.test(x.textContent));if(lk)lk.click();return {n,v,t:d.t,sev:d.sev,vis:/Склад в минусе/.test(scr),sh:!!lk&&/Сорта сырья/.test((document.querySelector('.sheet')||{}).innerText||'')}});
+  eq(r.v,-5,'остаток');ok(/в минусе/.test(r.t)&&r.t.includes(r.n),'первым стоит: '+r.t);eq(r.sev,0,'срочность');ok(r.vis,'не видно на экране');ok(r.sh,'список сортов сырья не открыть');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

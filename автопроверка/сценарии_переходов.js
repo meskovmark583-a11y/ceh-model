@@ -101,7 +101,7 @@ await sc(b,'Журнал: при передаче этапа записывае�
   await p.getByText('Все сотрудники').click();await p.getByText('Пётр Кузнецов').first().click();
   yes(!/НФНЛ-003355/.test(await p.locator('#screen').innerText()),'убранный из смены сотрудник получил чужое задание')});
 await sc(b,'Сотрудники: новый сотрудник, личная ссылка-приглашение, пустое имя не принимается #люди',async p=>{
-  await setRole(p,'boss','staff');await p.getByRole('button',{name:'Добавить сотрудника'}).click();
+  await setRole(p,'boss','staff');await p.getByRole('button',{name:'+ Добавить'}).click();
   await p.locator('.sheet').getByRole('button',{name:'Добавить'}).click();
   yes(await p.locator('.sheet .pill.bad').isVisible(),'нет сообщения о пустом имени');eq(await p.evaluate(()=>ST.staff.length),await p.evaluate(()=>STAFF0().length),'добавлен без имени');
   await p.locator('.sheet input').first().fill('Тест Тестов');await p.locator('.sheet .chip',{hasText:'Фасовщик'}).click();
@@ -114,7 +114,7 @@ await sc(b,'Сотрудники: раздел «Сотрудники» толь
   for(const r of ['labeler','packer','loader','manager']){await setRole(p,r,'list');yes(!/Сотрудники/.test(await p.locator('.tabbar, .side, nav').first().innerText().catch(()=>'')),r+' видит раздел «Сотрудники»')}
   await setRole(p,'boss','staff');yes(/Сотрудники/.test(await p.locator('#screen').innerText()),'директор не видит раздел «Сотрудники»')});
 await sc(b,'Сотрудники: без роли добавить нельзя; директору доступна роль директора #люди #роли',async p=>{
-  await setRole(p,'boss','staff');await p.getByRole('button',{name:'Добавить сотрудника'}).click();
+  await setRole(p,'boss','staff');await p.getByRole('button',{name:'+ Добавить'}).click();
   yes(await p.locator('.sheet .chip',{hasText:'Директор'}).count()>0,'директору не предложена роль директора');
   await p.locator('.sheet input').first().fill('Без Роли');await p.locator('.sheet').getByRole('button',{name:'Добавить'}).click();
   yes(/хотя бы одну роль/.test(await p.locator('.sheet').innerText()),'нет сообщения о роли');eq(await p.evaluate(()=>ST.staff.length),await p.evaluate(()=>STAFF0().length),'добавлен без роли')});

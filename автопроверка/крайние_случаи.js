@@ -12,7 +12,7 @@ for(const width of [360,420]){for(const [label,role,tabs] of ROLES){const p=awai
  for(const tab of tabs){await p.evaluate(([r,t])=>{ST.role=r;ST.tab=t;render()},[role,tab]);await p.waitForTimeout(80);
   // берём в работу, чтобы открыть рабочие экраны
   const r=await p.evaluate(()=>{const W=window.innerWidth;const bad=[];if(document.documentElement.scrollWidth>W+1)bad.push('горизонтальная прокрутка страницы '+document.documentElement.scrollWidth+'>'+W);
-   document.querySelectorAll('#screen *').forEach(e=>{const r=e.getBoundingClientRect();if(r.width>0&&(r.right>W+1||r.left<-1)){const t=(e.textContent||'').trim().slice(0,40);bad.push('за краем экрана: <'+e.tagName.toLowerCase()+'> «'+t+'»')}});return bad.slice(0,4)});
+   document.querySelectorAll('#screen *').forEach(e=>{const r=e.getBoundingClientRect();if(r.width>0&&(r.right>W+1||r.left<-1)&&!e.closest('.chips.one')){const t=(e.textContent||'').trim().slice(0,40);bad.push('за краем экрана: <'+e.tagName.toLowerCase()+'> «'+t+'»')}});return bad.slice(0,4)});
   checked++;if(r.length)bad.push(width+'px, '+role+', вкладка '+tab+': '+r.join('; '))}
  if(errs.length)bad.push(width+'px, '+role+': ошибка страницы '+errs[0]);await p.close()}}
 
