@@ -1632,16 +1632,21 @@ function needLeftTotals(orders) { const t = {}; orders.forEach(o => Object.entri
 // владелец 22.12: обжарка идёт днём, а данные о ней загружаются вечером — минус, который покроет сегодняшняя обжарка по графику, это не ошибка.
 // Сегодняшняя = заканчивается сегодня: дневная смена, Пробат и ночь, что кончилась утром. Ночь, которая только начнётся вечером, не считаем; факт внесён — ждать больше нечего.
 function roastDue(n) { return r2([...new Set([...weekCells(mondayOf(TODAY)), ...weekCells(mondayOf(addDays(TODAY, -1)))])].filter(k => roastEnd(k).slice(0, 10) === TODAY).reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0)); }
-function availR(n) { const v = r2((ST.roasted[n] || 0) + roastDue(n)); if (!isMixB(n)) return v; const rc = DEMO_BLEND[n], tot = Object.values(rc).reduce((a, x) => a + x, 0); return r2(v + Math.max(0, Math.min(...Object.entries(rc).map(([c, g]) => availR(c) * tot / g)))); }   // смесь можно домешать из сортов
-const minusOk = n => (ST.roasted[n] || 0) < -0.01 && availR(n) >= -0.01;   // минус, но сегодняшняя обжарка его закрывает
+// аудит 22.12: смесь собрали, а «Смешал» ещё не нажали — она в минусе, и её сорта уже обещаны ей: второй раз эти килограммы не даём
+const rawR = n => r2((ST.roasted[n] || 0) + roastDue(n));
+function mixDebt(c, skip) { return Object.keys(DEMO_BLEND).filter(B => B !== skip && isMixB(B) && DEMO_BLEND[B][c] && rawR(B) < 0).reduce((a, B) => a - rawR(B) * DEMO_BLEND[B][c] / Object.values(DEMO_BLEND[B]).reduce((x, v) => x + v, 0), 0); }
+function availR(n, forMix) { if (!isMixB(n)) return r2(rawR(n) - mixDebt(n, forMix)); const rc = DEMO_BLEND[n], tot = Object.values(rc).reduce((a, x) => a + x, 0); return r2(rawR(n) + Math.max(0, Math.min(...Object.entries(rc).map(([c, g]) => availR(c, n) * tot / g)))); }   // смесь можно домешать из сортов
+// проверка по строкам: каждая следующая видит остаток без предыдущих (в заказе и смесь, и её сорт)
+function overLines(L) { const keep = ST.roasted, out = []; ST.roasted = { ...keep }; try { L.slice().sort((a, b) => isMixB(a[0]) - isMixB(b[0])).forEach(([n, v]) => { const a = Math.max(0, availR(n)); if (v > a + 0.01) out.push([n, +v, a]); ST.roasted[n] = r2((ST.roasted[n] || 0) - v); }); } finally { ST.roasted = keep; } return out; }
+const minusOk = n => (ST.roasted[n] || 0) < -0.01 && (isMixB(n) ? availR(n) : rawR(n)) >= -0.01;   // минус, но сегодняшняя обжарка его закрывает
 // Собирают больше, чем есть по учёту вместе с сегодняшней обжаркой: не запрещаем, но спрашиваем причину — её увидит директор
 function overStock(o, m, go) {
-  const L = Object.entries(m).map(([n, v]) => [n, +v, Math.max(0, availR(n))]).filter(([, v, a]) => v > a + 0.01); if (!L.length) return go();
+  const L = overLines(Object.entries(m).map(([n, v]) => [n, +v])); if (!L.length) return go();
   let why = null; const txt = h("input", { class: "inl", placeholder: "Уточнение (необязательно)", "aria-label": "Уточнение" }), er = h("div", { class: "pill bad", style: "display:none" }, "Выберите причину"), box = h("div", { class: "chips" });
   const draw = () => box.replaceChildren(...["Обжарили сверх графика", "Обжарку ещё не внесли", "Приход не внесли", "Другое"].map(t => h("button", { class: "chip" + (why === t ? " on" : ""), onclick: () => { why = t; er.style.display = "none"; draw(); } }, t))); draw();
   sheet("Проверьте количество", [h("div", { class: "reqbox" }, L.map(([n, v, a]) => h("div", {}, h("b", {}, n), ": по учёту и графику на сегодня есть " + fmtKg(a) + ", вы собираете " + fmtKg(v)))), h("div", {}, "Если всё верно — выберите причину, заказ сдастся. Директор её увидит."), box, txt, er],
     close => [h("button", { class: "b", onclick: close }, "Назад"), h("button", { class: "b g", onclick: () => { if (!why) { er.style.display = ""; return; }
-      const t = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); (ST.overWhy = ST.overWhy || {}); L.forEach(([n]) => { ST.overWhy[n] = { t, doc: o.doc, d: TODAY }; });
+      const t = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); (ST.overWhy = ST.overWhy || {}); L.flatMap(([n]) => [n, ...Object.keys(DEMO_BLEND).filter(B => isMixB(B) && DEMO_BLEND[B][n] && ST.roasted[B] < 0)]).forEach(n => { ST.overWhy[n] = { t, doc: o.doc, d: TODAY }; });
       audit("stock.over", "Собрано больше, чем есть по учёту · № " + o.doc.slice(-4) + ": " + L.map(([n, v, a]) => n + " " + fmtKg(v) + " при " + fmtKg(a)).join("; ") + " · причина: " + t, [o.id]); close(); go(); } }, "Всё верно, сдать")]);
 }
 // Фасовка берёт готовое зерно со склада: списываем по сортам и запоминаем в заказе, чтобы при откате вернуть
@@ -1649,7 +1654,7 @@ function takeRoasted(o, m, why) { o.used = o.used || {}; Object.entries(m).forEa
 function returnRoasted(o, why) { Object.entries(o.used || {}).forEach(([n, v]) => { if (!(v > 0)) return; ST.roasted[n] = r2((ST.roasted[n] || 0) + v); move("roasted", n, v, why + " · заказ " + o.doc); }); o.used = null; }
 // Собранный заказ: списано должно быть ровно по его сырью. Если сырьё или состав поправили после сборки — докладываем со склада или возвращаем излишек.
 // аудит 18.12: правка уже собранного заказа не уводит готовое в минус — если доложить нечем, правка не сохраняется
-function settleShort(o) { const f = needFull(o, true), u = o.used || {}; return Object.keys(f).map(n => [n, r2((+f[n] || 0) - (u[n] || 0)), availR(n)]).filter(([, d, hv]) => d > 0.005 && d > hv + 0.005); }
+function settleShort(o) { const f = needFull(o, true), u = o.used || {}; return overLines(Object.keys(f).map(n => [n, r2((+f[n] || 0) - (u[n] || 0))]).filter(([, d]) => d > 0.005)); }
 const shortMsg = L => "На складе готового не хватает: " + L.map(([n, d, hv]) => n + " — нужно доложить " + fmtKg(d) + ", есть " + fmtKg(Math.max(0, hv))).join("; ") + ". Сначала обжарьте или поправьте склад.";
 function settleUsed(o, why) { const f = needFull(o, true), u = o.used || {}, more = {};
   new Set([...Object.keys(f), ...Object.keys(u)]).forEach(n => { const d = r2((+f[n] || 0) - (u[n] || 0)); if (d > 0) more[n] = d; else if (d < 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); u[n] = r2(u[n] + d); move("roasted", n, -d, "Возврат излишка · заказ " + o.doc); } });
@@ -2700,7 +2705,7 @@ function mixSheet(n, kg, orders) {
     h("div", { class: "reqbox" }, "Сорта уменьшатся, на столько же появится «смешано, ждёт фасовки». Не расфасовали сегодня — завтра фасуйте из смешанного, сорта второй раз не возьмутся.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const q = +inp.value || 0, pp = mixParts(n, q);
       if (!(q > 0)) return warn("Укажите, сколько смешали");
-      const short = pp.filter(([c, v]) => v > Math.max(0, availR(c)) + 0.001); if (short.length) return warn("Не хватает даже с сегодняшней обжаркой: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - Math.max(0, availR(c))))).join(", "));
+      const short = pp.filter(([c, v]) => v > Math.max(0, availR(c, n)) + 0.001); if (short.length) return warn("Не хватает даже с сегодняшней обжаркой: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - Math.max(0, availR(c, n))))).join(", "));
       pp.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) - v); move("roasted", c, -v, "В смесь " + n); });
       const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "));
       close(); say("Смешано " + fmtKg(sum) + " «" + n + "»"); } }, "Смешал")]);

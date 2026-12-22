@@ -403,5 +403,14 @@ await sc(b,'#смены «Хватит ли смен» и подсказка с�
     shiftsDetail(mondayOf(TODAY));X.d=/Розница · Бразилия Сантос/.test([...document.querySelectorAll('.sheet')].pop().textContent);return X},'('+ORD.toString()+')');
   eq(r.b,100,'батчей на 8200 кг смеси при выходе 82 %');ok(r.d,'в «Чего не хватает» нет сортов смеси');});
 
+await sc(b,'#склад Один килограмм сорта не обещается дважды: смеси, которую ещё не смешали, и заказу на сам сорт',async p=>{
+  const r=await ev(p,()=>{const X={},Z=()=>{ST.plan={};Object.keys(ST.roasted).forEach(k=>ST.roasted[k]=0);ST.roasted['Бразилия Сантос']=12;ST.roasted['Робуста']=100};ST.role='packer';
+    const ask=(m,why)=>{let went=false;overStock({doc:'Т-1',id:'x'},m,()=>{went=true});const a=!went;if(why&&a){const S=t=>[...document.querySelectorAll('.sheet button')].find(b=>t.test(b.textContent));S(/не внесли/).click();S(/Всё верно/).click()}document.querySelectorAll('.ov').forEach(x=>x.remove());return a};
+    Z();X.one=ask({'Натурал':10,'Бразилия Сантос':10});Z();X.fits=ask({'Натурал':10,'Бразилия Сантос':5});
+    Z();X.first=ask({'Натурал':15});ST.roasted['Натурал']=-15;X.ok1=minusOk('Натурал');X.second=ask({'Бразилия Сантос':12},true);ST.roasted['Бразилия Сантос']=0;X.why=!!((ST.overWhy||{})['Натурал']);
+    Z();ST.roasted['Натурал']=-15;const sh=mixSheet('Натурал',15,[]);[...document.querySelectorAll('.sheet button')].find(b=>/мешал/.test(b.textContent)).click();X.mixed=ST.roasted['Натурал'];return X});
+  eq(r.one,true,'в одном заказе смесь и сорт: 7 + 10 кг при 12 на складе — без вопроса');eq(r.fits,false,'7 + 5 кг при 12 — спрашивать не о чем');eq([r.first,r.ok1],[false,true],'первая сборка из смеси');
+  eq([r.second,r.why],[true,true],'сорт уже обещан смеси — нужна причина, и она видна у минуса смеси');ok(Math.abs(r.mixed)<0.2,'долг смеси можно закрыть: смешать те же сорта, осталось '+r.mixed);});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
