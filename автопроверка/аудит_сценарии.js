@@ -383,5 +383,16 @@ await sc(b,'#б-смена Заказ собран и в тот же день о
     const e=EARN().filter(x=>x.d===TODAY&&x.kind==='pack');const q=ST.orders.find(x=>x.stage==='pack'&&!x.lines0);q.parts=[{date:TODAY,crew:['s2'],lines:[['x',1,'шт']],pcs:1,kg:1,boxes:0}];return {st,kg:planKg(o),e:e.reduce((t,x)=>t+x.qty,0),lab:shiftDone('labeler').parts.length}});
   eq(r.st,'done','отгрузка');eq(r.e,r.kg,'кг в зарплате фасовщика');eq(r.lab,0,'в смене расклейщицы — части фасовщика');});
 
+await sc(b,'#б-откат «Сборки не было» и ошибочная расклейка: в смену и зарплату не идут; «собран, доработать» — остаётся; закрытую смену откатить нельзя',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const o=ST.orders.find(x=>x.doc.endsWith('3355')),pack=()=>{o.taker='packer';ST.open=o.id;render();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()},und=t=>{ST.role='packer';ST.tab='orders';ST.open=null;render();S(/Откатить назад/).click();S(t,sh()).click()};
+    X.a=shiftDone('packer').full.length;und(/доработать/);X.keep=shiftDone('packer').full.length;pack();und(/Сборки не было/);X.no=shiftDone('packer').full.length;
+    const l=ST.orders.find(x=>x.doc.endsWith('3431')),lab=()=>{l.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=l.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()};
+    lab();X.l1=shiftDone('labeler').labels.length;ST.open=null;render();S(/Откатить назад/).click();S(/^Откатить$/,sh()).click();X.l2=shiftDone('labeler').labels.length;
+    lab();ST.tab='list';render();S(/Завершить смену/).click();S(/Подтверждаю/,sh()).click();clr();ST.tab='orders';ST.open=null;render();X.closed=!!S(/Откатить назад/);
+    return X});
+  eq([r.a,r.keep,r.no],[1,1,0],'фасовка в смене: сдал / доработать / сборки не было');eq([r.l1,r.l2],[1,0],'расклейка в смене: сдала / откатила');eq(r.closed,false,'расклейщица откатывает после закрытия смены');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

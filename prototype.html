@@ -1267,6 +1267,9 @@ function rollbackSheet(o, to) {
       returnRoasted(o, "Возврат с фасовки (откат)");   // сборки не было: зерно возвращается на склад
       if (o.parts && o.parts.length) { o.partsOld = (o.partsOld || []).concat(o.parts); o.parts = null; o.acc = null; }   // заказ собирается заново целиком
     }
+    // проверка Б 22.12: сдали по ошибке — в итог смены и в зарплату эта сдача не идёт («собран, доработать» — остаётся: работа сделана)
+    if (!keep && stageIdx(to) <= stageIdx("pack")) o.packLast = null;
+    if (!keep && to === "label") o.labelLast = null;
     o.back = { from: o.stage, d: TODAY };   // встреча 17.12: заказы ходят между этапами в обе стороны — на доске видно «вернули из …»
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
@@ -1363,7 +1366,7 @@ function shiftSheet() {
       if (askH) return warn("Отметьте, с кем вы работали эту смену");
       ST.shifts.unshift({ id: Date.now(), day: TODAY, role: ST.role, crew, ts: nowTs(), kg, orders: R.full.length, parts: R.parts.length, mixes: R.mixes.map(m => [m.sort, m.kg]),
         rows: [...rows.map(x => ["№ " + x.o.doc.slice(-4), x.o.customer, x.what, x.kg]), ...R.opt.map(x => ["Опт", x.c.name, (x.c.lines.find(l => l.id === x.e.line) || {}).item, x.kg])], keys: [...rows.map(x => x.key), ...R.mixes.map(m => m.key), ...R.labels.map(x => x.key)], pcs, pay: Math.round(my * nP) });
-      R.full.forEach(x => { x.o.closedShift = true; }); R.opt.forEach(x => { x.e.closed = true; });
+      [["pack", R.full], ["label", R.labels]].forEach(([st, L]) => L.forEach(x => { (x.o.closedShift = x.o.closedShift || {})[st] = true; })); R.opt.forEach(x => { x.e.closed = true; });
       ids.forEach(id => { if (ST.role === "labeler") earnAdd(TODAY, id, "label", pcs / nP, "наклеено " + fmtNum(pcs) + (nP > 1 ? " на " + nP : ""));
         else { earnAdd(TODAY, id, "pack", kg / nP, "смена: фасовка " + fmtNum(kg) + " кг" + (nP > 1 ? " на " + nP : "")); if (mixKg) earnAdd(TODAY, id, "mix", mixKg / nP, "смешали обжаренное " + fmtNum(mixKg) + " кг" + (nP > 1 ? " на " + nP : "")); } }); R.parts.forEach(x => { x.o.parts[+x.key.split(":")[2]].closed = true; });
       if (ins.some(i => +i.value)) ST.grain.unshift({ day: TODAY, who: roleName(ST.role), rows: GRAINS.map((g, i) => [g, +ins[i].value || 0]) });
@@ -3074,7 +3077,7 @@ const VIEWS = {
     body.append(h("div", { class: "ph2" }, "Мои заказы · " + st.title), h("div", { class: "mut" }, "Только то, что вы взяли в работу. Здесь вносятся данные по заказу и заказ передаётся дальше."));
     if (ST.role === "packer" && todo.length > 1) togetherBlock(body, shiftPlan());      // владелец 12.12: взятые заказы — одинаковые сорта и смеси одной сборкой
     if (!todo.length) body.append(h("div", { class: "empty" }, "Вы пока ничего не взяли в работу.", h("br"), "Откройте «Лист», выберите заказ в вашем блоке и нажмите «Взять в работу»."));
-    const undo = ST.orders.filter(o => !o.closedShift && o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
+    const undo = ST.orders.filter(o => !(o.closedShift || {})[o.lastFrom] && o.lastBy === ST.role && o.lastFrom && stageIdx(o.lastFrom) + 1 === (o.stage === "done" ? STAGES.length : stageIdx(o.stage)));
     if (undo.length) { body.append(h("div", { class: "ph3" }, "Вы недавно передали (если отметили случайно)"), ...undo.map(o => h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + o.doc + " · " + o.customer), h("span", { class: "mut" }, "сейчас: " + stageTitle(o.stage))), h("div", { class: "acts" }, h("button", { class: "b s", onclick: () => rollbackSheet(o, o.lastFrom) }, "Откатить назад"))))); }
     todo.forEach(o => {
       const cur = o.f[code] || {};
