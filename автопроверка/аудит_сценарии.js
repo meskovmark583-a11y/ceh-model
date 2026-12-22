@@ -540,5 +540,11 @@ await sc(b,'#б-доработать Заказ вернули доработа�
   await packUI(p,'3355');const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3355')),s=JSON.stringify(ST.roasted);doRollback(o,'pack',true);o.taker='packer';partialSheet(o,[{i:0,qty:1}]);const S=[...document.querySelectorAll('.sheet')].pop(),b=[...S.querySelectorAll('button')].find(x=>/Сохранить часть/.test(x.textContent));if(b)b.click();document.querySelectorAll('.ov').forEach(x=>x.remove());return [(o.parts||[]).length,JSON.stringify(ST.roasted)===s]});eq(r,[0,true],'частей / зерно на месте');
   await ev(p,()=>{window.s0=JSON.stringify(ST.roasted)});eq(await packUI(p,'3355'),'ship','сдача целиком');ok(await ev(p,()=>JSON.stringify(ST.roasted)===window.s0),'зерно списано второй раз');});
 
+await sc(b,'#б-ставка Подняли ставку грузчику, расклейщице дали роль кладовщика, грузчику — фасовщика: начисленное за прошлые дни не меняется',async p=>{
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1),e=id=>{const z=payRows(PAY_FROM(),y).find(z=>z.x.id===id);return z?z.total:0},sh=()=>[...document.querySelectorAll('.sheet')].pop();ST.role='boss';ST.tab='staff';render();PAID();X.a=[e('s5'),e('s1')];
+    payRatesSheet();const L=[...sh().querySelectorAll('.payrl')].find(x=>/Грузчик/.test(x.textContent)).querySelector('input');L.value='6000';[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();X.b=e('s5');X.today=payRows(TODAY,TODAY).find(z=>z.x.id==='s5').total;
+    toggleRole(staffById('s1'),'keeper');toggleRole(staffById('s5'),'packer');X.c=[e('s5'),e('s1')];toggleRole(staffById('s1'),'keeper');X.d=e('s1');PAY().rates.pack=8;X.t=payRows(PAY_FROM(),y).find(z=>z.x.id==='s2').lines[0].t;return X});
+  ok(r.a[0]>100000,'у грузчика нет начислений');eq(r.b,r.a[0],'после новой ставки');eq(r.today,6000,'сегодня — по новой');eq(r.c,r.a,'после смены ролей');eq(r.d,r.a[1],'роль сняли');ok(/× 5 ₽/.test(r.t),'в строке не та ставка: '+r.t);});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -3359,6 +3359,7 @@ function addStaffSheet() {
     } }, "Добавить")]);
 }
 function toggleRole(x, k) {
+  if (!x.roleH || !x.roleH.length || x.roleH[x.roleH.length - 1].until !== TODAY) (x.roleH = x.roleH || []).push({ until: TODAY, roles: x.roles.slice() });
   const has = hasRole(x, k), title = (ROLES.find(r => r[0] === k) || [k, k])[1];
   if (has) {
     if (x.roles.length === 1) return say("У сотрудника должна остаться хотя бы одна роль");
@@ -3426,13 +3427,18 @@ function EARN0() { const E = [], R = PAY0().rates; let seed = 5; const rnd = () 
 const PAYPER = () => { const W = mondayOf(TODAY), m0 = TODAY.slice(0, 8) + "01", pm = new Date(m0 + "T12:00:00Z"); pm.setUTCMonth(pm.getUTCMonth() - 1); const pm0 = pm.toISOString().slice(0, 10), MN = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
   return [["week", "Эта неделя", W, addDays(W, 6)], ["prev", "Прошлая неделя", addDays(W, -7), addDays(W, -1)], ["pm", MN[pm.getUTCMonth()][0].toUpperCase() + MN[pm.getUTCMonth()].slice(1), pm0, addDays(m0, -1)], ["m", MN[+TODAY.slice(5, 7) - 1][0].toUpperCase() + MN[+TODAY.slice(5, 7) - 1].slice(1), m0, addDays(TODAY, 40).slice(0, 8) + "00"]]; };
 // рабочие дни 5/2 в периоде (до сегодня), минус пропуски
+// проверка Б 22.12: какая роль и ставка были в тот день — раньше новая ставка или роль меняли начисленное за все 60 дней
+const rolesAt = (x, d) => ((x.roleH || []).find(q => d < q.until) || x).roles;
+const rateAt = (r, d) => { const q = ((PAY().hist || {})[r] || []).find(z => d < z.until); return q ? q.rate : PAY().rates[r]; };
 const payDays52 = (sid, a, b) => { const D = []; for (let d = a; d <= b && d <= TODAY; d = addDays(d, 1)) if (schedWorks(sid, d) && !PAY().off[sid + "|" + d]) D.push(d); return D; };   // 16.12: по расписанию
+const ratesOf = L => [...new Set(L.map(e => e.rate))].sort((p, q) => p - q).map(fmtNum).join(" и ");
 function payRows(a, b) { const rows = [];
   ST.staff.forEach(x => { const r = x.roles[0], E = EARN().filter(e => e.sid === x.id && e.d >= a && e.d <= b), lines = [];
     const grp = k => E.filter(e => e.kind === k), sum = L => L.reduce((t, e) => t + e.sum, 0), qty = L => L.reduce((t, e) => t + e.qty, 0);
-    [["pack", "кг фасовки"], ["mix", "кг смешивания"], ["roaster", "кг обжарки"], ["label", "наклеек"]].forEach(([k, u]) => { const L = grp(k); if (L.length) lines.push({ t: fmtNum(Math.round(qty(L))) + " " + u + " × " + String(PAY().rates[k]).replace(".", ",") + " ₽", s: sum(L) }); });
-    { const L = grp("assistant"); if (L.length) lines.push({ t: L.length + " смен × " + fmtNum(PAY().rates.assistant) + " ₽", s: sum(L) }); }
-    if (r === "loader" || r === "keeper") { const D = payDays52(x.id, a, b); if (D.length) lines.push({ t: D.length + " смен × " + fmtNum(PAY().rates[r]) + " ₽ (5/2)", s: D.length * PAY().rates[r], d52: D }); }
+    [["pack", "кг фасовки"], ["mix", "кг смешивания"], ["roaster", "кг обжарки"], ["label", "наклеек"]].forEach(([k, u]) => { const L = grp(k); if (L.length) lines.push({ t: fmtNum(Math.round(qty(L))) + " " + u + " × " + ratesOf(L) + " ₽", s: sum(L) }); });
+    { const L = grp("assistant"); if (L.length) lines.push({ t: L.length + " смен × " + ratesOf(L) + " ₽", s: sum(L) }); }
+    { const G = {}; payDays52(x.id, a, b).forEach(d => { const q = rolesAt(x, d)[0]; if (q === "loader" || q === "keeper") { const v = rateAt(q, d) || 0; (G[q + v] = G[q + v] || { v, D: [] }).D.push(d); } });
+      Object.values(G).forEach(({ v, D }) => lines.push({ t: D.length + " смен × " + fmtNum(v) + " ₽ (5/2)", s: D.length * v, d52: D })); }
     if (r === "manager") lines.push({ t: PAY().rates.manager ? "оклад " + rub(PAY().rates.manager) + " в месяц" : "оклад не задан", s: 0, note: true });
     if (lines.length && r !== "boss") rows.push({ x, r, lines, total: lines.reduce((t, l) => t + l.s, 0), E }); });
   return rows.sort((p, q) => ROLES.findIndex(z => z[0] === p.r) - ROLES.findIndex(z => z[0] === q.r)); }
@@ -3533,6 +3539,7 @@ function payRatesSheet() { const R = PAY().rates, ins = {};
     ...Object.entries(PAYR).map(([k, [t, u]]) => h("label", { class: "payrl" }, h("span", {}, t, h("small", {}, u)), ins[k] = h("input", { class: "inl", type: "number", min: "0", step: k === "label" ? "0.1" : "1", inputmode: "decimal", value: R[k] ? String(R[k]) : "", placeholder: "не задано" })))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const v = {};
       for (const k of Object.keys(PAYR)) { const x = ins[k].value.trim() === "" ? 0 : parseFloat(ins[k].value.replace(",", ".")); if (!(x >= 0) || x > 1e6) return warn("Ставка — число от 0"); v[k] = x; }
+      ["loader", "keeper"].forEach(k => { if (v[k] === R[k]) return; const H = ((PAY().hist = PAY().hist || {})[k] = PAY().hist[k] || []); if (!H.length || H[H.length - 1].until !== TODAY) H.push({ until: TODAY, rate: R[k] }); });   // прошлые дни — по прежней ставке
       Object.assign(R, v); close(); render(); say("Ставки сохранены"); } }, "Сохранить")]); }
 /* ---- 16.12 владелец: расписание ведут сами сотрудники, не директор.
    Фасовщики, расклейщица, грузчик, кладовщик — график (4/3, 5/2, 2/2) и правка отдельных дней; у фасовщиков всё правит старший смены.
