@@ -4765,7 +4765,7 @@ function rplanBoss(body) {
       h("small", { class: "mut" }, "Дожарить " + N.needB + " батчей, свободно с людьми " + N.freeStaffed + (N.emptyCap ? ", в пустых сменах " + N.emptyCap : "")), h("button", { class: "b g", onclick: autoPlanSheet }, "Составить план по заказам"),
       wr.length ? h("details", {}, h("summary", { class: "mut" }, "Замечания: " + wr.length), h("ul", { class: "lines" }, wr.map(([k, t]) => h("li", {}, k ? cellTitle(k) + ": " + t : t)))) : null)); }
   // владелец 22.12: без переключателей — смены, «Хватит ли кофе» и итог недели одной страницей, листается
-  const more = () => { body.append(h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone(), h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W)); };
+  const more = () => { body.append(h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W), h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone()); };
   const opts = () => h("div", { class: "row ropt" }, isBatch(M) ? null : segRow([["", "По сортам"], ["client", "По клиентам"]], ST.rgroup || "", k => { ST.rgroup = k; }), isBatch(M) ? null : h("label", { class: "mut" }, h("input", { type: "checkbox", checked: !ST.reserveOff, onchange: e => { ST.reserveOff = !e.target.checked; render(); } }), " жарить вперёд в свободные батчи"));
   if (desk) { body.append(h("div", { class: "rbar" }, segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }), opts()));
     const th = h("thead", {}, h("tr", {}, h("th", {}, isBatch(M) ? "" : "Смена"), days.map(([t, d]) => h("th", { class: d === TODAY ? "t" : null }, t + " " + fmtD(d) + (d === TODAY ? " · сегодня" : "")))));
