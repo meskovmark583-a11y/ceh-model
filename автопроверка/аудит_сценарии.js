@@ -626,5 +626,9 @@ await sc(b,'#склад Один килограмм сорта не обещае
   eq(r.one,true,'в одном заказе смесь и сорт: 7 + 10 кг при 12 на складе — без вопроса');eq(r.fits,false,'7 + 5 кг при 12 — спрашивать не о чем');eq([r.first,r.ok1],[false,true],'первая сборка из смеси');
   eq([r.second,r.why],[true,true],'сорт уже обещан смеси — нужна причина, и она видна у минуса смеси');ok(Math.abs(r.mixed)<0.2,'долг смеси можно закрыть: смешать те же сорта, осталось '+r.mixed);});
 
+await sc(b,'#г-смена Расклейщица на телефоне: «Смена за … не закрыта» видна сразу, а не внутри свёрнутого отбора (сведение проверок Б и В)',async p=>{
+  const r=await ev(p,()=>['old','new'].map(k=>{setLook(k);ST.device='phone';ST.role='labeler';ST.tab='list';ST.orders.find(x=>x.stage==='pack').labelLast={day:addDays(TODAY,-1),pcs:120};render();
+    const e=[...document.querySelectorAll('#screen .reqbox')].find(x=>/не закрыта/.test(x.textContent));return !!e&&!e.closest('details')&&e.getBoundingClientRect().height>0}));eq(r,[true,true],'строка видна (старый и новый вид)');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
