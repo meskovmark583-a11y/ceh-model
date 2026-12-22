@@ -385,6 +385,14 @@ await sc(b,'#зелёное Смесь «в зелёном» берёт зелё
     X.store=[...el.querySelectorAll('.sr2')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
   eq(r.wk,[600,400],'на неделю нужно зелёного под 10 батчей смеси');ok(r.ww,'в замечаниях недели нет нехватки сорта смеси');eq(r.store,2,'склад директора: нехватка сортов смеси на заказы');});
 
+await sc(b,'#автоплан Автоплан говорит докупить зелёное, если оно уже занято графиком, и не считает своим снимаемый запас «вперёд»',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';const C='Колумбия Супремо',g=ST.green.find(x=>!x.owner&&x.name===C);add('a1',C,820,3);ST.orders=ST.orders.slice(-1);ST.roasted={};
+    ST.plan={};ST.plan['Беска|'+addDays(TODAY,5)+'|p1']={prod:C,batches:9,batchKg:100,shift:'day'};g.kg=1000;
+    const P=autoRoastPlan('eve'),n=P.items.filter(x=>x.prod===C).reduce((a,x)=>a+x.n*x.kg,0);X.kg=n;X.buy=(P.buy.find(x=>x[0]===C)||[0,0])[1];
+    g.kg=9000;ST.plan={};ST.plan['Беска|'+addDays(TODAY,1)+'|p1']={prod:C,batches:12,batchKg:100,shift:'day',ahead:11};const before=JSON.stringify(ST.plan);
+    X.soft=autoRoastPlan('eve').items.filter(x=>x.prod===C).reduce((a,x)=>a+x.n*x.kg,0);X.same=before===JSON.stringify(ST.plan);return X},'('+ORD.toString()+')');
+  ok(r.kg>=1000&&r.buy>=900,'зелёного 1000 кг, в графике уже 900, автоплан ставит ещё '+r.kg+', а докупить говорит '+r.buy);ok(r.soft>=800,'запас «вперёд» снимется, а план на него рассчитывает: ставит '+r.soft);eq(r.same,true,'расчёт меняет график');});
+
 await sc(b,'#решения «Сорвутся №…» называет и заказы со смесью, для которой не хватает сорта',async p=>{
   const r=await ev(p,ORD=>{const add=eval(ORD);ST.role='boss';ST.plan={};ST.roasted={};add('r1','Натурал',500,2);ST.orders=ST.orders.slice(-1);const n4=ST.orders[0].doc.slice(-4);
     return decisions().filter(d=>/не хватит/.test(d.t)).map(d=>d.s.includes(n4))},'('+ORD.toString()+')');

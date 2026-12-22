@@ -4411,7 +4411,9 @@ function coverTable() {
 const PROBAT_KG = 20;
 const probatCap = () => { const m = mach("Пробат"); return Math.max(1, Math.floor((m && m.rate || 12) * 10 / (PROBAT_KG * NORM_YIELD / 100))); };   // батчей за день (10 ч) по «кг готового в час»
 const probUsed = d => Object.keys(ST.plan).filter(k => { const p = kparts(k); return p.m === "Пробат" && p.d === d && isPos(p.s); }).reduce((a, k) => a + Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])), 0);
-function autoRoastPlan(mode) {
+function autoRoastPlan(mode) {   // аудит 22.12: запас «вперёд» при постановке снимается — считаем без него, иначе после «Поставить» снова нехватка
+  const keep = ST.plan; ST.plan = clone(keep); clearSoft(); try { return autoRoastPlan_(mode); } finally { ST.plan = keep; } }
+function autoRoastPlan_(mode) {
   const rows = coverByDay(); if (!rows.length) return { items: [], buy: [] };
   const days = rows[0].cells.map(c => c.d), Y = NORM_YIELD / 100, green = {}, items = [], buy = {}, usedSlot = {}, posN = {};
   ST.green.filter(g => !g.owner).forEach(g => { green[g.name] = (green[g.name] || 0) + g.kg; });
@@ -4449,6 +4451,9 @@ function autoRoastPlan(mode) {
           items.push({ d: dd, m: "Пробат", s: "p" + (100 + posN[dd]), prod: n, n: nb2, kg: PROBAT_KG, for: d }); } }
       if (nb > 0) over[n] = (over[n] || 0) + nb; }
   }));
+  // аудит 22.12: зелёное, которое уже занято графиком, второй раз не посчитано — чего не хватит на график вместе с новыми обжарками, говорим докупить
+  ST.green.filter(g => !g.owner).forEach(g => { const add = items.reduce((a, x) => a + x.n * x.kg * greenShare(x.prod, g.name), 0); if (add < 0.5) return;
+    const lack = greenBooked(g.name) + add - g.kg; if (lack > (buy[g.name] || 0) + 0.5) buy[g.name] = lack; });
   items.sort((a, b) => a.d.localeCompare(b.d) || a.m.localeCompare(b.m));
   return { items, buy: Object.entries(buy).map(([n, v]) => [n, Math.ceil(v / 10) * 10]), over: Object.entries(over) };
 }
