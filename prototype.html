@@ -5014,7 +5014,10 @@ function previewChanges() {
     h("div", { class: "reqbox" }, h("b", {}, "Что изменится"), h("ul", {}, h("li", {}, "Изменённый заказ уходит на допроверку: этап, который уже прошёл, проверяет и отвечает «готово». Если зерно уже списали при сборке — оно вернётся и спишется заново."), h("li", {}, "Отменённый заказ уходит из цеха и с графика; если его кто-то правил — правка снимается."), h("li", {}, "«Нужно на заказы» и «Хватит ли кофе» пересчитываются.")))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-      if (ch) { const l = ch.lines[li], was = l[1]; l[1] = was - 2; ch.ch1c = true; delete ST.locks[ch.id];
+      if (ch) { const l = ch.lines[li], was = l[1]; l[1] = was - 2; ch.ch1c = true;
+        if (ch.lines0) { const z = ch.lines0.find(x => x[0] === l[0]); if (z) z[1] -= 2; }   // частично собран: полный состав меняется вместе с остатком
+        Object.values(ch.pk || {}).forEach(q => { delete q[li]; }); ch.kgManual = false; ch.packsManual = false; recalcTotals(ch);   // отметка была за прежнее количество
+        delete ST.locks[ch.id];
         const done = ch.stage === "pack" ? "Расклейка" : null;
         if (done) { ch.hold = true; ch.problem = { reason: "Изменён в 1С", lines: [li], text: "Было " + l[0].split(",")[0] + " " + was + " шт, стало " + l[1] + " шт. Расклейка: проверьте и переделайте, потом «готово»", from: "label", by: "1С" }; }
         ST.xlog.unshift({ at: fmtD(TODAY) + " " + t, dir: "in", text: "№ " + ch.doc + " изменён в 1С" + (done ? " → допроверка: " + done : "") }); }

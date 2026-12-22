@@ -439,5 +439,11 @@ await sc(b,'#б-смесь Смесь, оплаченная вчера, сего
     let d=y;while(wdOf(d)>4)d=addDays(d,-1);const a=boxRate('small');BX().log.unshift({d,kind:'small',v:-50,t:'Сборка'},{d,kind:'small',v:50,t:'Откат сборки · № 1'});X.rate=boxRate('small')===a;return X});
   eq([r.open,r.closed],[1,0],'смесь в смене: не закрыта / закрыта вчера');ok(r.rate,'средний расход коробок вырос от отката');});
 
+await sc(b,'#б-1с Заказ изменили в 1С, когда он частично собран: собранное + остаток = новый состав; отметка изменённой позиции снята',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0);const o=changes1C().ch,li=0;ST.role='packer';ST.tab='orders';o.taker='packer';ST.open=o.id;render();
+    ST.roasted['Мексика Чьяпас']=100;partialSheet(o,[{i:li,qty:1}]);S(/Сохранить часть/).click();const j=o.lines.findIndex(l=>l[1]>2),full=pcs(o.lines0);o.taker='packer';o.lines.forEach((l,i)=>okLine(o,i,true));
+    ST.role='manager';ST.tab='x1c';ST.open=null;render();previewChanges();S(/Принять/).click();X.full=pcs(o.lines0)-full;X.sum=pcs(o.lines0)-pcs(o.lines)-pcs(o.parts.flatMap(x=>x.lines));X.pk=[pkGet(o,j).ok,pkGet(o,j===0?1:0).ok];X.pcs=+o.f.pack.pcs===pcs(o.lines)-o.lines[j][1];return X});
+  eq([r.full,r.sum],[-2,0],'состав: изменение / собранное + остаток');eq(r.pk,[false,true],'отметки');ok(r.pcs,'штуки в «Итого»');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
