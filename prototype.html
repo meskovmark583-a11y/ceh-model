@@ -1175,7 +1175,7 @@ function markDone(o, extraF) {
   const code = o.stage;
   const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
   if (shift) o.packLast = { ...shift, day: TODAY, crew: crewFor("pack"), kgAll: r2(Object.values(needLeft(o)).reduce((a, v) => a + v, 0)) };
-  if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || o.lines.reduce((t, l) => t + (l[2] === "шт" ? +l[1] || 0 : 0), 0) };
+  if (code === "label") o.labelLast = { day: TODAY, pcs: (parseFloat((extraF || {}).packs) || 0) + (o.lines0 ? (o.lacc || 0) : 0) || (o.lines0 || o.lines).reduce((t, l) => t + (l[2] === "шт" && !isKraft(l[0]) ? +l[1] || 0 : 0), 0) };   // мешки в крафте не клеим — и не платим
   if (code === "label" && o.lines0) { extraF = { ...(extraF || {}) }; extraF.packs = String((parseFloat(extraF.packs) || 0) + (o.lacc || 0)); o.lines = o.lines0; o.lines0 = null; o.lacc = null; }
   if (code === "pack") boxPack(o, boxNeedLines(o.lines, o.customer), shift.boxes, "Сборка · № " + o.doc.slice(-4));   // коробки на то, что собрали сейчас
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }

@@ -562,5 +562,9 @@ await sc(b,'#б-дата Правка заказа: отгрузка в прош
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),z=ST.orders.find(x=>x.doc.endsWith('3398')),s=z.ship;return {a:go(o,'2020-01-01'),c:go(o,addDays(TODAY,2)),z:go(z,null,'60'),s,q:z.lines[0][1],t:TODAY,n:addDays(TODAY,2)}});
   eq(r.a,[r.t,true],'прошлая дата');eq(r.c,[r.n,false],'будущая');eq([r.z,r.q],[[r.s,false],60],'просроченный');});
 
+await sc(b,'#б-крафт Расклейка заказа с крафт-мешками без вписанного числа: наклейки только за пачки; один крафт — 0',async p=>{
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3431')),B='Бразилия Сантос, СТМ, 1000 гр',M='Миндаль, СТМ, в крафт мешке, 10 кг',go=L=>{o.stage='label';o.f={};o.pk={};o.labelLast=null;o.lines=L;o.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=null;render();doneSheet(o);[...document.querySelectorAll('.sheet button')].find(x=>/Подтвердить/.test(x.textContent)).click();return [o.stage,shiftDone('labeler').labels.reduce((a,x)=>a+x.pcs,0)]};return [go([[B,5,'шт'],[M,2,'шт']]),go([[M,2,'шт']])]});
+  eq(r,[['pack',5],['pack',0]],'наклеек');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
