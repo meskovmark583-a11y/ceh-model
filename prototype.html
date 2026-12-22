@@ -901,6 +901,51 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 #screen .cvwrap tfoot td.bad{background:#C62F2A!important}
 #screen .rc.pb.rsv{outline:2px dashed #fff;outline-offset:-5px}
 #screen .znums div,#screen .zsum .znums div,#screen .swb{background:#F3F5F5}
+/* скругления: мягче (просьба владельца) */
+#screen .ocard,#screen details.ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .wsbar,#screen .dcl,#screen .stg3 button,#screen .rmore>summary,#screen .zwait>summary{border-radius:16px!important}
+#screen .tile,#screen .znums div{border-radius:12px!important}
+#screen .b,#screen .chip,#screen .shw,#screen .wss,#screen input,#screen select,#screen .srw{border-radius:11px!important}
+#screen .pill{border-radius:999px!important}
+#screen .badge{border-radius:9px}
+#screen .blk{border-radius:12px!important}
+#screen .tabbar button{border-radius:14px}
+#screen .rc.pb,#screen .rc,#screen .rc.empty{border-radius:10px!important}
+#screen table.rp thead th.t{border-radius:10px!important}
+#screen table.rp tbody th{border-radius:12px;border-bottom:4px solid #fff}
+#screen table.rp tbody td{border-bottom:1px solid #E3E8E9}
+#screen table.rp thead th{border-bottom:2px solid #E3E8E9}
+#screen .shf:before,#screen .shf i,#screen .shf:after{border-radius:4px}
+#screen .fchart .fbar{border-bottom:0;gap:3px}
+#screen .fchart .fbar i{border-radius:7px}
+#screen .fchart .fcol.t{border-radius:12px}
+#screen .fchart .fcol .fday,#screen .fchart .fcol.t .fday{border-radius:8px}
+#screen .fleg i,#screen .cvwrap .cvbar{border-radius:4px}
+#screen .cvwrap .cvbal.neg,#screen .cvarr{border-radius:999px}
+/* углы чуть скруглены (между «квадратным» и «пузатым») */
+#screen .ocard,#screen details.ocard,#screen .spanel,#screen .zcol,#screen .zstrip,#screen .fchart,#screen .twrap,#screen .cvwrap,#screen .wsbar,#screen .dcl,#screen .stg3 button,#screen .rmore>summary,#screen .zwait>summary,#screen .tile,#screen .znums div,#screen table.rp tbody th{border-radius:8px!important}
+#screen .b,#screen .chip,#screen .shw,#screen .wss,#screen input,#screen select,#screen .srw,#screen .blk,#screen .tabbar button,#screen .rc,#screen .rc.pb,#screen table.rp thead th.t,#screen .fchart .fcol.t,#screen .fchart .fcol .fday{border-radius:6px!important}
+#screen .fchart .fbar i,#screen .shf:before,#screen .shf i,#screen .shf:after{border-radius:3px}
+/* расписание: одна высота у людей смены и у обжарок — дни стоят в ряд */
+#screen table.rp .shw{display:flex;flex-direction:column;justify-content:center;width:100%;height:42px;overflow:hidden;line-height:1.3;padding:3px 8px}
+#screen table.rp .shn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen table.rp .rc.pb,#screen table.rp .rc.empty{height:66px!important;min-height:66px}
+/* расписание компактнее */
+#screen table.rp th,#screen table.rp td{padding:3px}
+#screen table.rp .shw{height:34px;font-size:11.5px;line-height:1.2;padding:2px 7px}
+#screen table.rp .stack,#screen table.rp .shc{gap:3px!important}
+#screen table.rp .rc.pb,#screen table.rp .rc.empty{height:46px!important;min-height:46px;padding:4px 7px}
+#screen table.rp .rc.pb b{font-size:12px;line-height:1.2;padding-right:32px}
+#screen table.rp .rc.pb small{font-size:10.5px;line-height:1.2}
+#screen table.rp .rc.pb .bn,#screen table.rp .rc.pb .bn:first-letter{font-size:13.5px}
+#screen table.rp .rc.pb .bn{top:auto;bottom:4px}
+#screen table.rp .rc.pb b{padding-right:0}
+#screen table.rp .rc.pb small{padding-right:34px}
+#screen table.rp .rc.empty{height:28px!important;min-height:28px}
+#screen table.rp .shf{padding-bottom:8px}
+#screen table.rp .shf span{font-size:11px}
+#screen table.rp .shf:before,#screen table.rp .shf i,#screen table.rp .shf:after{height:5px}
+/* узкий экран компьютера: названия переносятся — блоки чуть выше, чтобы текст не резался */
+@media (min-width:760px) and (max-width:1279px){#screen table.rp .rc.pb{height:60px!important;min-height:60px}#screen table.rp .shw{height:46px}#screen table.rp .rc.pb small{padding-right:0;white-space:normal}}
 </style>
 </head>
 <body>
@@ -4358,7 +4403,7 @@ function shiftsDetail(W) {
 function shiftCol(M, d, sh) {
   const ks = shiftKeys(M, d, sh), boss = ST.role === "boss", used = ks.reduce((a, k) => a + (ST.plan[k].batches || 0), 0), cap = BESKA_CAP[sh], cr = shCrew(M, d, sh);
   const who = [cr.roaster ? sshort(cr.roaster) : null, cr.asst || null].filter(Boolean).join(" + ");
-  return h("div", { class: "shc" }, h("button", { class: "shw" + (who ? "" : " no"), disabled: !boss || d < TODAY, onclick: () => roastCrewSheet(M, d, sh) }, who || (ks.length ? "обжарка стоит, обжарщик не назначен" : "люди не назначены")),
+  return h("div", { class: "shc" }, h("button", { class: "shw" + (who ? "" : " no"), disabled: !boss || d < TODAY, onclick: () => roastCrewSheet(M, d, sh) }, (who && String(who).split(" + ").map(n => h("span", { class: "shn" }, n))) || (ks.length ? "обжарка стоит, обжарщик не назначен" : "люди не назначены")),
     ...(ST.rgroup === "client" ? clientBlocks(ks) : ks.map(k => posBox(k, d))), boss && d >= TODAY && used < cap ? (ST.rgroup === "client" ? h("button", { class: "rc empty shp", onclick: () => blockSheet(M, d, sh) }, "+ блок клиента") : h("button", { class: "rc empty shp", onclick: () => posSheet(null, M, d, false, sh) }, "+ обжарка")) : null,
     h("div", { class: "shf" + (used > cap ? " bad" : "") }, h("i", { style: "width:" + Math.min(100, used / cap * 100) + "%" }), h("span", {}, used + " из " + cap + " б.")));
 }
