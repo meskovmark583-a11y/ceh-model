@@ -1274,17 +1274,30 @@ function editSheet(o) {
       unlock(o, tk); close(); say("Заказ исправлен"); } }, "Сохранить")]);
   guardSheet(o, tk, ovE);
 }
+// что остаётся за заказом после отката последней сдачи: собранное частями (null — частями собрано всё)
+function partsKept(o) {
+  const got = {}, used = {}, box = { small: 0, large: 0, said: 0 }; let pcs = 0;
+  o.parts.forEach(p => { pcs += p.pcs; p.lines.forEach(l => { got[l[0]] = (got[l[0]] || 0) + l[1]; }); Object.entries(autoNeed({ lines: p.lines }).m).forEach(([n, v]) => { used[n] = r2((used[n] || 0) + v); });
+    const b = boxNeedLines(p.lines, o.customer); box.small += b.small; box.large += b.large; box.said += +p.boxes || 0; });
+  const rem = []; o.lines.forEach(l => { const x = Math.min(l[1], got[l[0]] || 0); got[l[0]] = (got[l[0]] || 0) - x; if (l[1] > x) rem.push([l[0], l[1] - x, l[2]]); });
+  return rem.length && !Object.values(got).some(v => v > 0) ? { rem, used, box, pcs } : null;
+}
 function rollbackSheet(o, to) {
   if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
   const go = keep => () => {
-    if (stageIdx(to) <= stageIdx("pack") && o.used && !keep) {
+    const P = !keep && to === "pack" && o.parts && o.parts.length ? partsKept(o) : null;
+    if (P) {   // владелец 07.12: собранное частями — «как печать»: пачки на полке, за них платят; возвращаем только последнюю сдачу
+      Object.entries(o.used || {}).forEach(([n, v]) => { const x = r2(v - (P.used[n] || 0)); if (x > 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) + x); move("roasted", n, x, "Возврат с фасовки (откат последней сдачи) · заказ " + o.doc); o.used[n] = r2(v - x); } });
+      if (o.boxCalc) { boxBack({ small: o.boxCalc.small - P.box.small, large: o.boxCalc.large - P.box.large }, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = P.box; }
+      o.lines0 = o.lines; o.lines = P.rem; o.acc = { pcs: P.pcs, boxes: P.box.said }; o.f.pack = {}; o.pk = { ...(o.pk || {}), pack: {} };
+    } else if (stageIdx(to) <= stageIdx("pack") && o.used && !keep) {
       returnRoasted(o, "Возврат с фасовки (откат)");   // сборки не было: зерно возвращается на склад
       if (o.parts && o.parts.length) { o.partsOld = (o.partsOld || []).concat(o.parts); o.parts = null; o.acc = null; }   // заказ собирается заново целиком
     }
     // проверка Б 22.12: сдали по ошибке — в итог смены и в зарплату эта сдача не идёт («собран, доработать» — остаётся: работа сделана)
     if (!keep && stageIdx(to) <= stageIdx("pack")) o.packLast = null;
     if (!keep && to === "label") o.labelLast = null;
-    if (!keep && stageIdx(to) <= stageIdx("pack") && o.boxCalc) { boxBack(o.boxCalc, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = null; }
+    if (!P && !keep && stageIdx(to) <= stageIdx("pack") && o.boxCalc) { boxBack(o.boxCalc, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = null; }
     o.back = { from: o.stage, d: TODAY };   // встреча 17.12: заказы ходят между этапами в обе стороны — на доске видно «вернули из …»
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
@@ -1295,7 +1308,7 @@ function rollbackSheet(o, to) {
   sheet("Откатить заказ № " + o.doc, [effects("rollback", o), h("div", {}, "Заказ вернётся с этапа «" + stageTitle(o.stage) + "» на этап «" + stageTitle(to) + "»."),
     packed ? h("div", { class: "reqbox" }, h("b", {}, "На сборку этого заказа уже списано зерно: " + kg),
       h("div", {}, "Почему откатываем?"),
-      h("div", { class: "mut" }, "• Отметили «собрано» по ошибке, сборки не было — зерно вернётся на склад."),
+      h("div", { class: "mut" }, "• Отметили «собрано» по ошибке, сборки не было — зерно вернётся на склад." + (o.parts && o.parts.length && partsKept(o) ? " Сданное раньше частями остаётся собранным: вернётся только последняя сдача." : "")),
       h("div", { class: "mut" }, "• Заказ собран, но его надо доработать (переупаковать, исправить, досложить) — зерно остаётся за заказом, на склад не возвращается. При повторной сдаче спишется только разница, если состав поменяли.")) : h("div", { class: "mut" }, "Используйте, если статус отметили случайно.")],
     close => packed ? [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: go(false) }, "Сборки не было — вернуть зерно"), h("button", { class: "b g", onclick: go(true) }, "Собран, доработать — зерно оставить")]
       : [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: go(false) }, "Откатить")]);

@@ -459,5 +459,15 @@ await sc(b,'#б-правка Директор поправил сырьё, по�
     const o=ST.orders.find(x=>x.doc.endsWith('3381'));edit(o,0,'100');X.a={...o.need};edit(o,0,'400');X.b={...o.need};return X});eq(r.a,{'Бразилия Сантос':108,'Робуста':112},'сырьё после 400 → 100');eq(r.b,{'Бразилия Сантос':408,'Робуста':112},'вернули 400');
   await packUI(p,'3355');const z=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop();const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='manager';render();editSheet(o);const q=sh().querySelector('.erow input[type=number]');q.value='46';q.dispatchEvent(new Event('change',{bubbles:true}));[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();return [zPcs(o),planPcs(o)]});eq(z,[56,56],'пачек у грузчика / по заказу');});
 
+await sc(b,'#б-части Часть собрала прошлая смена и закрылась, остаток сдали по ошибке: откат возвращает только остаток, часть остаётся собранной и оплачивается один раз',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});const snap=()=>[ST.roasted['Бразилия Сантос'],ST.roasted['Робуста'],BX().kinds.large.left];
+    const close=()=>{clr();ST.role='packer';ST.tab='plan';ST.open=null;render();S(/Завершить смену|Закрыть смену/).click();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click()};
+    const full=()=>{o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click()};
+    ST.role='packer';o.taker='packer';partialSheet(o,[{i:1,qty:50}]);S(/Сохранить часть/,sh()).click();close();const s1=snap();full();const s2=snap();ST.open=null;render();S(/Откатить назад/).click();X.txt=/только последняя сдача/.test(sh().innerText);S(/Сборки не было/,sh()).click();
+    X.back=JSON.stringify(snap())===JSON.stringify(s1);X.o=[o.stage,pcs(o.lines),pcs(o.lines0),o.parts.length,o.used['Робуста'],o.acc.pcs];full();X.again=JSON.stringify(snap())===JSON.stringify(s2);X.end=[o.stage,pcs(o.lines),o.f.pack.pcs];close();
+    X.paid=EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.qty,0);return X});
+  ok(r.txt,'в окне не сказано, что вернётся');ok(r.back,'после отката склад не как после части');eq(r.o,['pack',460,510,1,50,50],'заказ после отката');ok(r.again,'после новой сдачи склад другой');eq(r.end,['ship',510,'510'],'сдан снова');eq(r.paid,510,'кг в зарплате');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
