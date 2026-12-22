@@ -428,7 +428,7 @@ await sc(b,'#б-факт2 Обжарщик записал, отменил, за�
   eq(r.a,[33,165],'записал');eq(r.b,[0,0],'после отмены');eq(r.c,[32.5,162.5],'записал двумя частями');eq(r.d,[30,150],'после исправления');eq(r.f,30,'факт');});
 
 await sc(b,'#б-взять «Не грузим» нельзя взять ни из плана, ни по сортам; отметили заказ, а он ушёл на допроверку — «Взять и собрать» его не берёт',async p=>{
-  const r=await ev(p,()=>{const X={},t=()=>document.getElementById('screen').innerText,B=d=>[...document.querySelectorAll('#screen input.pck')].find(e=>e.getAttribute('aria-label').includes(d));ST.role='packer';ST.tab='plan';render();X.stop=t().includes('3424');X.srt=Object.values(sortLines()).flat().some(x=>x.o&&x.o.admit==='stop');
+  const r=await ev(p,()=>{const X={},t=()=>document.getElementById('screen').innerText,B=d=>[...document.querySelectorAll('#screen input.pck')].find(e=>e.getAttribute('aria-label').includes(d));ST.planHour=12;Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Колумбия Супремо':2000,'Смесь №2':500,'Смесь №4':500});ST.role='packer';ST.tab='plan';render();X.stop=t().includes('3424');X.srt=Object.values(sortLines()).flat().some(x=>x.o&&x.o.admit==='stop');
     B('3355').click();B('3430').click();X.n=ST.sel.length;const o=ST.orders.find(x=>x.doc.endsWith('3430'));o.hold=true;o.problem={reason:'Изменён в 1С',from:'label',by:'1С',text:''};render();[...document.querySelectorAll('.selbar button')][0].click();X.tk=[o.taker,ST.orders.find(x=>x.doc.endsWith('3355')).taker];
     const q=ST.orders.find(x=>x.doc.endsWith('3424'));q.admit='go';ST.open=null;ST.tab='plan';render();X.go=!!B('3424');return X});
   eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
@@ -484,7 +484,7 @@ await sc(b,'#б-воскресенье Все экраны всех ролей �
 
 // ---------- решения владельца 22.12 («да» на вопросы проверки Б)
 await sc(b,'#д-кропстер Обжарка по плану подогнана по Cropster: обжарщику — за выход, ассистенту — смена один раз; повторная подгонка не платит дважды',async p=>{
-  const r=await ev(p,()=>{const X={};ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
+  const r=await ev(p,()=>{const X={};ST.planHour=12;ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
     cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;X.sh=new Set(K.map(k=>posShift(ST.plan[k]))).size;return X});
   ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,r.sh,'смен ассистента');});
 
