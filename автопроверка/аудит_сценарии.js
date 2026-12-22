@@ -469,5 +469,10 @@ await sc(b,'#б-части Часть собрала прошлая смена �
     X.paid=EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.qty,0);return X});
   ok(r.txt,'в окне не сказано, что вернётся');ok(r.back,'после отката склад не как после части');eq(r.o,['pack',460,510,1,50,50],'заказ после отката');ok(r.again,'после новой сдачи склад другой');eq(r.end,['ship',510,'510'],'сдан снова');eq(r.paid,510,'кг в зарплате');});
 
+await sc(b,'#б-допуск Менеджер менял допуск — фасовщик в истории заказа этого не видит, менеджер видит',async p=>{
+  await ev(p,()=>{ST.role='manager';ST.tab='list';ST.detail=ST.orders.find(o=>o.doc.endsWith('3355')).id;render()});await p.selectOption('#screen select[aria-label=Допуск]','noship');await p.selectOption('#screen select[aria-label=Допуск]','go');await ev(p,()=>{audTick();ST.toast=null;render()});
+  const t=()=>ev(p,()=>document.getElementById('screen').textContent);ok(/«Допуск: Сборка без отгрузки»/.test(await t()),'менеджер не видит историю допуска');
+  await ev(p,()=>{ST.role='packer';ST.detail=ST.orders.find(o=>o.doc.endsWith('3355')).id;render()});ok(!/Допуск|Сборка без отгрузки/.test(await t()),'фасовщик видит допуск');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

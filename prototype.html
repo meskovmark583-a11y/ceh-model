@@ -1639,7 +1639,7 @@ const VIEWS_DETAIL = function (body) {
     vals.length ? [h("div", { class: "ph3" }, "Внесено цехом"), h("div", { class: "ocard" }, vals.map(v => h("div", {}, v)))] : null,
     BX().byClient && BX().byClient[o.customer] ? h("div", { class: "mut" }, "📦 Маленькая коробка у этого клиента — " + String(BX().byClient[o.customer].small).replace(".", ",") + " кг") : null,
     (o.hist || []).length ? [h("div", { class: "ph3" }, "Этапы"), h("div", { class: "ocard" }, o.hist.map(e => h("div", { class: "mut" }, fmtD(e[0]) + " — " + (e[1] === "done" ? "Готово" : stageTitle(e[1])))))] : null));
-  { const L = AUD().filter(e => (e.ref || []).includes(o.id)); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
+  { const L = AUD().filter(e => (e.ref || []).includes(o.id) && (isMgr() || !/Допуск|Разрешить погрузку/.test(e.text))); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
 };
 
