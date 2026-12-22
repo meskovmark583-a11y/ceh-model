@@ -553,5 +553,9 @@ await sc(b,'#б-рецепт Рецептуру сменили после час
     const q=ST.orders.find(x=>x.doc.endsWith('3355')),i2=q.lines.findIndex(l=>/Колумбия/.test(l[0]));q.taker='packer';ST.open=q.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();ST.rcOver[q.lines[i2][0]]={parts:[['Робуста',1]]};X.q=edGrain(q);const w2=clone(q.lines);q.lines[i2][1]=5;X.q1=edGrain(q);q.lines=w2;doRollback(q,'pack',false);X.no=needLeft(q)['Робуста'];return X});
   eq(r.left,{'Кения АА':100,'Робуста':110},'осталось взять');eq(r.end,[300,100],'списано после сдачи: старый и новый сорт');eq(r.ed,[['Кения АА',-1]],'правка на 1 пачку');eq(r.q,[],'разница на ровном месте');eq(r.q1,[['Колумбия Супремо',-1]],'правка собранного');eq(r.no,6,'после «сборки не было» — новая рецептура');});
 
+await sc(b,'#б-полночь Записали в 01:30 ночи: в отчёте и в журнале склада — сегодняшняя дата',async p=>{
+  const c=await b.newContext({timezoneId:'Europe/Moscow'}),q=await c.newPage();await q.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());await q.goto(URL);await q.waitForTimeout(300);
+  const r=await q.evaluate(()=>{ST.moves.unshift({id:9.5,ts:new Date(TODAY+'T01:30:00').getTime(),kind:'roasted',sort:'Робуста',delta:1,text:'ночь'});const x=RSRC.moves.rows()[0];return [x['Дата']===TODAY,x['Время'],dmy(ST.moves[0].ts).slice(0,2)===TODAY.slice(8)]});await c.close();eq(r,[true,'01:30',true],'дата ночной записи');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

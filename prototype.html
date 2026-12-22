@@ -2963,7 +2963,7 @@ const RSRC = {
       "Проблема": o.problem ? o.problem.reason : "", "Просрочен": o.ship < TODAY && o.stage !== "done" ? "да" : "" }; }) },
   lines: { t: "Позиции заказов", date: "Отгрузка", rows: () => ST.orders.flatMap(o => (o.lines0 || o.lines).map(l => ({ "№ заказа": o.doc, "Клиент": o.customer, "Отгрузка": o.ship, "Этап": stageTitle(o.stage),
     "Позиция": l[0], "Сорт": Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0], "Количество": +l[1], "Ед.": l[2], "Вес, кг": r2((wOf(l[0]) || 0) * l[1]) }))) },
-  moves: { t: "Движение зерна", date: "Дата", rows: () => ST.moves.map(m => { const d = new Date(m.ts).toISOString().slice(0, 10);
+  moves: { t: "Движение зерна", date: "Дата", rows: () => ST.moves.map(m => { const d = dayOfTs(m.ts);   // местная дата: по Гринвичу ночь уезжала на вчера
     return { "Дата": d, "Время": new Date(m.ts).toTimeString().slice(0, 5), "Склад": m.kind === "green" ? "Зелёное" : "Готовое", "Сорт": String(m.sort).split(" · ")[0], "Что произошло": m.text,
       "Пришло, кг": m.delta > 0 ? m.delta : 0, "Ушло, кг": m.delta < 0 ? -m.delta : 0, "Изменение, кг": m.delta }; }) },
   stock: { t: "Остатки склада", date: null, rows: () => [...ST.green.map(g => ({ "Склад": "Зелёное", "Сорт": g.name, "Чьё": g.owner ? "давальческое · " + g.owner : "своё", "Остаток, кг": r2(g.kg), "Мешков ≈": Math.round(g.kg / 20) })),
@@ -5115,7 +5115,7 @@ function receiveSheet() {
         if (!(f > 0)) return warn("Впишите факт по «" + n + "»"); if (f > 30000) return warn("Проверьте число: «" + n + "» — " + fmtKg(f) + " в одной строке, больше 30 т"); if (!(d >= 0) || d > 30000) return warn("Проверьте число по документу: «" + n + "»"); L.push({ name: n, doc: r2(d), fact: r2(f) }); }
       if (!L.length) return warn("Добавьте хотя бы одну позицию");
       const dn = x => (x || "").toLowerCase().replace(/[^0-9a-zа-яё]/g, ""), dup = pdoc.value.trim() && ST.recv.find(x => x.party === who && dn(x.pdoc) === dn(pdoc.value));
-      if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(new Date(dup.ts).toISOString().slice(0, 10)) + ". Второй раз зерно не ложится на склад");
+      if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(dayOfTs(dup.ts)) + ". Второй раз зерно не ложится на склад");
       const t = type.value, rec = { id: "r" + Date.now(), n: "ПР-0" + (141 + ST.recv.length), ts: nowTs(), type: t, party: who, pdoc: pdoc.value.trim(), lines: L, by: "Кладовщик" };
       L.forEach(l => { const key = gkey({ name: l.name, owner: t === "toll" ? who : null }); let g = gr(key); if (!g) { g = { name: l.name, kg: 0, owner: t === "toll" ? who : null }; ST.green.push(g); } g.kg = r2(g.kg + l.fact); move("green", key, l.fact, "Приход · " + rec.n, { supplier: who, date: rec.ts }); });
       ST.recv.push(rec); close(); say(rDiff(rec) ? "Принято. Есть расхождение с документом: оформите акт" : "Принято. Документ готов к отправке в 1С"); } }, "Принять")]);
