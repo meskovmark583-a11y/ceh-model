@@ -334,7 +334,7 @@ await sc(b,'#журнал Каждое действие — в журнале с
   eq(r.act,'order.edit','запись правки');eq(r.sid,'s6','кто правил');ok(/→/.test(r.text),'в записи нет «было → стало»: '+r.text);ok(r.ts,'нет времени');ok(r.hasAudTab,'нет журнала у директора');ok(r.inHist,'нет истории в заказе');ok(r.last,'последняя запись без сотрудника');});
 
 await sc(b,'#сводка Решения: заказ «ждёт зерно, а оно есть» возвращается одной кнопкой; срочные выше; кнопки ведут куда надо',async p=>{
-  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4))&&/ждёт зерно/.test(e.textContent));row.querySelector('button.b').click();
+  const r=await ev(p,()=>{ST.role='boss';ST.tab='sum';render();const D=decisions(),o=ST.orders.find(x=>x.grainWait);const row=[...document.querySelectorAll('.dc')].find(e=>e.textContent.includes(o.doc.slice(-4))&&/ждёт зерно/i.test(e.textContent));row.querySelector('button.b').click();
     const after=decisions().some(x=>/ждёт зерно, а оно/.test(x.t));ST.tab='sum';ST.dAll=true;render();const box=[...document.querySelectorAll('.dc')].find(e=>/коробки/.test(e.textContent));box.querySelector('button.b').click();
     return {sorted:D.every((x,i)=>!i||D[i-1].sev<=x.sev),gw:!!o.grainWait,after,tab:ST.tab,sec:ST.ssec,aud:AUD().some(e=>(e.ref||[]).includes(o.id)&&e.sid)}});
   ok(r.sorted,'порядок по срочности');eq(r.gw,false,'ожидание не снято');eq(r.after,false,'решение осталось в списке');eq([r.tab,r.sec],['store','box'],'куда ведут коробки');ok(r.aud,'снятие ожидания не в журнале');});
