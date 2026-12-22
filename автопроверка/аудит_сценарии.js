@@ -372,5 +372,18 @@ await sc(b,'#склад Близнецы: частичная сдача спра
     mixSheet(B,10,[]);S(/мешал/).click();X.m0=ST.roasted[B];document.querySelectorAll('.ov').forEach(x=>x.remove());set();mixSheet(B,10,[]);S(/мешал/).click();X.m1=ST.roasted[B];X.min=C.every(c=>ST.roasted[c]<0&&minusOk(c));return X});
   eq(r.p,['Проверьте количество',false],'часть сверх учёта');eq(r.p2,1,'часть с причиной');eq(r.m0,0,'смешали из ничего');ok(Math.abs(r.m1-10)<0.2,'не смешать из сегодняшней обжарки: '+r.m1);ok(r.min,'минус сортов не спокойный');});
 
+// --- проверка А 22.12: одно число в нескольких местах
+const ORD=(id,item,kg,days)=>{const b=ST.orders.find(o=>!o.lines0&&o.lines.length);const it=item+', СТМ, 1000 гр';
+  ST.orders.push({...JSON.parse(JSON.stringify(b)),id,doc:'Т-'+id,ship:addDays(TODAY,days),lines:[[it,Math.ceil(kg/wOf(it)),'шт']],used:null,need:null,pk:{},stage:'pack',problem:null,grainWait:null,hold:false})};
+await sc(b,'#зелёное Смесь «в зелёном» берёт зелёное с сортов рецептуры: склад, замечания недели и занятое графиком считают одинаково',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';ST.device='desk';const g=n=>ST.green.find(x=>!x.owner&&x.name===n);
+    ST.orders=ST.orders.filter(o=>['pack'].includes(o.stage)&&!o.lines0).slice(0,1);ST.plan={};ST.roasted={};ST.orders[0].stage='done';
+    ST.plan['Беска|'+addDays(TODAY,1)+'|p1']={prod:'Смесь №2',batches:10,batchKg:100,shift:'day'};
+    X.wk=[greenForWeek('Колумбия Супремо'),greenForWeek('Бразилия Сантос')];
+    g('Колумбия Супремо').kg=100;X.ww=weekWarnings(mondayOf(TODAY)).some(([,t])=>/^Колумбия Супремо: зелёного/.test(t));
+    ST.plan={};add('g1','Смесь №2',8200,3);g('Колумбия Супремо').kg=1000;g('Бразилия Сантос').kg=1000;const el=document.createElement('div');storeBoss(el);
+    X.store=[...el.querySelectorAll('.sr2')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
+  eq(r.wk,[600,400],'на неделю нужно зелёного под 10 батчей смеси');ok(r.ww,'в замечаниях недели нет нехватки сорта смеси');eq(r.store,2,'склад директора: нехватка сортов смеси на заказы');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

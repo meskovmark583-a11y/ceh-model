@@ -2551,7 +2551,7 @@ function aheadNeed(c) {
     const green = Math.min(...gs.map(g => { const G = ST.green.find(x => x.owner === W.name && x.name === g); const sh = wsGreenOf(W, c.wsSort).find(x => x[0] === g)[1] * y;
       return ((G ? G.kg : 0) - Object.keys(ST.plan).reduce((a, k) => { const q = ST.plan[k]; return q.ws === W.id && !posClosed(q) && wsGreenOf(W, q.wsSort).some(x => x[0] === g) ? a + Math.max(0, q.batches - posDone(q)) * q.batchKg * wsGreenOf(W, q.wsSort).find(x => x[0] === g)[1] * y : a; }, 0)) / sh; }));
     return { need: Math.max(0, cum - have), y, green: Math.max(0, green), why: wk ? "под заказ нед. " + wk + " · " + W.name : "" }; }
-  const y = NORM_YIELD / 100, gk = ST.green.filter(g => !g.owner && g.name === c.prod).reduce((a, g) => a + g.kg, 0), left = gk - plannedOut(c.prod, 1);
+  const y = NORM_YIELD / 100, gk = ST.green.filter(g => !g.owner && g.name === c.prod).reduce((a, g) => a + g.kg, 0), left = gk - greenBooked(c.prod);
   const need = ST.orders.filter(o => o.stage !== "done" && !o.used).reduce((a, o) => a + (needEntries(o).find(e => e[0] === c.prod) || [0, 0])[1], 0) - (ST.roasted[c.prod] || 0) - plannedOut(c.prod, y);
   return need > 1 ? { need, y, green: left, why: "под будущие заказы" } : { need: null, y, green: left, why: "в запас" };
 }
@@ -2565,8 +2565,8 @@ function fillReserve() {
   { const N_ = shiftsNeed(mondayOf(TODAY)).needB; if (N_ > 0) { ST.reserveWhy = "Запас не ставим: заказам ещё нужно " + N_ + " б. — свободные батчи под них (⚙ План по потребности)"; return; } }   // 17.12
   const P = autoRoastPlan(); if (P.buy.length) { ST.reserveWhy = "Запас не ставим: под заказы не хватает зелёного (" + P.buy.map(b => b[0]).join(", ") + ")"; return; }
   const own = {}; ST.green.filter(g => !g.owner && !DEMO_BLEND[g.name]).forEach(g => { own[g.name] = (own[g.name] || 0) + g.kg; });
-  Object.keys(ST.plan).forEach(k => { const c = ST.plan[k], p = kparts(k); if (isPos(p.s) && c.prod && own[c.prod] != null && !posClosed(c)) own[c.prod] -= Math.max(0, c.batches - posDone(c)) * c.batchKg; });
-  const used = {}; P.items.forEach(x => { if (own[x.prod] != null) own[x.prod] -= x.n * x.kg; if (x.m === M) used[x.d + x.shift] = (used[x.d + x.shift] || 0) + x.n; });
+  Object.keys(ST.plan).forEach(k => { const c = ST.plan[k], p = kparts(k); if (isPos(p.s) && c.prod && !posClosed(c)) greenSorts(c.prod).forEach(g => { if (own[g] != null) own[g] -= Math.max(0, c.batches - posDone(c)) * c.batchKg * greenShare(c.prod, g); }); });
+  const used = {}; P.items.forEach(x => { greenSorts(x.prod).forEach(g => { if (own[g] != null) own[g] -= x.n * x.kg * greenShare(x.prod, g); }); if (x.m === M) used[x.d + x.shift] = (used[x.d + x.shift] || 0) + x.n; });
   const sorts = () => Object.keys(own).filter(n => own[n] >= BATCH_KG).sort((a, b) => (ST.roasted[a] || 0) - (ST.roasted[b] || 0));
   let added = 0, cont = 0;
   for (let i = 1; i <= 7; i++) { const d = addDays(TODAY, i); if (wdOf(d) > 4) continue;
@@ -3897,11 +3897,16 @@ function cellWarn(k) {
   if (!c.fact && p.d < TODAY) return "факт не внесён";
   return "";
 }
-function greenForWeek(prod) { return Math.round(planLeft(prod) / (NORM_YIELD / 100)); }
+// аудит 22.12: смесь «в зелёном» жарится одной смесью, но зелёное берёт с сортов рецептуры — доля сорта g в обжарке n (одно правило для склада, графика и автоплана)
+function greenShare(n, g) { if (!blendGreen(n)) return n === g ? 1 : 0; const R = DEMO_BLEND[n]; return (R[g] || 0) / Object.values(R).reduce((a, v) => a + v, 0); }
+const greenSorts = n => blendGreen(n) ? Object.keys(DEMO_BLEND[n]) : [n];
+function greenForWeek(g) { return Math.round([...new Set(weekCells(mondayOf(TODAY)).flatMap(k => cellParts(k).map(x => x.prod)))].reduce((a, n) => a + planLeft(n) * greenShare(n, g), 0) / (NORM_YIELD / 100)); }
+// сколько зелёного сорта g уже занято графиком (все дни вперёд, что ещё не обжарено)
+function greenBooked(g) { return r2(Object.keys(ST.plan).filter(k => kparts(k).d >= TODAY && ST.plan[k].prod && !ST.plan[k].ws).reduce((a, k) => a + (isPos(kparts(k).s) ? [{ prod: ST.plan[k].prod, left: Math.max(0, (ST.plan[k].batches || 0) - posDone(ST.plan[k])) * (ST.plan[k].batchKg || 0) }] : cellParts(k).map(x => ({ prod: x.prod, left: x.left / (NORM_YIELD / 100) }))).reduce((b, x) => b + x.left * greenShare(x.prod, g), 0), 0)); }
 function weekWarnings(W) {
   const out = [];
   weekCells(W).forEach(k => { const w = cellWarn(k); if (w) out.push([k, w]); });
-  if (W === mondayOf(TODAY)) [...new Set(weekCells(W).map(k => ST.plan[k].prod))].forEach(p => { const g = gr(p), need = greenForWeek(p);
+  if (W === mondayOf(TODAY)) [...new Set(weekCells(W).flatMap(k => greenSorts(ST.plan[k].prod)))].forEach(p => { const g = gr(p), need = greenForWeek(p);
     if (need > 0 && g && g.kg < need) out.push([null, p + ": зелёного " + fmtKg(g.kg) + ", а по графику до конца недели нужно ≈ " + fmtKg(need)]);
     if (need > 0 && !g && !/смесь/i.test(p)) out.push([null, p + ": зелёного зерна с таким названием на складе нет"]); });
   if (W === mondayOf(TODAY)) coverByDay().filter(r => r.firstShort).forEach(r => out.push([null, r.name + ": с " + dayName(r.firstShort.d) + " " + fmtD(r.firstShort.d) + " не хватает " + r.firstShort.v + " кг готового на заказы — добавьте обжарку"]));
@@ -4882,7 +4887,7 @@ VIEWS.zone = function (body) {
 function storeBoss(body) {   // 22.12: четыре коротких раздела вместо одной ленты; нехватка — на заказы, а не на план с запасом
   const desk = ST.device === "desk", S_ = ST.ssec || "green", show = k => desk || S_ === k, cov = Object.fromEntries(coverByDay().map(r => [r.name, r])), BA = boxAlerts();
   const own = ST.green.filter(g => !g.owner), mx = Math.max(1, ...own.map(g => g.kg));
-  const inf = g => { const r = cov[g.name], nd = r ? r.cells.reduce((a, c) => a + c.day, 0) : 0, gn = Math.max(0, nd - (ST.roasted[g.name] || 0)) / (NORM_YIELD / 100), pl = greenForWeek(g.name); return { g, short: Math.round(gn - g.kg), gn, pl, ps: Math.round(pl - g.kg) }; };
+  const inf = g => { const gn = Object.values(cov).reduce((a, r) => a + greenShare(r.name, g.name) * Math.max(0, r.cells.reduce((b, c) => b + c.day, 0) - (ST.roasted[r.name] || 0)), 0) / (NORM_YIELD / 100), pl = greenForWeek(g.name); return { g, short: Math.round(gn - g.kg), gn, pl, ps: Math.round(pl - g.kg) }; };
   const L = own.map(inf).sort((a, b) => (b.short > 0) - (a.short > 0) || (b.ps > 0) - (a.ps > 0) || b.g.kg - a.g.kg), tot = own.reduce((a, g) => a + g.kg, 0), rt = Object.keys(ST.roasted).filter(k => !isTollKey(k)).reduce((a, k) => a + ST.roasted[k], 0);
   const outer = body, box = {}; if (desk) { outer.append(h("div", { class: "st2g fullw" }, ["green", "roasted", "side"].map(k => box[k] = h("div", { class: "stack" })))); }
   const put = (k, ...n) => (desk ? box[k === "toll" || k === "box" ? "side" : k] : body).append(...n), cap = (k, t, v) => { if (desk) put(k, h("div", { class: "row sp" }, v2h(t), h("b", { class: "kpn2" }, v))); };
