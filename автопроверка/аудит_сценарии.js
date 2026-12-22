@@ -420,5 +420,12 @@ await sc(b,'#б-факт1 Факт обжарки: исправить вверх
     factSheet(q);X.man=!!S(/Записать/);return X});
   eq(r.up,-30,'исправление вверх');eq(r.down,-30,'вниз ниже нуля — как раньше, отказ');eq(r.c,[false,true,true],'факт отменён, готовое и зелёное вернулись');ok(r.man,'настоящий факт не записать');});
 
+await sc(b,'#б-факт2 Обжарщик записал, отменил, записал снова, исправил: начислено ровно за то, что в журнале',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());ST.planHour=7;ST.role='roaster';ST.tab='rplan';render();
+    const k='Пробат|'+TODAY+'|p2',e=()=>EARN().filter(x=>x.d===TODAY&&x.kind==='roaster').reduce((a,x)=>[r2(a[0]+x.qty),r2(a[1]+x.sum)],[0,0]);gr('Декаф').kg=500;
+    const go=(n,i,o)=>{clr();factSheet(k);const L=sh().querySelectorAll('input');L[0].value=n;L[1].value=i;L[2].value=o;S(/Записать/).click()};
+    go(2,40,33);X.a=e();cancelFactSheet(k);S(/Да, отменить/).click();X.b=e();go(1,20,16.5);go(1,20,16);X.c=e();clr();fixSheet(k);sh().querySelector('input').value='30';S(/Сохранить/).click();X.d=e();X.f=ST.plan[k].fact.outKg;return X});
+  eq(r.a,[33,165],'записал');eq(r.b,[0,0],'после отмены');eq(r.c,[32.5,162.5],'записал двумя частями');eq(r.d,[30,150],'после исправления');eq(r.f,30,'факт');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -3297,6 +3297,10 @@ const EARN = () => ST.earn || (ST.earn = EARN0());
 const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
 function earnAdd(d, sid, kind, qty, note, key) { if (!sid || !(qty > 0)) return 0; const rate = PAY().rates[kind] || 0, sum = Math.round(qty * rate * 100) / 100;
   if (key && EARN().some(e => e.key === key)) return 0; EARN().push({ d, sid, kind, qty: r2(qty), rate, sum, note, key: key || null, ts: d === TODAY ? nowTs() : null }); return sum; }
+// проверка Б 22.12: начисление обжарщику помнит, за какую обжарку оно (pos): факт исправили — кг и сумма по той же ставке меняются, отменили — снимаются
+function earnFix(pos, was, now) { const E = EARN(), L = E.filter(e => e.pos === pos && e.kind === "roaster"); if (!L.length || !(was > 0)) return;
+  if (!(now > 0)) { ST.earn = E.filter(e => !L.includes(e)); return; }
+  let left = r2(L.reduce((a, e) => a + e.qty, 0) * now / was); L.forEach((e, i) => { e.qty = i === L.length - 1 ? left : r2(e.qty * now / was); left = r2(left - e.qty); e.sum = Math.round(e.qty * e.rate * 100) / 100; }); }
 const asstId = name => (ST.staff.find(x => hasRole(x, "assistant") && x.name.split(" ")[0] === (name || "").split(" ")[0]) || {}).id;
 // демо: начисления за прошлые три недели
 function EARN0() { const E = [], R = PAY0().rates; let seed = 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -4090,7 +4094,7 @@ function batchFactSheet(k) {
       ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + b); move("roasted", c.prod, b, "С обжарки · " + MM);
       const f = c.fact || { n: 0, inKg: 0, outKg: 0, green: bg ? "смесь в зелёном" : gkey(g), takes: [] }; const tk = (f.takes || []).map(x => [...x]); takes.forEach(([key, v]) => { const e = tk.find(x => x[0] === key); if (e) e[1] = r2(e[1] + v); else tk.push([key, v]); });
       c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why }; wsSyncRoast(k);
-      const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod);
+      const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod); if (mine) EARN()[EARN().length - 1].pos = k;
       if (!isBatch(MM) && c.asst) earnAdd(kp.d, asstId(c.asst), "assistant", 1, MM + " · " + shiftName(posShift(c)) + " смена", "asst|" + kp.d + "|" + posShift(c) + "|" + c.asst);   // ассистенту — один раз за смену
       close(); say((posClosed(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches) + " · начислено " + sname(who.value) + " " + rub(mine)); } }, "Записать")]);
 }
@@ -4102,7 +4106,7 @@ function fixSheet(k) {
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const b = num(out.value); if (!(b > 0) || b > f.inKg) return warn("Проверьте число: от 0 до " + fmtKg(f.inKg));
       if (b < f.outKg && (ST.roasted[c.prod] || 0) - f.outKg + b < 0) return warn("Часть этого зерна уже ушла на фасовку: столько убрать нельзя");
-      ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) - f.outKg + b); move("roasted", c.prod, b - f.outKg, "Исправление факта: было " + fmtKg(f.outKg) + ", стало " + fmtKg(b)); f.outKg = b; f.fixed = true; wsSyncRoast(k); close(); say("Исправлено"); } }, "Сохранить")]);
+      ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) - f.outKg + b); move("roasted", c.prod, b - f.outKg, "Исправление факта: было " + fmtKg(f.outKg) + ", стало " + fmtKg(b)); earnFix(k, f.outKg, b); f.outKg = b; f.fixed = true; wsSyncRoast(k); close(); say("Исправлено"); } }, "Сохранить")]);
 }
 function cancelFactSheet(k) {
   const c = ST.plan[k], f = c && c.fact; if (!f) return;
@@ -4111,7 +4115,7 @@ function cancelFactSheet(k) {
       if ((ST.roasted[c.prod] || 0) < f.outKg) return warn("Часть этого зерна уже ушла на фасовку: отменить нельзя, исправьте факт");
       (f.takes && f.takes.length ? f.takes : [[f.green, f.inKg]]).forEach(([key, v]) => { let g = gr(key); if (!g) { const own = !/давальческое/.test(key); g = { name: key.split(" · ")[0], kg: 0, owner: own ? null : key.replace(/^.*\(|\)$/g, "") }; ST.green.push(g); }
         g.kg = r2(g.kg + v); move("green", gkey(g), v, "Отмена факта · " + kparts(k).m); });
-      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); if (f.byPlan) c.noPost = true; delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
+      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); if (f.byPlan) c.noPost = true; earnFix(k, f.outKg, 0); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
 }
 function slotsSheet() {
   const draft = ST.slots.map(s => ({ ...s })), rates = ST.machines.map(m => ({ ...m })), box = h("div", { class: "stack" }), mb = h("div", { class: "stack" });
