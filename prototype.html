@@ -1204,6 +1204,14 @@ function doneSheet(o) {
       const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; close(); if (st.code === "pack") overStock(o, needLeft(o), go); else go(); } }, "Подтвердить и передать → " + nxt)]);
 }
 function admitSelect(o) { return h("select", { class: "sel", "aria-label": "Допуск", onchange: e => { o.admit = e.target.value; render(); } }, Object.entries(ADMIT).map(([k, v]) => h("option", { value: k, selected: o.admit === k }, v[0]))); }
+// проверка Б 22.12: заказ-недовоз — чистый: раньше он копировал и списанное зерно, сданные части, расклейку, коробки старого заказа (зерно и наклейки считались дважды).
+// Из старого недостающее уходит и из полного состава (lines0), и из сырья, которое поправил директор: сырьё двух заказов вместе — как было у одного.
+function shortOrder(o, miss) {
+  const c = clone(o), N = { ...Object.fromEntries(["base", "cz", "deliv", "addr", "reqs", "from1c"].filter(k => c[k] !== undefined).map(k => [k, c[k]])), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", sostav: "", lines: miss, stage: "new", f: {}, pk: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go", mgr: null };
+  if (o.lines0) { miss.forEach(m => { let q = m[1]; o.lines0.forEach(l => { if (l[0] === m[0] && q > 0) { const x = Math.min(l[1], q); l[1] -= x; q -= x; } }); }); o.lines0 = o.lines0.filter(l => l[1] > 0); }
+  if (o.need) { const m = autoNeed({ lines: miss }).m; o.need = Object.fromEntries(Object.entries(o.need).map(([n, v]) => [n, r2(Math.max((o.used || {})[n] || 0, v - (m[n] || 0)))]).filter(([, v]) => v > 0)); }
+  ST.orders.push(N); return N;
+}
 function moveSheet(o, after) {
   const cur = o.ship; let val = cur;
   const out = h("div", { class: "reqbox" }), inp = h("input", { type: "date", min: TODAY });
@@ -2981,7 +2989,8 @@ const VIEWS = {
         if (pr.shortLines && pr.shortLines.length) {
           acts.push(h("button", { class: "b g", onclick: () => {
             const dn = ST.orders.length; const sl = pr.shortLines;
-            ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: sl.map(x => [x.name, x.short, x.unit]), stage: "new", f: {}, pk: {}, kgManual: false, packsManual: false, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go", mgr: null });
+            if (!o.lines0 && o.lines.every((l, i) => sl.some(x => x.i === i && x.short >= l[1]))) return warn("Собранного нет — отгружать нечего. Верните заказ в работу или перенесите");
+            shortOrder(o, sl.map(x => [x.name, x.short, x.unit]));
             sl.forEach(x => { const l = o.lines[x.i]; l[1] = l[1] - x.short; });
             const keep = []; const np = {}; const stg = pr.from; o.lines.forEach((l, i) => { if (l[1] > 0) { np[keep.length] = { ok: true, qty: l[1], kg: null, why: null }; keep.push(l); } }); o.lines = keep; o.pk = { ...(o.pk || {}), [stg]: np }; o.kgManual = false; o.packsManual = false; recalcTotals(o);
             resolve(o, "Отгружаем собранное, недостающее ушло в недовоз " + o.doc + "-Н"); } }, "Отгрузить что есть, остаток → недовоз"));
@@ -2990,7 +2999,7 @@ const VIEWS = {
         if (!pr.waiting) acts.push(h("button", { class: "b g", onclick: () => { pr.waiting = true; say("Ждём: заказ остаётся у вас и директора"); } }, "Ждём, заказ остаётся у нас"));
         acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
         acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
-        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: miss, stage: "new", f: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go" }); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
+        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); shortOrder(o, miss); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
         acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship))) }, "Перенести…"));
       }
       if (o.admit === "stop") acts.push(h("button", { class: "b", onclick: () => { o.admit = "go"; say("Допуск: Грузим"); } }, "Разрешить погрузку"));

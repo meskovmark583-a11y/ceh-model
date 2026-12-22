@@ -400,5 +400,17 @@ await sc(b,'#б-коробки Откат «Сборки не было» воз�
   await packUI(p,'3355');eq(await L(),c,'коробки после новой сборки');ok(!/undefined/.test(await ev(p,()=>boxLine(ST.orders.find(x=>x.doc.endsWith('3355'))).text)),'строка коробок');
   await und('доработать');eq(await L(),c,'«доработать» вернул коробки');});
 
+await sc(b,'#б-недовоз Собрали часть, остального не хватило: заказ едет без недостающего, недовоз — новый чистый заказ, зерно и наклейки — один раз',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),pcs=L=>L.reduce((a,l)=>a+l[1],0);
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});const s0={...ST.roasted},need0=needFull(o);o.labelLast={day:TODAY,pcs:510};X.lab0=shiftDone('labeler').labels.length;
+    ST.role='packer';ST.tab='orders';o.taker='packer';ST.open=o.id;render();partialSheet(o,[{i:0,qty:300}]);S(/Сохранить часть/,sh()).click();
+    o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();pk(o,0).qty=0;pk(o,0).why='Не хватило зерна';render();S(/недовозом/).click();S(/Отправить менеджеру/,sh()).click();
+    ST.role='manager';ST.tab='prob';render();S(/остаток → недовоз/).click();const N=ST.orders[ST.orders.length-1];X.N=[N.doc.slice(-6),N.stage,pcs(N.lines),!!(N.used||N.lines0||N.parts||N.lparts||N.boxCalc||N.packLast||N.need)];X.full=pcs(o.lines0);X.lab=shiftDone('labeler').labels.length-X.lab0;
+    o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const a=S(/Отметить все/);if(a)a.click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click();X.end=[o.stage,pcs(o.lines),o.f.pack.pcs];
+    X.tot=['Бразилия Сантос','Робуста'].map(n=>[r2(s0[n]-ST.roasted[n]+(needLeft(N)[n]||0)),need0[n]]);
+    const q=ST.orders.find(x=>x.doc.endsWith('3430'));q.taker='packer';ST.open=q.id;render();S(/Отметить все/).click();pk(q,0).qty=0;render();S(/недовозом/).click();S(/Отправить менеджеру/,sh()).click();ST.role='manager';ST.tab='prob';render();
+    const c=[...document.querySelectorAll('.ocard')].find(x=>x.textContent.includes('3430'));S(/остаток → недовоз/,c).click();X.empty=q.lines.length;return X});
+  eq(r.N,['3381-Н','new',100,false],'недовоз');eq(r.full,410,'полный состав основного');eq(r.lab,0,'наклейки второй раз');eq(r.end,['ship',410,'410'],'основной после сборки');r.tot.forEach(x=>eq(x[0],x[1],'зерно: списано + нужно недовозу = сырьё заказа'));eq(r.empty,1,'отгрузили пустой заказ');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
