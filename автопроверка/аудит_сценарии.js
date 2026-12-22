@@ -372,5 +372,16 @@ await sc(b,'#склад Близнецы: частичная сдача спра
     mixSheet(B,10,[]);S(/мешал/).click();X.m0=ST.roasted[B];document.querySelectorAll('.ov').forEach(x=>x.remove());set();mixSheet(B,10,[]);S(/мешал/).click();X.m1=ST.roasted[B];X.min=C.every(c=>ST.roasted[c]<0&&minusOk(c));return X});
   eq(r.p,['Проверьте количество',false],'часть сверх учёта');eq(r.p2,1,'часть с причиной');eq(r.m0,0,'смешали из ничего');ok(Math.abs(r.m1-10)<0.2,'не смешать из сегодняшней обжарки: '+r.m1);ok(r.min,'минус сортов не спокойный');});
 
+// ---------- проверка Б 22.12: жизненные случаи цеха
+const packUI=(p,doc)=>ev(p,doc=>{const o=ST.orders.find(x=>x.doc.endsWith(doc)),S=t=>{const b=[...document.querySelectorAll('.sheet')].pop();return [...(b||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent))};document.querySelectorAll('.ov').forEach(x=>x.remove());
+  o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=o.id;render();const all=S(/Отметить все позиции/);if(all)all.click();S(/Передать дальше/).click();S(/Подтвердить/).click();return o.stage},doc);
+
+await sc(b,'#б-смена Заказ собран и в тот же день отгружен: сборка остаётся в смене и в зарплате фасовщика; расклейщице чужие части не показываются',async p=>{
+  eq(await packUI(p,'3355'),'ship','сдача сборки');
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='loader';ST.tab='zone';render();const S=(t,s)=>[...(s||document).querySelectorAll('button')].find(x=>t.test(x.textContent)),sh=()=>[...document.querySelectorAll('.sheet')].pop();
+    S(/№ НФНЛ-003355/,document.getElementById('screen')).click();S(/Подтвердить/,sh()).click();const st=o.stage;ST.role='packer';ST.tab='plan';render();S(/Завершить смену/).click();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();
+    const e=EARN().filter(x=>x.d===TODAY&&x.kind==='pack');const q=ST.orders.find(x=>x.stage==='pack'&&!x.lines0);q.parts=[{date:TODAY,crew:['s2'],lines:[['x',1,'шт']],pcs:1,kg:1,boxes:0}];return {st,kg:planKg(o),e:e.reduce((t,x)=>t+x.qty,0),lab:shiftDone('labeler').parts.length}});
+  eq(r.st,'done','отгрузка');eq(r.e,r.kg,'кг в зарплате фасовщика');eq(r.lab,0,'в смене расклейщицы — части фасовщика');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

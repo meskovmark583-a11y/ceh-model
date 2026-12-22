@@ -1325,10 +1325,11 @@ function shipSheet(o, full) {
 // зарплаты), а собранное за смену фиксируется: «Вернуть» и правка больше недоступны. Галочки без передачи в итог не входят.
 function shiftDone(role) {
   const code = myStage(role), closed = new Set(ST.shifts.filter(x => x.day === TODAY && x.role === role).flatMap(x => x.keys));
-  const full = ST.orders.filter(o => o.lastFrom === code && o.packLast && o.packLast.day === TODAY && !closed.has("o:" + o.id))
+  // проверка Б 22.12: смотрим на саму сборку, а не на последний этап — заказ, который днём уже уехал, выпадал из смены и из зарплаты
+  const pk_ = code === "pack", full = ST.orders.filter(o => pk_ && o.packLast && o.packLast.day === TODAY && !closed.has("o:" + o.id))
     .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
-  const parts = ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть" })).filter(x => (x.o.parts[+x.key.split(":")[2]].date === TODAY) && !closed.has(x.key)));
-  const mixes = ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !closed.has("m:" + m.id)).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
+  const parts = !pk_ ? [] : ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть" })).filter(x => (x.o.parts[+x.key.split(":")[2]].date === TODAY) && !closed.has(x.key)));
+  const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && new Date(m.ts).toISOString().slice(0, 10) <= TODAY && !closed.has("m:" + m.id)).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
   const ticked = ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
   // расклейщица: заказы, которые сегодня ушли с расклейки, — наклейки = штук пачек
   const labels = role === "labeler" ? ST.orders.filter(o => o.labelLast && o.labelLast.day === TODAY && !closed.has("l:" + o.id)).map(o => ({ key: "l:" + o.id, o, pcs: o.labelLast.pcs })) : [];
