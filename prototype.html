@@ -1215,6 +1215,9 @@ function shortOrder(o, miss) {
   if (o.need) { const m = autoNeed({ lines: miss }).m; o.need = Object.fromEntries(Object.entries(o.need).map(([n, v]) => [n, r2(Math.max((o.used || {})[n] || 0, v - (m[n] || 0)))]).filter(([, v]) => v > 0)); }
   ST.orders.push(N); return N;
 }
+// проверка Б 22.12: «сырьё пересчитывается по новому составу» — и когда его поправил директор: меняем на разницу по рецептуре, его запас остаётся
+function needShift(o, was, now) { if (!o.need) return; const a = autoNeed({ lines: was }).m, b = autoNeed({ lines: now }).m, m = { ...o.need };
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(n => { m[n] = r2(Math.max(0, (m[n] || 0) + (b[n] || 0) - (a[n] || 0))); if (!(m[n] > 0) || !b[n] && a[n]) delete m[n]; }); o.need = m; }
 function moveSheet(o, after) {
   const cur = o.ship; let val = cur;
   const out = h("div", { class: "reqbox" }), inp = h("input", { type: "date", min: TODAY });
@@ -1258,11 +1261,11 @@ function editSheet(o) {
       const lines = draft.filter(l => l[0] && l[1] > 0);
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines), before = JSON.parse(JSON.stringify({ lines: o.lines, ship: o.ship, customer: o.customer, addr: o.addr, deliv: o.deliv, cz: o.cz, reqs: o.reqs }));
-      if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines; o.lines = lines; const L = settleShort(o); o.lines = l0; if (L.length) { say(shortMsg(L)); return; } }
+      if (changed && ["ship", "done"].includes(o.stage) && o.used) { const l0 = o.lines, n0 = o.need; needShift(o, l0, lines); o.lines = lines; const L = settleShort(o); o.lines = l0; o.need = n0; if (L.length) { say(shortMsg(L)); return; } }
       if (ship.value && ship.value !== o.ship) { o.ship0 = o.ship0 || o.ship; o.ship = ship.value; }
       o.customer = cust.value.trim(); o.base = base.value; o.deliv = deliv.value === "—" ? "" : deliv.value; o.addr = addr.value.trim() || "—"; o.cz = cz.checked; o.sostav = sostav.value.trim();
       const rq = reqs.value.split("\n").map(x => x.trim()).filter(Boolean); o.reqs = rq.length ? rq : null;
-      if (changed) { o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Досборка после правки заказа"); }
+      if (changed) { needShift(o, o.lines, lines); if (["ship", "done"].includes(o.stage) && (o.f.pack || {}).pcs) o.f.pack.pcs = String(Math.max(0, r2(num(o.f.pack.pcs) + planPcs({ lines }) - planPcs(o)))); o.lines = lines; o.pk = {}; o.kgManual = false; o.packsManual = false; if (["ship", "done"].includes(o.stage) && o.used) settleUsed(o, "Досборка после правки заказа"); }
       o.edited = roleName(ST.role) + ", " + fmtD(TODAY);
       { const was = Object.fromEntries(before.lines.map(l => [l[0], +l[1]])), now = Object.fromEntries(o.lines.map(l => [l[0], +l[1]])), short = n => n.replace(/, СТМ, /, " ").replace(/ гр$/, " г");
         const dl = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(n => was[n] !== now[n]).map(n => short(n) + " " + (was[n] == null ? "добавлено " + now[n] : now[n] == null ? "убрано (было " + was[n] + ")" : was[n] + " → " + now[n]) + " шт");
@@ -5019,7 +5022,7 @@ function previewChanges() {
     h("div", { class: "reqbox" }, h("b", {}, "Что изменится"), h("ul", {}, h("li", {}, "Изменённый заказ уходит на допроверку: этап, который уже прошёл, проверяет и отвечает «готово». Если зерно уже списали при сборке — оно вернётся и спишется заново."), h("li", {}, "Отменённый заказ уходит из цеха и с графика; если его кто-то правил — правка снимается."), h("li", {}, "«Нужно на заказы» и «Хватит ли кофе» пересчитываются.")))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-      if (ch) { const l = ch.lines[li], was = l[1]; l[1] = was - 2; ch.ch1c = true;
+      if (ch) { const l = ch.lines[li], was = l[1]; needShift(ch, [[l[0], was, l[2]]], [[l[0], was - 2, l[2]]]); l[1] = was - 2; ch.ch1c = true;
         if (ch.lines0) { const z = ch.lines0.find(x => x[0] === l[0]); if (z) z[1] -= 2; }   // частично собран: полный состав меняется вместе с остатком
         Object.values(ch.pk || {}).forEach(q => { delete q[li]; }); ch.kgManual = false; ch.packsManual = false; recalcTotals(ch);   // отметка была за прежнее количество
         delete ST.locks[ch.id];

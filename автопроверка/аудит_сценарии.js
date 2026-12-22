@@ -453,5 +453,11 @@ await sc(b,'#б-двое Двое открыли «Подтвердить» на
     shipSheet(g,true);S(/^Не уехал$/,W()[0]).click();S(/Подтвердить/,W()[0]).click();X.no=[g.stage,g.problem.reason];clr();shipSheet(g,true);S(/Подтвердить/,W()[0]).click();X.yes=[g.stage,g.hold,!!g.problem];return X});
   eq(r.st,'ship','после двух «Подтвердить»');eq(r.q,['ship',0],'часть после полной сдачи');eq(r.g,'ship','остановленный заказ');eq(r.no,['ship','Не уехал'],'не уехал');eq(r.yes,['done',false,false],'уехал');});
 
+await sc(b,'#б-правка Директор поправил сырьё, потом менеджер — состав: сырьё меняется на разницу, запас директора остаётся; грузчик видит новое число пачек',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop();ST.role='manager';ST.tab='list';render();ST.roasted['Бразилия Сантос']=2000;ST.roasted['Колумбия Супремо']=2000;
+    const edit=(o,i,v)=>{editSheet(o);const q=sh().querySelectorAll('.erow input[type=number]')[i];q.value=v;q.dispatchEvent(new Event('change',{bubbles:true}));[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click()};
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));edit(o,0,'100');X.a={...o.need};edit(o,0,'400');X.b={...o.need};return X});eq(r.a,{'Бразилия Сантос':108,'Робуста':112},'сырьё после 400 → 100');eq(r.b,{'Бразилия Сантос':408,'Робуста':112},'вернули 400');
+  await packUI(p,'3355');const z=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop();const o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='manager';render();editSheet(o);const q=sh().querySelector('.erow input[type=number]');q.value='46';q.dispatchEvent(new Event('change',{bubbles:true}));[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();return [zPcs(o),planPcs(o)]});eq(z,[56,56],'пачек у грузчика / по заказу');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
