@@ -17,6 +17,21 @@ const clickText=(p,t,inSheet)=>ev(p,([t,s])=>{const root=s?[...document.querySel
 
 (async()=>{const b=await chromium.launch(process.env.CHROME&&require('fs').existsSync(process.env.CHROME)?{executablePath:process.env.CHROME}:{});
 
+await sc(b,'#склад22 На телефоне склад у кладовщика, обжарщика и менеджера — разделами; рецептуры и сорта — только кладовщику; история давальческого открывается; отгрузка на месте',async p=>{
+  for(const r of ['keeper','roaster','manager']){await ev(p,r=>{ST.role=r;ST.tab='store';ST.ssec=null;ST.smode=null;ST.sortOpen=null;render()},r);
+    const t=await ev(p,()=>document.getElementById('screen').innerText);ok(/Клиентов/.test(t)&&/Коробки/.test(t),r+': нет разделов');ok(/Список сортов/.test(t)===(r==='keeper'),r+': «Список сортов» не у той роли');ok(!/Сорта сырья/.test(t),r+': лишняя «Сорта сырья»');
+    await ev(p,()=>{ST.ssec='toll';render()});await ev(p,()=>document.querySelector('#screen .tl3 button').click());ok(await ev(p,()=>!!ST.sortOpen),r+': история давальческого не открылась');
+    await ev(p,()=>{ST.sortOpen=null;render()});await clickText(p,'Отгрузка');ok(await ev(p,()=>/Зона отгрузки/.test(document.getElementById('screen').innerText)),r+': нет отгрузки')}});
+
+await sc(b,'#перенос22 Проблемный заказ: кнопка переноса одна; без галочки проблема остаётся, с галочкой закрывается',async p=>{
+  await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
+  const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);
+  const move=async keep=>{const cnt=await ev(p,()=>ST.orders.filter(o=>o.problem).length);await ev(p,()=>[...document.querySelectorAll('#screen button')].find(x=>x.textContent==='Перенести…').click());
+    if(keep)await ev(p,()=>{document.querySelector('.sheet input[type=checkbox]').click()});await ev(p,()=>[...document.querySelectorAll('.sheet button')].find(x=>x.textContent==='+1 дн.').click());await clickText(p,'Перенести',true);
+    return cnt-await ev(p,()=>ST.orders.filter(o=>o.problem).length)};
+  eq(await move(true),0,'без галочки проблема должна остаться');eq(await move(false),1,'с галочкой проблема должна закрыться')});
+
+
 await sc(b,'#состав Фасовщик: «Состав смены» открывает состав фасовщиков, а не смену обжарки',async p=>{
   await ev(p,()=>{ST.role='packer';ST.tab='list';render()});await clickText(p,'Состав смены');
   eq(await lastSheetTitle(p),'Состав смены','заголовок окна');await noJunk(p,'окно состава');});

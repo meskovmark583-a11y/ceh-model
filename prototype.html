@@ -777,12 +777,17 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 .tdn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline dotted #B9AFA2;cursor:pointer}
 /* 22.12-в: склад */.srw .sn>span,.srw .sn small{white-space:normal;overflow:visible;overflow-wrap:anywhere}body:not(.desk) .srw{grid-template-columns:minmax(0,1fr) 30px auto 10px;gap:6px}
 /* 22.12-в: приёмка */body:not(.desk) .rln{grid-template-columns:auto auto 1fr}body:not(.desk) .rln>span:first-child{grid-column:1/-1}
-/* 22.12-в: отбор */body:not(.desk) .shipf .seg2 button{min-width:0;font-size:12px;padding:6px 2px}
+/* 22.12-в: отбор */body:not(.desk) .shipf .seg2{flex-wrap:wrap}body:not(.desk) .shipf .seg2 button{flex:1 1 auto;min-width:0;font-size:12px;padding:6px 4px}
 /* 22.12-в: график */.rc.pb b{white-space:normal}.rc.pb .bn{white-space:nowrap}
 /* 22.12-в: доска */.bd1 b{white-space:normal;overflow:visible;min-width:0}
 /* 22.12-в: отгрузка */.zr .zd small{white-space:normal;overflow:visible}
 /* 22.12-в: расписание */.scasst .row .b{white-space:normal;flex:0 1 auto;max-width:100%}
 /* черновик 22.12-в */.zwait>summary,.rmore>summary{cursor:pointer;background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:12px 14px;font-weight:700;min-height:44px}.zwait>.ocard{margin-top:8px}
+/* 22.12 согласовано */.fold>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;font-weight:600}.fold>summary::before{content:"▸"}.fold[open]>summary::before{content:"▾"}.pr1{flex:none;margin-left:auto}
+body:not(.desk) .lh{flex-wrap:wrap;row-gap:2px}body:not(.desk) .lh>div:first-child{flex:1;min-width:0}body:not(.desk) .lh>.mut{flex-basis:100%}body:not(.desk) .ohd{flex-wrap:wrap}body:not(.desk) .ohd>.row{width:100%;max-width:100%!important;justify-content:flex-start!important;flex-wrap:wrap;flex-direction:row;gap:4px}
+body:not(.desk) .mgrr{flex-wrap:wrap;gap:4px}body:not(.desk) .mgrr .b{padding:4px 7px;font-size:13px;white-space:nowrap}body:not(.desk) .mgrr .mut{font-size:12px;flex-basis:100%}
+body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tl3 .tlk{padding:0;text-align:left;min-height:32px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1144,7 +1149,7 @@ function lineText(l) { return l[0] + " — " + l[1] + " " + l[2]; }
 function orderCard(o, opts) {
   const V = (ST.view.roles || {})[ST.role] || ALLON, late = Math.max(0, diffDays(opts.day || TODAY, shipOn(o, opts.day || TODAY)));
   const locked = lockedFor(o, o.stage);
-  const head = h("div", { class: "row sp" }, h("div", {}, h("div", { class: "num" }, "№ " + o.doc), h("div", { class: "mut" }, o.customer)),
+  const head = h("div", { class: "row sp" + (opts.noProb || ST.tab === "prob" ? " ohd" : "") }, h("div", {}, h("div", { class: "num" }, "№ " + o.doc), h("div", { class: "mut" }, o.customer)),
     h("div", { class: "row", style: "justify-content:flex-end;max-width:55%" }, h("span", { class: "mut" + (o.mgr === "move" || o.moved ? " hl" : "") }, "к " + fmtD(o.ship)), o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null, o.mgr === "ok" ? h("span", { class: "pill ok" }, "ОК") : null,
       late ? h("span", { class: "pill bad" }, "перенос +" + late + " дн.") : null, o.moved ? h("span", { class: "pill blue" }, "перенесён") : null,
       o.hold ? h("span", { class: "pill warn" }, "допроверка") : null,
@@ -1212,20 +1217,21 @@ function doneSheet(o) {
       const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; close(); if (st.code === "pack") overStock(o, needLeft(o), go); else go(); } }, "Подтвердить и передать → " + nxt)]);
 }
 function admitSelect(o) { return h("select", { class: "sel", "aria-label": "Допуск", onchange: e => { o.admit = e.target.value; render(); } }, Object.entries(ADMIT).map(([k, v]) => h("option", { value: k, selected: o.admit === k }, v[0]))); }
-function moveSheet(o, after) {
+function moveSheet(o, after, canKeep) {
+  const solve = h("input", { type: "checkbox", checked: true, "aria-label": "Проблема этим решена", style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const cur = o.ship; let val = cur;
   const out = h("div", { class: "reqbox" }), inp = h("input", { type: "date", min: TODAY });
   const draw = () => { inp.value = val; const d = diffDays(val, cur); out.replaceChildren(h("div", {}, "Сейчас: " + fmtD(cur) + "." + cur.slice(0, 4)), h("b", {}, "Новая дата: " + fmtD(val) + "." + val.slice(0, 4) + (d ? " (" + (d > 0 ? "+" : "") + d + " дн.)" : " (без изменений)"))); };
   inp.addEventListener("change", () => { if (inp.value && inp.value >= TODAY) { val = inp.value; draw(); } });
   const step = n => h("button", { class: "b s", onclick: () => { const nv = addDays(val, n); if (nv >= TODAY) { val = nv; draw(); } } }, (n > 0 ? "+" : "−") + Math.abs(n) + " дн.");
   draw();
-  sheet("Перенос заказа № " + o.doc, [out, h("div", { class: "acts", style: "flex-wrap:wrap" }, step(-1), step(1), step(2), step(7)), h("label", {}, "Или выберите дату в календаре"), inp],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { if (val !== cur) { o.ship0 = o.ship0 || cur; o.ship = val; o.moved = (o.moved || 0) + 1; } o.mgr = "move"; close(); if (after) after(); else say("Перенесено на " + fmtD(val)); } }, "Перенести")]);
+  sheet("Перенос заказа № " + o.doc, [out, h("div", { class: "acts", style: "flex-wrap:wrap" }, step(-1), step(1), step(2), step(7)), h("label", {}, "Или выберите дату в календаре"), inp, canKeep ? h("label", { class: "row" }, solve, " Проблема этим решена") : null],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { if (val !== cur) { o.ship0 = o.ship0 || cur; o.ship = val; o.moved = (o.moved || 0) + 1; } o.mgr = "move"; close(); if (after && (!canKeep || solve.checked)) after(); else say("Перенесено на " + fmtD(val)); } }, "Перенести")]);
 }
-function mgrRow(o) {
+function mgrRow(o, noMove) {
   return h("div", { class: "stack" }, h("div", { class: "row" }, h("span", { class: "mut" }, "Допуск:"), admitSelect(o)),
-    h("div", { class: "row" }, h("span", { class: "mut" }, "Менеджер:"), h("button", { class: "b s" + (o.mgr === "ok" ? " on" : ""), onclick: () => { o.mgr = "ok"; render(); } }, "ОК"),
-      h("button", { class: "b s" + (o.mgr === "move" ? " on" : ""), onclick: () => moveSheet(o) }, o.mgr === "move" ? "Перенос: " + fmtD(o.ship) + " ✎" : "Перенос…"), h("button", { class: "b s", onclick: () => editSheet(o) }, "Изменить заказ")));
+    h("div", { class: "row mgrr" }, h("span", { class: "mut" }, "Менеджер:"), h("button", { class: "b s" + (o.mgr === "ok" ? " on" : ""), onclick: () => { o.mgr = "ok"; render(); } }, "ОК"),
+      noMove && o.mgr !== "move" ? null : h("button", { class: "b s" + (o.mgr === "move" ? " on" : ""), onclick: () => moveSheet(o) }, o.mgr === "move" ? "Перенос: " + fmtD(o.ship) + " ✎" : "Перенос…"), h("button", { class: "b s", onclick: () => editSheet(o) }, "Изменить заказ")));
 }
 function editSheet(o) {
   if (o.lines0) { say("Заказ частично собран: правка недоступна, пока сборка не завершена"); return; }
@@ -2993,12 +2999,12 @@ const VIEWS = {
         acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
         acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
         if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); ST.orders.push({ ...clone(o), id: "o" + Date.now(), doc: o.doc + "-Н", customer: o.customer + " (недовоз)", lines: miss, stage: "new", f: {}, ship: addDays(TODAY, 2), created: TODAY, hist: [], done: null, hold: false, problem: null, resolution: null, taker: null, moved: 0, admit: "go" }); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
-        acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship))) }, "Перенести…"));
+        acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship)), true) }, "Перенести…"));
       }
       if (o.admit === "stop") acts.push(h("button", { class: "b", onclick: () => { o.admit = "go"; say("Допуск: Грузим"); } }, "Разрешить погрузку"));
       body.append(orderCard(o, { day: TODAY, noProb: true, extra: [...problemsOf(o).map(([k, t]) => h("div", { class: "pill " + k, style: "align-self:flex-start" }, t)),
         pr ? h("div", { class: "reqbox" }, pr.waiting ? h("div", { class: "pill warn", style: "display:block;width:fit-content;margin-bottom:6px" }, "Ждём: у цеха этого заказа нет") : null, h("b", {}, pr.by + " · этап «" + stageTitle(pr.from) + "»"), (pr.lines || []).filter(i => o.lines[i]).length ? h("div", {}, "Позиции: " + pr.lines.filter(i => o.lines[i]).map(i => o.lines[i][0]).join("; ")) : null, pr.text ? h("div", {}, pr.text) : null, pr.photo ? h("img", { src: pr.photo, alt: "Фото", style: "max-width:100%;max-height:140px;border-radius:10px;margin-top:6px" }) : null) : null,
-        ...extraNodes, mgrRow(o), h("div", { class: "stack" }, ...acts)] }));
+        ...extraNodes, mgrRow(o, !!pr), h("div", { class: "stack" }, ...acts)] }));
     });
   },
   list(body) {
@@ -3022,11 +3028,14 @@ const VIEWS = {
     const opStage = ["manager", "boss"].includes(ST.role) ? null : myStage(ST.role);
     if (opStage) body.append(h("div", { class: "mut" }, "Здесь только задания для вашего этапа. Возьмите заказ в работу, и он появится в «Моих заказах»."));
     /* владелец 12.12: у директора в плитках — только «Группировать» (по дате отгрузки / по этапам); строки этапов, отгрузки и готовности убраны */
+    const slimL = ST.role === "labeler" && ST.device !== "desk", at = body.childNodes.length;
     if (!isMgr()) { const SF = ST.shipF || "", BS = ST.bSort || "asc", tm = addDays(D, 1);     // 11.12: отбор и сортировка по дате отгрузки — у всех, кто видит лист
       body.append(h("div", { class: "shipf" }, h("span", { class: "mut" }, "Отгрузка:"), h("div", { class: "seg2" }, [["", "Все"], ["late", "Просрочено"], ["today", "Сегодня"], ["tom", "Завтра · " + fmtD(tm)], ["later", "Позже"]].map(([k, t]) =>
         h("button", { class: SF === k ? "on" : "", "aria-pressed": String(SF === k), onclick: () => { ST.shipF = k; render(); } }, t))),
         h("button", { class: "chip", onclick: () => { ST.bSort = BS === "asc" ? "desc" : "asc"; render(); } }, BS === "asc" ? "↑ ранние сверху" : "↓ поздние сверху"))); }
     if (!past && !isMgr()) body.append(cFiltBar());
+    if (slimL) { const F_ = { late: "просрочено", today: "сегодня", tom: "завтра", later: "позже" }, on = F_[ST.shipF] || "", more = [...body.childNodes].slice(at);
+      body.append(h("details", { class: "fold", open: ST.foldF ? true : null, ontoggle: e => { ST.foldF = e.target.open; } }, h("summary", {}, "Отбор и порядок" + (on ? ": " + on : "") + (ST.cf && ST.cf !== "all" ? " · по готовности" : "")), ...more)); }
     if (isMgr() && ST.lateF) body.append(h("button", { class: "chip on", style: "margin:0 0 10px", onclick: () => { ST.lateF = false; ST.gF = ""; render(); } }, "Только просроченные ✕"));
     if (multi(ST.role) && !past && ["labeler", "packer", "loader"].includes(ST.role)) body.append(crewCard(ST.role));
     if (isMgr()) { mgrTiles(body, active, D); return; }      // владелец 12.12: у директора и менеджера — компактные плитки с группировкой
@@ -3050,11 +3059,11 @@ const VIEWS = {
         const mine = s.role === ST.role;
         const late = Math.max(0, diffDays(D, shipOn(o, D)));
         col.append(h("div", { class: "ocard lrow" + (locked ? " lock" : "") + (o.hold && !past ? " hold" : "") },
-          h("div", { class: "row sp" }, h("div", {}, h("span", { class: "num" }, "№ " + o.doc), " ", h("span", { class: "mut" }, o.customer)), h("span", { class: "mut" + (!past && (o.mgr === "move" || o.moved) ? " hl" : "") }, "отгрузка " + fmtD(shipOn(o, D)) + (late ? " · перенос +" + late : "")), !past && o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null),
+          h("div", { class: "row sp" + (slimL ? " lh" : "") }, h("div", {}, h("span", { class: "num" }, "№ " + o.doc), " ", h("span", { class: "mut" }, o.customer)), slimL && !past ? printBtn(o, "chip pr1") : null, h("span", { class: "mut" + (!past && (o.mgr === "move" || o.moved) ? " hl" : "") }, "отгрузка " + fmtD(shipOn(o, D)) + (late ? " · перенос +" + late : "")), !past && o.mgr === "move" ? h("span", { class: "pill bad" }, "ПЕРЕНОС") : null),
           ...(isMgr() ? [steps(o, D)] : []),
           o.resolution && !past ? h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution) : null,
           o.problem && !past ? h("div", { class: "pill bad", style: "align-self:flex-start" }, "Ждёт решения менеджера: " + o.problem.reason) : null,
-          !past ? progBar(o) : null, !past ? h("div", { class: "row", style: "justify-content:flex-end" }, printBtn(o, "chip")) : null,
+          !past && !(slimL && collectProg(o).state === "none") ? progBar(o) : null, !past && !slimL ? h("div", { class: "row", style: "justify-content:flex-end" }, printBtn(o, "chip")) : null,
           h("div", { class: "row" }, RV("admit") && isMgr() ? h("span", { class: "pill " + ADMIT[o.admit][1] }, ADMIT[o.admit][0]) : null, RV("cz") && o.cz ? h("span", { class: "pill ok" }, "Честный знак ✓") : null, RV("base") ? h("span", { class: "pill" }, o.base) : null, isMgr() ? lockPill(o) : null,
             isMgr() && f.packs ? h("span", { class: "pill blue" }, "пачек " + f.packs) : null, isMgr() && f.boxes ? h("span", { class: "pill blue" }, f.boxes + " кор.") : null, isMgr() && f.pcs ? h("span", { class: "pill blue" }, f.pcs + " шт") : null),
           isMgr() ? rawBlock(o) : linesView(o),
@@ -4756,6 +4765,8 @@ function stockRow(o) {
     h("span", { class: "sk" }, o.kg), h("span", { class: "sa", "aria-hidden": "true" }, "›"));
 }
 function stockHelp(t) { return h("details", { class: "shelp" }, h("summary", { "aria-label": "Как считается" }, "?"), h("div", {}, t)); }
+const HELP_GREEN = "Остаток считается сам: приёмка плюс, факт обжарки минус. Приход оформляется на экране «Приёмка». Давальческое принадлежит заказчику и жарится только под его заказы.";
+const HELP_ROASTED = "Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.";
 function greenPanel() {
   const own = ST.green.filter(g => !g.owner), toll = ST.green.filter(g => g.owner), mx = Math.max(...ST.green.map(x => x.kg), 1);
   const row = g => { const need = g.owner ? 0 : greenForWeek(g.name), low = need > g.kg;
@@ -4764,7 +4775,7 @@ function greenPanel() {
       open: () => { ST.sortOpen = { kind: "green", name: gkey(g) }; render(); } }); };
   const lowN = own.filter(g => greenForWeek(g.name) > g.kg).length;
   return h("section", { class: "spanel green" },
-    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Зелёное зерно"), stockHelp("Остаток считается сам: приёмка плюс, факт обжарки минус. Приход оформляется на экране «Приёмка». Давальческое принадлежит заказчику и жарится только под его заказы.")),
+    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Зелёное зерно"), stockHelp(HELP_GREEN)),
       h("b", {}, fmtKg(own.reduce((a, g) => a + g.kg, 0))), lowN ? h("span", { class: "pill warn" }, "не хватит: " + lowN) : null),
     h("div", { class: "srows" }, own.map(row)),
     toll.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(toll.reduce((a, g) => a + g.kg, 0))), h("div", { class: "srows" }, toll.map(row))] : null);
@@ -4775,7 +4786,7 @@ function roastedPanel() {
   const mks = Object.keys(ST.roasted).filter(k => isMixB(k) && r2(ST.roasted[k]) !== 0);
   const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k) && !isMixB(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0 && !minusOk(k)).length;
   return h("section", { class: "spanel roasted" },
-    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp("Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.")),
+    h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp(HELP_ROASTED)),
       h("b", {}, fmtKg(total)), neg ? h("span", { class: "pill bad" }, "в минусе: " + neg) : null),
     ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
       sub: ST.roasted[k] < 0 ? (minusOk(k) ? "ждём данные сегодняшней обжарки" : "ушло в минус") : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"),
@@ -4899,18 +4910,24 @@ function storeBoss(body) {   // 22.12: четыре коротких разде�
   const put = (k, ...n) => (desk ? box[k === "toll" || k === "box" ? "side" : k] : body).append(...n), cap = (k, t, v) => { if (desk) put(k, h("div", { class: "row sp" }, v2h(t), h("b", { class: "kpn2" }, v))); };
   if (!desk) body.append(h("div", { class: "st4" }, [["green", "Зелёное", fmtNum(Math.round(tot)) + " кг"], ["roasted", "Готовое", fmtNum(Math.round(rt)) + " кг"], ["toll", "Клиентов", fmtNum(Math.round(ST.green.filter(g => g.owner).reduce((a, g) => a + g.kg, 0))) + " кг"], ["box", "Коробки", BA.length ? "заказать!" : "хватает"]].map(([k, t, v]) => h("button", { class: (S_ === k ? "on" : "") + (k === "box" && BA.length ? " hot" : ""), onclick: () => { ST.ssec = k; render(); } }, h("small", {}, t), h("b", {}, v)))));
   const row = (n, sub, kg, pct, cls, key, kind) => h("button", { class: "sr2 " + cls, onclick: () => { ST.sortOpen = { kind, name: key }; render(); } }, h("span", { class: "row sp" }, h("b", {}, n), h("b", {}, fmtKg(kg))), h("i", {}, h("em", { style: "width:" + Math.max(1, Math.min(100, pct)) + "%" })), h("small", {}, sub));
+  const help = k => !desk && !isBoss() && S_ === k ? body.append(h("div", { class: "row", style: "gap:6px;align-items:center" }, h("span", { class: "mut" }, "Как считается остаток"), stockHelp(k === "green" ? HELP_GREEN : HELP_ROASTED))) : null;
+  help("green"); help("roasted");
   if (show("green")) cap("green", "Наше зелёное", fmtNum(Math.round(tot)) + " кг"), put("green", h("div", { class: "ocard" }, L.map(x => row(x.g.name, x.short > 0 ? "на заказы не хватит " + fmtKg(x.short) + " — пора купить" : x.ps > 0 ? "на заказы хватает; на план обжарки не хватит " + fmtKg(x.ps) : "хватает" + (x.pl ? ", в плане недели " + fmtKg(x.pl) : ""), x.g.kg, x.g.kg / mx * 100, x.short > 0 ? "bad" : x.ps > 0 ? "warn" : "", gkey(x.g), "green"))));
   if (show("roasted")) { cap("roasted", "Готовое", fmtNum(Math.round(rt)) + " кг"); const K = Object.keys(ST.roasted).filter(k => !isTollKey(k) && (!isMixB(k) || r2(ST.roasted[k]))), m = Math.max(1, ...K.map(k => ST.roasted[k])); put("roasted", h("div", { class: "ocard" }, K.sort((a, b) => ST.roasted[b] - ST.roasted[a]).map(k => { const c = cov[k] && cov[k].cells[0].day || 0, d = Math.round(c - ST.roasted[k]); return row(k, minusOk(k) ? "ждём данные сегодняшней обжарки: " + fmtKg(roastDue(k)) : ST.roasted[k] < -0.01 ? "в минусе — обжарка по графику не закрывает" : c ? "на сегодня нужно " + fmtKg(c) + (d > 0 ? ", не хватает " + fmtKg(d) + " до обжарки" : " — хватает") : "на сегодня не нужно", ST.roasted[k], ST.roasted[k] / m * 100, ST.roasted[k] < -0.01 && !minusOk(k) ? "bad" : d > 0 && !minusOk(k) ? "warn" : "", k, "roasted"); }))); }
   if (show("box")) put("box", boxPanel());
   if (show("toll")) { cap("toll", "Зерно клиентов", fmtNum(Math.round(ST.green.filter(g => g.owner).reduce((a, g) => a + g.kg, 0))) + " кг"); const by = {}; ST.green.filter(g => g.owner).forEach(g => { (by[g.owner] = by[g.owner] || []).push([g.name, g.kg, 0, gkey(g)]); }); Object.keys(ST.roasted).filter(isTollKey).forEach(k => { const m = k.match(/^(.*) · давальческое \((.*)\)$/); if (!m) return; const L2 = by[m[2]] = by[m[2]] || [], e = L2.find(x => x[0] === m[1]); if (e) e[2] = ST.roasted[k]; else L2.push([m[1], 0, ST.roasted[k], null]); });
-    Object.entries(by).sort((a, b) => b[1].reduce((t, x) => t + x[1], 0) - a[1].reduce((t, x) => t + x[1], 0)).forEach(([o, R]) => put("toll", h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", { style: "font-size:16px" }, o)), h("div", { class: "tl3" }, h("small", {}, "Сорт"), h("small", {}, "зелёное"), h("small", {}, "готовое"), ...R.flatMap(x => [h("span", {}, x[0]), h("b", {}, fmtKg(x[1])), h("b", {}, x[2] ? fmtKg(x[2]) : "—")]))))); }
-  if (desk || S_ === "green" || S_ === "roasted") put("green", h("div", { class: "row", style: "gap:4px 14px;flex-wrap:wrap" }, h("button", { class: "link", onclick: blendsSheet }, "Рецептуры ›"), h("button", { class: "link", onclick: sortsSheet }, "Список сортов ›"), h("button", { class: "link", onclick: () => rawListSheet() }, "Сорта сырья ›")));
+    Object.entries(by).sort((a, b) => b[1].reduce((t, x) => t + x[1], 0) - a[1].reduce((t, x) => t + x[1], 0)).forEach(([o, R]) => put("toll", h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", { style: "font-size:16px" }, o)), h("div", { class: "tl3" }, h("small", {}, "Сорт"), h("small", {}, "зелёное"), h("small", {}, "готовое"), ...R.flatMap(x => { const rk = x[0] + " · давальческое (" + o + ")", go = (kind, name) => () => { ST.sortOpen = { kind, name }; render(); }; return [x[3] ? h("button", { class: "link tlk", onclick: go("green", x[3]) }, x[0]) : h("span", {}, x[0]), h("b", {}, fmtKg(x[1])), x[2] ? h("button", { class: "link tlk", onclick: go("roasted", rk) }, fmtKg(x[2])) : h("b", {}, "—")]; }))))); }
+  if ((desk || S_ === "green" || S_ === "roasted") && (isBoss() || ST.role === "keeper")) put("green", h("div", { class: "row", style: "gap:4px 14px;flex-wrap:wrap" }, h("button", { class: "link", onclick: blendsSheet }, "Рецептуры ›"), h("button", { class: "link", onclick: sortsSheet }, "Список сортов ›"), isBoss() ? h("button", { class: "link", onclick: () => rawListSheet() }, "Сорта сырья ›") : null));
 }
 VIEWS.store = function (body) {
   if (ST.sortOpen) return sortHistory(body);
   if (isBoss()) { ST.smode = ST.smode || "stock"; body.append(oneRow(chipRow([["stock", "Остатки"], ["zone", "Отгрузка"], ["recv", "Приёмка"], ["x1c", "Обмен с 1С"]], ST.smode, k => { ST.smode = k; })));
     return ST.smode === "recv" ? VIEWS.recv(body) : ST.smode === "x1c" ? VIEWS.x1c(body) : ST.smode === "zone" ? VIEWS.zone(body) : storeBoss(body); }
   const canSorts = ST.role === "boss" || ST.role === "keeper";
+  if (ST.device !== "desk") {   // 22.12, согласовано: на телефоне четыре коротких раздела, как у директора
+    ST.smode = ST.smode === "zone" ? "zone" : "stock";
+    body.append(h("div", { class: "ph2" }, "Склад зерна"), oneRow(chipRow([["stock", "Остатки"], ["zone", "Отгрузка"]], ST.smode, k => { ST.smode = k; })));
+    return ST.smode === "zone" ? VIEWS.zone(body) : storeBoss(body); }
   body.append(h("div", { class: "row sp", style: "align-items:center" }, h("div", { class: "ph2", style: "margin:0" }, "Склад зерна"), canSorts ? h("div", { class: "row", style: "gap:6px;flex:none" }, h("button", { class: "b s", onclick: blendsSheet }, "✎ Рецептуры"), h("button", { class: "b s", onclick: sortsSheet }, "✎ Сорта")) : null),
     h("div", { class: "sgrid" }, greenPanel(), roastedPanel()), boxPanel());
   VIEWS.zone(body);
