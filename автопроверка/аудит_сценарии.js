@@ -572,5 +572,8 @@ await sc(b,'#б-сорт Список сортов сырья: переимен�
     X.add=go(()=>{[...sh().querySelectorAll('button')].find(x=>/Добавить сорт/.test(x.textContent)).click();const i=[...sh().querySelectorAll('.erow input')].pop();i.value='Новый сорт';i.dispatchEvent(new Event('change',{bubbles:true}))});X.n=ST.raw.some(r=>r.name==='Новый сорт');X.free=go(L=>row(L,'Новый сорт').querySelector('button').click());X.n2=ST.raw.some(r=>r.name==='Новый сорт');return X});
   eq([r.ren,r.del],[true,true],'нужный сорт: окно должно остаться с объяснением');ok(r.same,'заказ потерял сырьё');eq([r.add,r.n,r.free,r.n2],[false,true,false,false],'добавить и убрать ненужный');});
 
+await sc(b,'#б-вмест Вместимость коробки поменяли между частью и откатом: возвращаются коробки только последней сдачи',async p=>{
+  const r=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...(sh()||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),L=()=>BX().kinds.large.left,o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});ST.role='packer';ST.tab='orders';o.taker='packer';BX().kinds.large.cap=2;partialSheet(o,[{i:0,qty:100}]);S(/Сохранить часть/).click();const a=L();BX().kinds.large.cap=10;o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();doRollback(o,'pack',false);return [L()-a,o.boxCalc.large]});eq(r,[0,50],'лишние вернувшиеся / за заказом');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

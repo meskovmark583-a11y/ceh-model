@@ -1281,7 +1281,7 @@ function editSheet(o) {
 function partsKept(o) {
   const got = {}, used = {}, box = { small: 0, large: 0, said: 0 }; let pcs = 0;
   o.parts.forEach(p => { pcs += p.pcs; p.lines.forEach(l => { got[l[0]] = (got[l[0]] || 0) + l[1]; }); Object.entries(p.use || autoNeed({ lines: p.lines }).m).forEach(([n, v]) => { used[n] = r2((used[n] || 0) + v); });
-    const b = boxNeedLines(p.lines, o.customer); box.small += b.small; box.large += b.large; box.said += +p.boxes || 0; });
+    const b = p.box || boxNeedLines(p.lines, o.customer); box.small += b.small; box.large += b.large; box.said += +p.boxes || 0; });
   const rem = []; o.lines.forEach(l => { const x = Math.min(l[1], got[l[0]] || 0); got[l[0]] = (got[l[0]] || 0) - x; if (l[1] > x) rem.push([l[0], l[1] - x, l[2]]); });
   return rem.length && !Object.values(got).some(v => v > 0) ? { rem, used, box, pcs } : null;
 }
@@ -1556,7 +1556,7 @@ function partCommit(o, sel, bx) {
   const kgs = lines.map(l => wOf(l[0]) ? l[1] * wOf(l[0]) : null), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
   o.lines0 = o.lines0 || o.lines.map(l => l.slice());
   if (code === "pack") {
-    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx, use: autoNeed({ lines }).m });
+    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx, use: autoNeed({ lines }).m, box: boxNeedLines(lines, o.customer) });
     boxPack(o, boxNeedLines(lines, o.customer), bx, "Сборка части · № " + o.doc.slice(-4));
     takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");   // аудит 18.12: и при уточнённом сырье — в конце сборки разница сверяется
     o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
