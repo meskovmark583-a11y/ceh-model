@@ -946,6 +946,7 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 #screen table.rp .shf:before,#screen table.rp .shf i,#screen table.rp .shf:after{height:5px}
 /* узкий экран компьютера: названия переносятся — блоки чуть выше, чтобы текст не резался */
 @media (min-width:760px) and (max-width:1279px){#screen table.rp .rc.pb{height:60px!important;min-height:60px}#screen table.rp .shw{height:46px}#screen table.rp .rc.pb small{padding-right:0;white-space:normal}}
+.dct .dcw{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;font-size:13px;color:#5B5550;letter-spacing:.01em;margin-bottom:1px}.dct .dcw span{font-weight:600;color:#2B2622;font-size:14px;min-width:0}.dct .dcw em{font-style:normal;flex:none;font-size:12px;font-weight:600;color:#5B5550;background:#EFEAE3;border-radius:6px;padding:1px 7px}.dct .dcw:empty{display:none}.dc.s0 .dct>b{color:#B42318;font-size:17px;font-weight:700}.dc.s1 .dct>b{color:#9A5B00;font-size:16px;font-weight:700}.dc.s0 .dcw em{background:#FDE8E9;color:#B42318}
 </style>
 </head>
 <body>
@@ -1114,6 +1115,20 @@ function loadFrom1C() {
 }
 function toWork(o) { o.stage = "label"; (o.hist = o.hist || []).push([TODAY, "label"]); }
 // 22.12: что директору решить сегодня — по срочности; у каждой строки одно действие
+// владелец 22.12: в «Решить сегодня» три разные вещи в одной строке — разводим: о чём (сорт / заказ), что случилось (крупно, цветом), когда (плашка справа)
+function dcParts(t) {
+  let who = "", what = t, when = "";
+  const c = t.indexOf(": ");
+  if (c > 0) { who = t.slice(0, c); what = t.slice(c + 2); }
+  const only = what.match(/^((?:Пн|Вт|Ср|Чт|Пт|Сб|Вс)\s+)?(\d\d\.\d\d)(,\s*(?:день|ночь))?$/);
+  if (only && who) return [h("div", { class: "dcw" }, h("em", {}, (only[1] || "") + only[2] + (only[3] ? " · " + only[3].replace(/^,\s*/, "") : ""))), h("b", {}, who)];
+  else { const m = t.match(/^(№ \d+)\s+(.*)$/); if (m) { who = m[1]; what = m[2]; } }
+  const d = what.match(/^(.*?)[\s,]+((?:к|до)\s+)?((?:Пн|Вт|Ср|Чт|Пт|Сб|Вс)\s+)?(\d\d\.\d\d)(,\s*(?:день|ночь))?$/);
+  if (d && d[1]) { what = d[1]; when = (d[3] || "") + d[4] + (d[5] ? " · " + d[5].replace(/^,\s*/, "") : ""); }
+  else if (d && !d[1] && who) { when = what; what = ""; }
+  what = what.charAt(0).toUpperCase() + what.slice(1);
+  return [h("div", { class: "dcw" }, who ? h("span", {}, who) : null, when ? h("em", {}, when) : null), what ? h("b", {}, what) : null].filter(Boolean);
+}
 function decisions() {
   const out = [], A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), W = mondayOf(TODAY), wd = d => d === TODAY ? "сегодня" : dayName(d).slice(0, 2) + " " + fmtD(d), n4 = o => "№ " + o.doc.slice(-4);
   const open = o => () => { ST.detail = o.id; render(); }, P = shiftPlan();
@@ -3302,7 +3317,7 @@ const VIEWS = {
     body.append(h("div", { class: "ph2 fullw" }, dayName(TODAY) + ", " + fmtD(TODAY)));
     if (ST.device === "desk") { const g = h("div", { class: "sum2 fullw" }, h("div", {}), h("div", {})); body.append(g); body = g.children[0]; ST._sumR = g.children[1]; } else ST._sumR = body;
     body.append(h("div", { class: "fullw" }, v2h("Решить сегодня", D.length, D.length ? "hot" : ""), D.length ? h("div", { class: "dcl" }, (ST.dAll ? D : D.slice(0, LIM)).map(x => h("div", { class: "dc s" + x.sev },
-      h("button", { class: "dct", onclick: x.open || x.act }, h("b", {}, x.t), h("small", {}, x.s)), h("button", { class: "b s" + (/^(Открыть|Показать|Склад)$/.test(x.b) ? "" : " g"), onclick: x.act }, x.b))),
+      h("button", { class: "dct", onclick: x.open || x.act }, ...dcParts(x.t), h("small", {}, x.s)), h("button", { class: "b s" + (/^(Открыть|Показать|Склад)$/.test(x.b) ? "" : " g"), onclick: x.act }, x.b))),
       D.length > LIM ? h("button", { class: "link", onclick: () => { ST.dAll = !ST.dAll; render(); } }, ST.dAll ? "Свернуть" : "Ещё " + (D.length - LIM) + " ›") : null) : h("div", { class: "pill ok" }, "Всё спокойно, решать нечего")));
     body = ST._sumR; delete ST._sumR;
     const W = mondayOf(TODAY), rk = weekCells(W).filter(k => kparts(k).d === TODAY), rp = rk.reduce((a, k) => a + (ST.plan[k].batches || 0) * (ST.plan[k].batchKg || 0), 0), rf = rk.reduce((a, k) => a + (ST.plan[k].fact ? ST.plan[k].fact.inKg : 0), 0);
@@ -4742,29 +4757,28 @@ function weekPhone(W) {   // 22.12: итог недели полосами — �
     h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "По сортам за неделю"), h("b", {}, fmtNum(Math.round(S_.reduce((a, x) => a + x[1], 0))) + " кг")), S_.map(([n, v]) => h("div", { class: "hb" }, h("span", {}, n), h("i", {}, h("em", { style: "width:" + Math.max(1, v / ms * 100) + "%;background:" + pcol(n) })), h("b", {}, fmtNum(Math.round(v)))))));
 }
 function rplanBoss(body) {
-  const desk = ST.device === "desk", W = weekStart(), days = weekDays(W), M = mach(ST.rmach) ? ST.rmach : ST.machines[0].name, SEC = ST.rsec || "shifts"; fillReserve();
+  const desk = ST.device === "desk", W = weekStart(), days = weekDays(W), M = mach(ST.rmach) ? ST.rmach : ST.machines[0].name; fillReserve();
   if (desk) body.append(h("div", { class: "rtop fullw" }, chipRow([["plan", "График"], ["log", "Журнал факта"]], ST.rmode, k => { ST.rmode = k; }), weekNav(W)));
   else body.append(oneRow(chipRow([["plan", "График"], ["log", "Журнал факта"]], ST.rmode, k => { ST.rmode = k; })), weekNav(W));
   if (W >= mondayOf(TODAY)) { const N = shiftsNeed(W), ok = N.miss === 0, wr = weekWarnings(W);
     body.append(h("div", { class: "ocard rvd" + (ok ? "" : " bad") }, h("div", { class: "row sp" }, h("b", {}, ok ? "✓ Смен на неделю хватает" : "Не хватает " + (N.add + N.over) + " " + plural(N.add + N.over, "смены", "смен", "смен")), h("button", { class: "link", onclick: () => shiftsDetail(W) }, "Почему ›")),
       h("small", { class: "mut" }, "Дожарить " + N.needB + " батчей, свободно с людьми " + N.freeStaffed + (N.emptyCap ? ", в пустых сменах " + N.emptyCap : "")), h("button", { class: "b g", onclick: autoPlanSheet }, "Составить план по заказам"),
       wr.length ? h("details", {}, h("summary", { class: "mut" }, "Замечания: " + wr.length), h("ul", { class: "lines" }, wr.map(([k, t]) => h("li", {}, k ? cellTitle(k) + ": " + t : t)))) : null)); }
-  const secs = segRow([["shifts", "Смены"], ["cover", desk ? "Хватит ли кофе" : "Хватит ли"], ["week", "Итог недели"]], SEC, k => { ST.rsec = k; });
-  if (!desk || SEC !== "shifts") body.append(secs);
-  if (SEC === "cover") return body.append(desk ? coverTable() : coverPhone());
-  if (SEC === "week") return body.append(desk ? forecastBars(W) : weekPhone(W));
+  // владелец 22.12: без переключателей — смены, «Хватит ли кофе» и итог недели одной страницей, листается
+  const more = () => { body.append(h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone(), h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W)); };
   const opts = () => h("div", { class: "row ropt" }, isBatch(M) ? null : segRow([["", "По сортам"], ["client", "По клиентам"]], ST.rgroup || "", k => { ST.rgroup = k; }), isBatch(M) ? null : h("label", { class: "mut" }, h("input", { type: "checkbox", checked: !ST.reserveOff, onchange: e => { ST.reserveOff = !e.target.checked; render(); } }), " жарить вперёд в свободные батчи"));
-  if (desk) { body.append(h("div", { class: "rbar" }, secs, segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }), opts()));
+  if (desk) { body.append(h("div", { class: "rbar" }, segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }), opts()));
     const th = h("thead", {}, h("tr", {}, h("th", {}, isBatch(M) ? "" : "Смена"), days.map(([t, d]) => h("th", { class: d === TODAY ? "t" : null }, t + " " + fmtD(d) + (d === TODAY ? " · сегодня" : "")))));
     body.append(h("div", { class: "twrap" }, h("table", { class: "rp" }, th, h("tbody", {}, isBatch(M) ? h("tr", {}, h("th", {}, "Позиции"), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, posCol(M, d)))) : SHIFTS.map(([sh, t, tm], i) => h("tr", { class: i ? "shb" : null }, h("th", {}, t, h("small", {}, tm), h("small", {}, "до " + BESKA_CAP[sh] + " батчей")), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, shiftCol(M, d, sh)))))))));
-    if (ST.rgroup === "client" && !isBatch(M)) body.append(clientWeek(W, M)); return; }
+    if (ST.rgroup === "client" && !isBatch(M)) body.append(clientWeek(W, M)); return more(); }
   const di = Math.min(ST.rday != null ? ST.rday : Math.max(0, days.findIndex(([, d]) => d === TODAY)), days.length - 1), d = days[di][1];
   body.append(h("div", { class: "dsel" }, days.map(([t, x], i) => { const kg = weekCells(W).filter(k => kparts(k).d === x && kparts(k).m === M).reduce((a, k) => a + (ST.plan[k].batches || 0), 0); return h("button", { class: (i === di ? "on" : "") + (x === TODAY ? " t" : ""), onclick: () => { ST.rday = i; render(); } }, h("small", {}, t.slice(0, 2)), h("b", {}, String(+x.slice(8))), h("small", {}, kg ? kg + " б." : "—")); })));
   body.append(segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }));
-  if (isBatch(M)) return body.append(posCol(M, d));
+  if (isBatch(M)) { body.append(posCol(M, d)); return more(); }
   body.append(opts());
   SHIFTS.forEach(([sh, t, tm]) => body.append(h("div", { class: "rslot" }, h("div", { class: "mut" }, t + " · " + tm), shiftCol(M, d, sh))));
   if (ST.rgroup === "client") body.append(clientWeek(W, M));
+  more();
 }
 VIEWS.rplan = function (body) {
   if (isBoss() && ST.rmode !== "log") return rplanBoss(body);
