@@ -1008,6 +1008,11 @@ body:not(.desk) #screen .shn+.shn:before{content:" + ";white-space:pre}
 .desk #screen:has(.tabbar button:first-child[aria-selected="true"]) .body{border-top-left-radius:0}
 @media (min-width:760px) and (max-width:1279px){#screen table.rp .shw{height:44px;font-size:11.5px}}
 .desk #screen .spanel{margin-top:10px}
+/* спокойнее: «Сборка» — светлая обжарка, жёлтый остаётся только для «скоро срочно» */
+#screen{--light:#BDA077}
+#screen .stg3 button:nth-child(2){background:var(--light)!important}
+#screen .bdgrid .bdcol:nth-child(2) .bdh{background:var(--light)}
+#screen .rc.pb.blk{background:var(--light)!important}#screen .rc.pb.blk.ret{background:var(--bean)!important}
 </style>
 </head>
 <body>
@@ -3968,7 +3973,7 @@ const SUPPLIERS = ["Колумбия Импорт", "Эфиопия Трейд",
 const CONTRACTORS = ["Дегазация-Сервис", "Сортировка-Профи"];
 const RTYPES = { buy: ["Покупка у поставщика", "Поступление товаров"], toll: ["Давальческое сырьё заказчика", "Поступление давальческого сырья"], contr: ["Возврат от подрядчика", "Поступление из переработки"] };
 const NORM_YIELD = 82, FIX_MIN = 60;
-const PCOL = ["#E8B94A", "#86B5E0", "#8CC48F", "#BDA5E0", "#EE9577", "#74C3BE", "#E695B0", "#BCC45A", "#97A3E6", "#D2A873", "#66AD80", "#BC9381"];
+const PCOL = ["#EAD496", "#B9D2E1", "#BCDAB8", "#D4CAE1", "#EDC2AC", "#B0D9D0", "#E9C2C9", "#D4DA9E", "#C2C9E4", "#DFCCAA", "#A9CEB1", "#D4C1B2"];
 const pcol = n => { const i = ST.raw.findIndex(r => r.name === n); return PCOL[(i < 0 ? n.length : i) % PCOL.length]; };
 const mondayOf = d => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 const weekStart = () => addDays(mondayOf(TODAY), 7 * (ST.rweek || 0));
