@@ -546,5 +546,12 @@ await sc(b,'#б-ставка Подняли ставку грузчику, ра�
     toggleRole(staffById('s1'),'keeper');toggleRole(staffById('s5'),'packer');X.c=[e('s5'),e('s1')];toggleRole(staffById('s1'),'keeper');X.d=e('s1');PAY().rates.pack=8;X.t=payRows(PAY_FROM(),y).find(z=>z.x.id==='s2').lines[0].t;return X});
   ok(r.a[0]>100000,'у грузчика нет начислений');eq(r.b,r.a[0],'после новой ставки');eq(r.today,6000,'сегодня — по новой');eq(r.c,r.a,'после смены ролей');eq(r.d,r.a[1],'роль сняли');ok(/× 5 ₽/.test(r.t),'в строке не та ставка: '+r.t);});
 
+await sc(b,'#б-рецепт Рецептуру сменили после части и после сборки: списанное остаётся, остаток — по новой; правка одной пачки не меняет сорт у остальных; «сборки не было» — по новой',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...(sh()||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),B='Бразилия Сантос',K='Кения АА';Object.assign(ST.roasted,{[B]:2000,'Робуста':2000,[K]:2000,'Колумбия Супремо':2000});const d=()=>[2000-ST.roasted[B],2000-ST.roasted[K]];
+    const o=ST.orders.find(x=>x.doc.endsWith('3381'));o.need=null;ST.role='packer';ST.tab='orders';o.taker='packer';partialSheet(o,[{i:0,qty:300}]);S(/Сохранить часть/).click();const it=o.lines0[0][0];ST.rcOver={[it]:{parts:[[K,1]]}};X.left=needLeft(o);
+    o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();X.end=d();const w=clone(o.lines);o.lines[0][1]=399;edFixAdd(o,w);X.ed=edGrain(o);o.edFix=null;o.lines=w;
+    const q=ST.orders.find(x=>x.doc.endsWith('3355')),i2=q.lines.findIndex(l=>/Колумбия/.test(l[0]));q.taker='packer';ST.open=q.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();ST.rcOver[q.lines[i2][0]]={parts:[['Робуста',1]]};X.q=edGrain(q);const w2=clone(q.lines);q.lines[i2][1]=5;X.q1=edGrain(q);q.lines=w2;doRollback(q,'pack',false);X.no=needLeft(q)['Робуста'];return X});
+  eq(r.left,{'Кения АА':100,'Робуста':110},'осталось взять');eq(r.end,[300,100],'списано после сдачи: старый и новый сорт');eq(r.ed,[['Кения АА',-1]],'правка на 1 пачку');eq(r.q,[],'разница на ровном месте');eq(r.q1,[['Колумбия Супремо',-1]],'правка собранного');eq(r.no,6,'после «сборки не было» — новая рецептура');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
