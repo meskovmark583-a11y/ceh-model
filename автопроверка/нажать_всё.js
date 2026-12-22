@@ -42,7 +42,7 @@ const CHECK=()=>{const bad=[];const ST_=ST;
   const d=decisions().find(d=>(okD?/Ждём данные обжарки/:/в минусе/).test(d.t)&&d.t.includes(n));if(!d||(d.sev===0)===okD)bad.push('минус показан директору неверно: '+n);}
  if(ST_.boxes)for(const [k,b] of Object.entries(ST_.boxes.kinds))if(!Number.isFinite(b.left))bad.push('коробки '+k+': не число');
  if(ST_.paid){for(const q of ST_.paid){if(q.net!==q.gross-q.tax)bad.push('выплата '+q.sid+': в зарплату ≠ перевод − налог');if(q.gross<0||q.tax<0)bad.push('выплата '+q.sid+': отрицательная сумма')}
-  try{for(const b of payBal()){if(!(b.debt>=0))bad.push('долг '+b.x.name+' не число или отрицательный');if(b.paid>b.earned+1&&!Object.keys(SCH().ov).some(k=>k.startsWith(b.x.id+'|')&&k.slice(-10)<TODAY)&&!Object.keys(PAY().off).some(k=>k.startsWith(b.x.id+'|')))bad.push('выплачено больше начисленного без правки прошлых дней: '+b.x.name);if(b.over!==Math.max(0,Math.round(b.paid-b.earned)))bad.push('переплата посчитана неверно: '+b.x.name)}}catch(e){bad.push('payBal: '+e.message)}}
+  try{for(const b of payBal()){if(!(b.debt>=0))bad.push('долг '+b.x.name+' не число или отрицательный');if(b.paid>b.earned+1&&!EARN().some(e=>e.fix&&e.sid===b.x.id)&&!Object.keys(SCH().ov).some(k=>k.startsWith(b.x.id+'|')&&k.slice(-10)<TODAY)&&!Object.keys(PAY().off).some(k=>k.startsWith(b.x.id+'|')))bad.push('выплачено больше начисленного без правки прошлых дней: '+b.x.name);if(b.over!==Math.max(0,Math.round(b.paid-b.earned)))bad.push('переплата посчитана неверно: '+b.x.name)}}catch(e){bad.push('payBal: '+e.message)}}
  for(const q of ST_.swaps||[])if(q.by&&q.by===q.from)bad.push('подмена сам себе');
  for(const o of ST_.orders)if(o.lines0){const sum=a=>a.reduce((t,l)=>t+(+l[1]||0),0);
   if(o.stage==='label'){ /* аудит 18.12: с 11.12 частями сдаётся и расклейка (lparts) */ if(!o.lparts||!o.lparts.length)bad.push(o.doc+': частично расклеен, но нет записей о сдаче');else if(sum(o.lines0)!==sum(o.lines)+sum(o.lparts.flatMap(x=>x.lines)))bad.push(o.doc+': частичная расклейка — штуки не сходятся');continue}
@@ -72,13 +72,14 @@ for(const seed of SEEDS)for(const [label,role] of ROLES.filter(r=>!process.env.R
       let els=[...root.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));if(!els.length)els=[...document.querySelectorAll(sel)].filter(e=>vis(e)&&!inP(e));return els},pk);
     const n=await p.evaluate(h=>h.length,handle);if(!n){hist.push('нет элементов');break}
     const idx=Math.floor(R()*n);const el=await handle.evaluateHandle((a,i)=>a[i],idx);
+    if(!await el.evaluate(e=>e.isConnected)){hist.push('кнопка уже исчезла');continue}   // экран перерисовался между выбором и нажатием: человек такую кнопку не нажмёт
     const info=await el.evaluate(e=>e.tagName+':'+(e.type||'')+':'+((e.textContent||e.placeholder||e.getAttribute('aria-label')||'').trim().slice(0,35)));
     try{
       const tag=await el.evaluate(e=>e.tagName+(e.type||''));
       if(tag==='SELECT'){const vals=await el.evaluate(e=>[...e.options].map(o=>o.value||o.text));if(vals.length)await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},vals[Math.floor(R()*vals.length)])}
       else if(tag==='INPUTnumber'){const v=['0','1','5','12','-3','999','1.5',''][Math.floor(R()*8)];await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v)}
       else if(tag==='INPUTtext'||tag==='TEXTAREAtextarea'||tag==='INPUTdate'){const v=tag==='INPUTdate'?['2026-11-05','2026-11-09'][Math.floor(R()*2)]:'тест';await el.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v)}
-      else await el.evaluate(e=>e.click());
+      else await el.evaluate(e=>{if(e.isConnected)e.click()});
     }catch(e){hist.push('ошибка клика '+e.message.slice(0,60))}
     hist.push(info);total++;
     const bad=await p.evaluate(CHECK).catch(e=>['сбой проверки: '+e.message]);
