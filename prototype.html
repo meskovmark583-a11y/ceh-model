@@ -951,7 +951,7 @@ function decisions() {
   if (badN.length) out.push({ sev: 0, t: "Склад в минусе: " + badN.join(", "), s: ow.length ? [...new Set(ow.map(x => "№ " + x.doc.slice(-4) + " — " + x.t))].join("; ") : "Обжарка по графику его не закрывает. Проверьте приёмку и факт обжарки", b: "Склад", act: toR });
   if (due.length) out.push({ sev: 2, t: "Ждём данные обжарки: " + due.map(n => n + " " + fmtKg(ST.roasted[n])).join(", "), s: "Собрали из сегодняшней обжарки, после загрузки данных минус закроется", b: "Склад", act: toR });
   coverByDay().filter(r => !isMixB(r.name)).forEach(r => { const c = r.cells.find(x => x.day && x.v > 0); if (!c) return;
-    const os = toPack().filter(o => (c.d === TODAY ? o.ship <= TODAY : o.ship === c.d) && needLeft(o)[r.name]);
+    const os = toPack().filter(o => (c.d === TODAY ? o.ship <= TODAY : o.ship === c.d) && Object.keys(needLeft(o)).some(n => n === r.name || isMixB(n) && DEMO_BLEND[n][r.name]));
     out.push({ sev: 0, t: r.name + ": не хватит " + c.v + " кг к " + wd(c.d), s: "Сорвутся " + os.map(n4).join(", ") + ". Обжарка не стоит в плане", b: "Поставить", act: () => { ST.tab = "rplan"; ST.rmode = "plan"; render(); setTimeout(autoPlanSheet, 50); } }); });
   A.filter(o => o.ship < TODAY).forEach(o => { const ok = P.ok.some(x => x.o === o), w = P.wait.find(x => x.o === o), dn = Math.round((new Date(TODAY) - new Date(o.ship)) / 864e5);
     if (o.grainWait && ok) out.push({ sev: 0, t: n4(o) + " ждёт зерно, а оно уже есть", s: o.customer + " · просрочен " + dn + " дн.", b: "Вернуть в работу", open: open(o), act: () => { o.grainWait = null; say("Заказ снова в работе: фасовщик видит его первым"); } });

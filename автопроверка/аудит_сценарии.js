@@ -385,5 +385,10 @@ await sc(b,'#зелёное Смесь «в зелёном» берёт зелё
     X.store=[...el.querySelectorAll('.sr2')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
   eq(r.wk,[600,400],'на неделю нужно зелёного под 10 батчей смеси');ok(r.ww,'в замечаниях недели нет нехватки сорта смеси');eq(r.store,2,'склад директора: нехватка сортов смеси на заказы');});
 
+await sc(b,'#решения «Сорвутся №…» называет и заказы со смесью, для которой не хватает сорта',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD);ST.role='boss';ST.plan={};ST.roasted={};add('r1','Натурал',500,2);ST.orders=ST.orders.slice(-1);const n4=ST.orders[0].doc.slice(-4);
+    return decisions().filter(d=>/не хватит/.test(d.t)).map(d=>d.s.includes(n4))},'('+ORD.toString()+')');
+  eq(r,[true,true],'в строках о двух сортах смеси есть номер заказа');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
