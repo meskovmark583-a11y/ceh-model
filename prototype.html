@@ -1753,7 +1753,7 @@ function bdRow(o) { const T1 = addDays(TODAY, 1);
       o.bcmt ? h("button", { class: "bdc", title: o.bcmt.t, onclick: () => bdCmtSheet(o) }, "💬 " + o.bcmt.t) : isMgr() ? h("button", { class: "bdc add", "aria-label": "Комментарий", onclick: () => bdCmtSheet(o) }, isBoss() ? "💬" : "+ комментарий") : null);
 }
 function boardView(body) {
-  const F = ST.bF || "", T1 = addDays(TODAY, 1), ph = innerWidth < 760, row = bdRow;
+  const F = ST.bF || "", T1 = addDays(TODAY, 1), ph = ST.device !== "desk" || innerWidth < 760, row = bdRow;
   const pass = o => !F || (F === "today" ? o.ship <= TODAY : F === "tomorrow" ? o.ship === T1 : F === "late" ? o.ship < TODAY : F === "prob" ? problemsOf(o).length > 0 : true);
   const all = ST.orders.filter(o => o.stage !== "done" && o.stage !== "new");
   body.append(ST.role === "boss" ? oneRow(bossChips()) : chipRow([["", "Все"], ["today", "Сегодня"], ["tomorrow", "Завтра"], ["late", "Просрочено (" + all.filter(o => o.ship < TODAY).length + ")"], ["prob", "С проблемой"]], F, k => { ST.bF = k; }));
