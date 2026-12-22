@@ -434,8 +434,8 @@ await sc(b,'#б-взять «Не грузим» нельзя взять ни и
   eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
 
 await sc(b,'#б-смесь Смесь, оплаченная вчера, сегодня второй раз в смену не идёт; незакрытая — идёт; откат коробок не завышает средний расход',async p=>{
-  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T15:00:00Z').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=shiftDone('packer').mixes.length;
-    ST.shifts.unshift({id:1,day:y,role:'packer',crew:[],ts,kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:777.5']});X.closed=shiftDone('packer').mixes.length;
+  const r=await ev(p,()=>{const X={},y=addDays(TODAY,-1);const ts=new Date(y+'T15:00:00Z').getTime();ST.moves.unshift({id:777.5,ts,kind:'roasted',sort:'Смесь №4',delta:100,text:'Смешали из сортов: тест'});X.open=(shiftOpen('packer')[0]||{R:{mixes:[]}}).R.mixes.length;
+    ST.shifts.unshift({id:1,day:y,role:'packer',crew:[],ts,kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:777.5']});X.closed=shiftDone('packer').mixes.length+shiftOpen('packer').length;
     let d=y;while(wdOf(d)>4)d=addDays(d,-1);const a=boxRate('small');BX().log.unshift({d,kind:'small',v:-50,t:'Сборка'},{d,kind:'small',v:50,t:'Откат сборки · № 1'});X.rate=boxRate('small')===a;return X});
   eq([r.open,r.closed],[1,0],'смесь в смене: не закрыта / закрыта вчера');ok(r.rate,'средний расход коробок вырос от отката');});
 
@@ -487,6 +487,16 @@ await sc(b,'#д-кропстер Обжарка по плану подогнан
   const r=await ev(p,()=>{const X={};ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
     cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;return X});
   ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,1,'смен ассистента');});
+
+const nextDayHtml=async p=>{const html=require('fs').readFileSync(decodeURI(URL).replace('file://',''),'utf8').replace('const TODAY = "2026-11-02"','let TODAY = "2026-11-02"');await p.route('http://ceh.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));await p.goto('http://ceh.local/');await p.waitForTimeout(200);await ev(p,()=>{window.nextDay=()=>{TODAY=addDays(TODAY,1);ST.day=TODAY;ST.crews={};ST.detail=ST.open=null;render()}})};
+await sc(b,'#д-вчера Забыли закрыть смену: утром её закрывают — оплата за вчерашний день и один раз; директор видит строку; сегодняшняя смена отдельно',async p=>{
+  await nextDayHtml(p);await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),y=TODAY;
+    const l=ST.orders.find(x=>x.doc.endsWith('3431'));l.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=l.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/,sh()).click();mixSheet('Смесь №4',50,[]);S(/мешал/,sh()).click();
+    nextDay();X.today=shiftDone('packer').full.length+shiftDone('packer').mixes.length;X.dec=decisions().filter(d=>/Не закрыта смена/.test(d.t)).length;ST.role='packer';ST.tab='plan';render();S(/Закрыть смену за/).click();const h=S(/Олег/,sh());if(h)h.click();X.two=/каждому из 2/.test(sh().innerText);S(/Подтверждаю/,sh()).click();render();X.gone=!S(/Закрыть смену за/);
+    ST.role='boss';ST.tab='sum';ST.dAll=true;render();decisions().find(d=>/расклейки/.test(d.t)).act();S(/Подтверждаю/,sh()).click();X.dec2=decisions().filter(d=>/Не закрыта смена/.test(d.t)).length;
+    const E=EARN().filter(e=>e.ts===null&&e.d===y&&!/на двоих|один$|за смену$|Беска/.test(e.note)),q=k=>E.filter(e=>e.kind===k).reduce((a,e)=>a+e.qty,0);X.p=[q('pack'),q('mix'),q('label')];X.t=EARN().filter(e=>e.d===TODAY).length;X.day=ST.shifts.map(x=>x.day===y);return X});
+  eq(r.today,0,'вчерашнее в сегодняшней смене');eq(r.dec,2,'строк у директора');ok(r.two&&r.gone,'смена на двоих / плашка ушла');eq(r.dec2,0,'строки после закрытия');eq(r.p,[16,50,31],'оплачено: фасовка, смешивание, наклейки');eq(r.t,0,'записано на сегодня');eq(r.day,[true,true],'день смен');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
