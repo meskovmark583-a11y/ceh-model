@@ -6,7 +6,7 @@ const URL=process.env.PROTO||'file://'+require('path').resolve(__dirname,'..','p
 const CASES=[
  ['приёмка',['keeper'],'recv',[360,420],{fit:'.rln>span'}],
  ['склад',['keeper','roaster','manager'],'store',[360,420,1100],{fit:'.srw .sn>span, .srw .sn small',inside:['.boxp button','.boxp']}],
- ['отбор',['labeler','packer'],'list',[360,420],{inside:['.seg2 button','.seg2']}],
+ ['отбор',['labeler','packer'],'list',[360,420],{fit:'.shipf .seg2 button',inside:['.seg2 button','.seg2']}],
  ['график',['roaster','boss'],'rplan',[1100,1280],{fit:'.rc.pb b',inside:['.rc.pb .bn','.rc']}],
  ['расписание',['roaster'],'me',[360,420],{inside:['.scasst button','.scasst']}],
  ['этапы',['boss'],'list',[360,420,768,1024],{noscroll:true}],
