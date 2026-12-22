@@ -589,6 +589,45 @@ await sc(b,'#б-сорт Список сортов сырья: переимен�
 
 await sc(b,'#б-вмест Вместимость коробки поменяли между частью и откатом: возвращаются коробки только последней сдачи',async p=>{
   const r=await ev(p,()=>{const sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=t=>[...(sh()||document.getElementById('screen')).querySelectorAll('button')].find(x=>t.test(x.textContent)),L=()=>BX().kinds.large.left,o=ST.orders.find(x=>x.doc.endsWith('3381'));Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Робуста':2000});ST.role='packer';ST.tab='orders';o.taker='packer';BX().kinds.large.cap=2;partialSheet(o,[{i:0,qty:100}]);S(/Сохранить часть/).click();const a=L();BX().kinds.large.cap=10;o.taker='packer';ST.open=o.id;render();S(/Отметить все/).click();S(/Передать дальше/).click();S(/Подтвердить/).click();doRollback(o,'pack',false);return [L()-a,o.boxCalc.large]});eq(r,[0,50],'лишние вернувшиеся / за заказом');});
+// --- проверка А 22.12: одно число в нескольких местах
+const ORD=(id,item,kg,days)=>{const b=ST.orders.find(o=>!o.lines0&&o.lines.length);const it=item+', СТМ, 1000 гр';
+  ST.orders.push({...JSON.parse(JSON.stringify(b)),id,doc:'Т-'+id,ship:addDays(TODAY,days),lines:[[it,Math.ceil(kg/wOf(it)),'шт']],used:null,need:null,pk:{},stage:'pack',problem:null,grainWait:null,hold:false})};
+await sc(b,'#зелёное Смесь «в зелёном» берёт зелёное с сортов рецептуры: склад, замечания недели и занятое графиком считают одинаково',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';ST.device='desk';const g=n=>ST.green.find(x=>!x.owner&&x.name===n);
+    ST.orders=ST.orders.filter(o=>['pack'].includes(o.stage)&&!o.lines0).slice(0,1);ST.plan={};ST.roasted={};ST.orders[0].stage='done';
+    ST.plan['Беска|'+addDays(TODAY,1)+'|p1']={prod:'Смесь №2',batches:10,batchKg:100,shift:'day'};
+    X.wk=[greenForWeek('Колумбия Супремо'),greenForWeek('Бразилия Сантос')];
+    g('Колумбия Супремо').kg=100;X.ww=weekWarnings(mondayOf(TODAY)).some(([,t])=>/^Колумбия Супремо: зелёного/.test(t));
+    ST.plan={};add('g1','Смесь №2',8200,3);g('Колумбия Супремо').kg=1000;g('Бразилия Сантос').kg=1000;const el=document.createElement('div');storeBoss(el);
+    X.store=[...el.querySelectorAll('.sr2')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
+  eq(r.wk,[600,400],'на неделю нужно зелёного под 10 батчей смеси');ok(r.ww,'в замечаниях недели нет нехватки сорта смеси');eq(r.store,2,'склад директора: нехватка сортов смеси на заказы');});
+
+await sc(b,'#автоплан Автоплан говорит докупить зелёное, если оно уже занято графиком, и не считает своим снимаемый запас «вперёд»',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';const C='Колумбия Супремо',g=ST.green.find(x=>!x.owner&&x.name===C);add('a1',C,820,3);ST.orders=ST.orders.slice(-1);ST.roasted={};
+    ST.plan={};ST.plan['Беска|'+addDays(TODAY,5)+'|p1']={prod:C,batches:9,batchKg:100,shift:'day'};g.kg=1000;
+    const P=autoRoastPlan('eve'),n=P.items.filter(x=>x.prod===C).reduce((a,x)=>a+x.n*x.kg,0);X.kg=n;X.buy=(P.buy.find(x=>x[0]===C)||[0,0])[1];
+    g.kg=9000;ST.plan={};ST.plan['Беска|'+addDays(TODAY,1)+'|p1']={prod:C,batches:12,batchKg:100,shift:'day',ahead:11};const before=JSON.stringify(ST.plan);
+    X.soft=autoRoastPlan('eve').items.filter(x=>x.prod===C).reduce((a,x)=>a+x.n*x.kg,0);X.same=before===JSON.stringify(ST.plan);return X},'('+ORD.toString()+')');
+  ok(r.kg>=1000&&r.buy>=900,'зелёного 1000 кг, в графике уже 900, автоплан ставит ещё '+r.kg+', а докупить говорит '+r.buy);ok(r.soft>=800,'запас «вперёд» снимется, а план на него рассчитывает: ставит '+r.soft);eq(r.same,true,'расчёт меняет график');});
+
+await sc(b,'#решения «Сорвутся №…» называет и заказы со смесью, для которой не хватает сорта',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD);ST.role='boss';ST.plan={};ST.roasted={};add('r1','Натурал',500,2);ST.orders=ST.orders.slice(-1);const n4=ST.orders[0].doc.slice(-4);
+    return decisions().filter(d=>/не хватит/.test(d.t)).map(d=>d.s.includes(n4))},'('+ORD.toString()+')');
+  eq(r,[true,true],'в строках о двух сортах смеси есть номер заказа');});
+
+await sc(b,'#смены «Хватит ли смен» и подсказка сорта считают обжарку под смеси, которые мешают после обжарки',async p=>{
+  const r=await ev(p,ORD=>{const add=eval(ORD),X={};ST.role='boss';ST.plan={};ST.roasted={};add('s1','Натурал',8200,3);ST.orders=ST.orders.slice(-1);X.b=shiftsNeed(mondayOf(TODAY)).retB;
+    shiftsDetail(mondayOf(TODAY));X.d=/Розница · Бразилия Сантос/.test([...document.querySelectorAll('.sheet')].pop().textContent);return X},'('+ORD.toString()+')');
+  eq(r.b,100,'батчей на 8200 кг смеси при выходе 82 %');ok(r.d,'в «Чего не хватает» нет сортов смеси');});
+
+await sc(b,'#склад Один килограмм сорта не обещается дважды: смеси, которую ещё не смешали, и заказу на сам сорт',async p=>{
+  const r=await ev(p,()=>{const X={},Z=()=>{ST.plan={};Object.keys(ST.roasted).forEach(k=>ST.roasted[k]=0);ST.roasted['Бразилия Сантос']=12;ST.roasted['Робуста']=100};ST.role='packer';
+    const ask=(m,why)=>{let went=false;overStock({doc:'Т-1',id:'x'},m,()=>{went=true});const a=!went;if(why&&a){const S=t=>[...document.querySelectorAll('.sheet button')].find(b=>t.test(b.textContent));S(/не внесли/).click();S(/Всё верно/).click()}document.querySelectorAll('.ov').forEach(x=>x.remove());return a};
+    Z();X.one=ask({'Натурал':10,'Бразилия Сантос':10});Z();X.fits=ask({'Натурал':10,'Бразилия Сантос':5});
+    Z();X.first=ask({'Натурал':15});ST.roasted['Натурал']=-15;X.ok1=minusOk('Натурал');X.second=ask({'Бразилия Сантос':12},true);ST.roasted['Бразилия Сантос']=0;X.why=!!((ST.overWhy||{})['Натурал']);
+    Z();ST.roasted['Натурал']=-15;const sh=mixSheet('Натурал',15,[]);[...document.querySelectorAll('.sheet button')].find(b=>/мешал/.test(b.textContent)).click();X.mixed=ST.roasted['Натурал'];return X});
+  eq(r.one,true,'в одном заказе смесь и сорт: 7 + 10 кг при 12 на складе — без вопроса');eq(r.fits,false,'7 + 5 кг при 12 — спрашивать не о чем');eq([r.first,r.ok1],[false,true],'первая сборка из смеси');
+  eq([r.second,r.why],[true,true],'сорт уже обещан смеси — нужна причина, и она видна у минуса смеси');ok(Math.abs(r.mixed)<0.2,'долг смеси можно закрыть: смешать те же сорта, осталось '+r.mixed);});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

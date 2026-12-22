@@ -54,14 +54,16 @@ function scenarioTags() {
   for (const m of s.matchAll(/await sc\(b,'([^']+)'/g)) out.push({ name: m[1], tags: [...m[1].matchAll(/#([а-яёa-z0-9_]+)/g)].map(x => x[1]) });
   return out;
 }
+// метки сценариев аудита: на них карта может ссылаться, но описывать каждую не обязана
+function auditTags() { const f = path.join(__dirname, 'аудит_сценарии.js'); if (!fs.existsSync(f)) return []; return [...fs.readFileSync(f, 'utf8').matchAll(/await sc\(b,'([^']+)'/g)].flatMap(m => [...m[1].matchAll(/#([а-яёa-z0-9_]+)/g)].map(x => x[1])); }
 const P = parse();
 const arg = process.argv.slice(2);
 if (arg[0] === '--check') {
   const md = fs.readFileSync(MAP, 'utf8'), bad = [];
   const cur = md.slice(md.indexOf(START), md.indexOf(END) + END.length);
   if (cur !== auto(P)) bad.push('автоматическая часть карты устарела: запустите node карта_влияния.js');
-  const rows = manual(md), sc = scenarioTags(), used = new Set(sc.flatMap(x => x.tags));
-  rows.forEach(r => { r.funcs.forEach(f => { if (!P.blocks[f] && !P.blocks['экран:' + f]) bad.push('в карте функция, которой нет в коде: ' + f); }); r.tags.forEach(t => { if (!used.has(t)) bad.push('в карте метка без сценариев: #' + t); }); });
+  const rows = manual(md), sc = scenarioTags(), used = new Set(sc.flatMap(x => x.tags)), known = new Set([...used, ...auditTags()]);
+  rows.forEach(r => { r.funcs.forEach(f => { if (!P.blocks[f] && !P.blocks['экран:' + f]) bad.push('в карте функция, которой нет в коде: ' + f); }); r.tags.forEach(t => { if (!known.has(t)) bad.push('в карте метка без сценариев: #' + t); }); });
   sc.forEach(x => { if (!x.tags.length) bad.push('у сценария нет метки: ' + x.name); });
   const mapped = new Set(rows.flatMap(r => r.tags)); used.forEach(t => { if (!mapped.has(t) && t !== 'ядро') bad.push('метка сценариев #' + t + ' не описана в карте'); });
   console.log(bad.length ? 'Карта влияния: проблем ' + bad.length + '\n - ' + bad.join('\n - ') : 'Карта влияния актуальна: функций ' + P.names.length + ', ключевых действий ' + rows.length + ', сценариев ' + sc.length);
@@ -71,7 +73,7 @@ if (arg[0] === '--check') {
   for (const a of arg) { if (!P.blocks[a]) { console.log('нет такой функции: ' + a); process.exit(2); } const r = reach(P.callers, P.screens, a); aff.add(a); r.funcs.forEach(f => aff.add(f)); r.screens.forEach(s => scr.add(s.replace('экран:', ''))); }
   rows.forEach(r => { if (r.funcs.some(f => aff.has(f))) r.tags.forEach(t => tags.add(t)); });
   console.log('Затронуты функции: ' + [...aff].join(', ')); console.log('Затронуты экраны: ' + ([...scr].join(', ') || '—')); console.log('Метки проверок: ' + ([...tags].join(',') || '— (в карте нет строки: добавьте её)'));
-  console.log('Запуск: TAG=' + [...tags].join(',') + ' node сценарии_переходов.js');
+  console.log('Запуск: TAG=' + [...tags].join(',') + ' node сценарии_переходов.js; тот же TAG — node аудит_сценарии.js');
 } else {
   const md = fs.existsSync(MAP) ? fs.readFileSync(MAP, 'utf8') : null;
   if (!md || !md.includes(START)) { console.log('нет файла карты или маркеров ' + START); process.exit(2); }
