@@ -150,6 +150,7 @@ await sc(b,'Частичная сдача: остаток ждёт следую�
   await p.getByRole('button',{name:/Отметить все/}).first().click();const rest=sum((await ord(p,doc)).lines);
   const inputs=p.locator('#screen input[type=number]');const n=await inputs.count();await inputs.nth(n-2).fill('1');await inputs.nth(n-1).fill(String(rest));
   await p.getByRole('button',{name:/Передать дальше/}).click();if(await p.locator('.sheet').count())await sheetPrimary(p);
+  if(await p.locator('.sheet h2',{hasText:'Проверьте количество'}).count()){await p.locator('.sheet .chip').first().click();await sheetPrimary(p)}   // 22.12: по учёту зерна меньше — нужна причина
   o=await ord(p,doc);eq(o.stage,'ship','после доделки этап');eq(o.lines.length,o.parts[0]?o.lines.length:0,'');eq(sum(o.lines),sum(o.parts.flatMap(x=>x.lines))+rest,'итог по заказу не сошёлся');
   eq(String(o.f.pack.boxes),'3','коробки двух смен не сложились (2 + 1)');eq(String(o.f.pack.pcs),String(sum(o.lines)),'штуки двух смен не сложились');
   eq(o.crewLog.pack.join(','),'s2,s4','в журнале финала не та смена');

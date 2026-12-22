@@ -216,8 +216,8 @@ await sc(b,'#п5ч Ч13 Частичная сборка списывает зе�
   ok(r>0,'частичная сборка не списала зерно');});
 
 await sc(b,'#склад О1 Директор увеличивает сырьё собранного заказа сверх склада — склад не уходит в минус, понятное сообщение',async p=>{
-  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='ship'&&x.used&&Object.keys(x.used).length),n=Object.keys(o.used)[0],have=ST.roasted[n],need0=JSON.stringify(o.need||null);ST.role='boss';needSheet(o);
-    const sh=[...document.querySelectorAll('.sheet')].pop(),inp=sh.querySelector('input[aria-label="'+n+'"]');inp.value=String((o.used[n]||0)+have+50);inp.dispatchEvent(new Event('change'));[...sh.querySelectorAll('button')].find(b=>b.textContent==='Сохранить').click();
+  const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='ship'&&x.used&&Object.keys(x.used).length),n=Object.keys(o.used)[0],have=ST.roasted[n],lim=availR(n),need0=JSON.stringify(o.need||null);ST.role='boss';needSheet(o);
+    const sh=[...document.querySelectorAll('.sheet')].pop(),inp=sh.querySelector('input[aria-label="'+n+'"]');inp.value=String((o.used[n]||0)+lim+50)/* 22.12: сверх склада и сегодняшней обжарки */;inp.dispatchEvent(new Event('change'));[...sh.querySelectorAll('button')].find(b=>b.textContent==='Сохранить').click();
     return {left:ST.roasted[n],have,same:JSON.stringify(o.need||null)===need0,msg:(document.querySelector('.toast')||{}).textContent||''}});
   eq(r.left,r.have,'склад изменился');ok(r.same,'сырьё сохранилось, хотя на складе не хватает');ok(/не хватает/.test(r.msg),'нет объяснения: '+r.msg);});
 
@@ -348,6 +348,29 @@ await sc(b,'#сводка Собрали больше, чем есть по уч
   const r=await ev(p,()=>{const o=ST.orders.find(x=>x.stage==='pack'),n=Object.keys(autoNeed(o).m)[0];ST.roasted[n]=0;takeRoasted(o,{[n]:5},'На фасовку');const v=ST.roasted[n];ST.role='boss';ST.tab='sum';render();const d=decisions()[0],scr=document.getElementById('screen').innerText;
     ST.tab='store';ST.smode='stock';render();const lk=[...document.querySelectorAll('#screen button')].find(x=>/Сорта сырья/.test(x.textContent));if(lk)lk.click();return {n,v,t:d.t,sev:d.sev,vis:/Склад в минусе/.test(scr),sh:!!lk&&/Сорта сырья/.test((document.querySelector('.sheet')||{}).innerText||'')}});
   eq(r.v,-5,'остаток');ok(/в минусе/.test(r.t)&&r.t.includes(r.n),'первым стоит: '+r.t);eq(r.sev,0,'срочность');ok(r.vis,'не видно на экране');ok(r.sh,'список сортов сырья не открыть');});
+
+await sc(b,'#склад Минус днём: в пределах сегодняшней обжарки — без вопросов и без тревоги; сверх — причина, заказ сдаётся; обжарку внесли, а минус остался — срочно; ночь, что ещё не началась, не считается',async p=>{
+  const r=await ev(p,()=>{const X={};ST.role='packer';ST.tab='orders';ST.planHour=7;render();const n='Кения АА',o=ST.orders.find(x=>x.stage==='pack'&&!x.hold);o.lines0=null;o.parts=null;o.acc=null;o.used=null;o.taker='packer';
+    Object.keys(ST.plan).forEach(k=>{if(roastEnd(k).slice(0,10)===TODAY||kparts(k).d===TODAY)delete ST.plan[k]});
+    const kd='Беска|'+TODAY+'|p1',kn='Беска|'+TODAY+'|p2';ST.plan[kd]={prod:n,batches:5,batchKg:20,shift:'day'};ST.plan[kn]={prod:n,batches:5,batchKg:20,shift:'night'};
+    ST.roasted[n]=20;X.due=roastDue(n);X.plan=leftKg(kd);const lim=20+X.due;
+    const title=()=>{const s=document.querySelector('.sheet h2');return s?s.textContent:null},give=q=>{o.stage='pack';o.used=null;o.need={[n]:q};ST.roasted[n]=20;ST.role='packer';render();doneSheet(o);[...document.querySelectorAll('.sheet button')].find(b=>/Подтвердить/.test(b.textContent)).click()};
+    const dec=()=>{const d=decisions().find(d=>d.t.includes(n)&&/минус|данные обжарки/.test(d.t));return d?[d.sev,d.t,d.s]:null};
+    give(lim-1);X.a=[title(),o.stage,ST.roasted[n]<0,dec()];
+    give(lim+10);X.b1=[title(),o.stage];const S=()=>[...document.querySelectorAll('.sheet button')];S().find(b=>/Всё верно/.test(b.textContent)).click();X.b2=o.stage;S().find(b=>/сверх графика/.test(b.textContent)).click();S().find(b=>/Всё верно/.test(b.textContent)).click();X.b3=[o.stage,dec(),AUD().some(e=>e.act==='stock.over'&&/сверх графика/.test(e.text)&&e.sid)];
+    ST.overWhy={};give(lim-1);ST.plan[kd].done=null;delete ST.plan[kd];X.c=dec();return X});
+  ok(r.due>0,'сегодняшняя обжарка не посчитана');eq(r.due,r.plan,'считается только дневная смена');
+  eq(r.a.slice(0,3),[null,'ship',true],'в пределах обжарки сдаётся без вопросов');eq(r.a[3][0],2,'срочность спокойной пометки');ok(/Ждём данные/.test(r.a[3][1]),r.a[3][1]);
+  eq(r.b1,['Проверьте количество','pack'],'сверх — вопрос');eq(r.b2,'pack','без причины не сдаётся');eq(r.b3[0],'ship','с причиной сдаётся');eq(r.b3[1][0],0,'срочность');ok(/сверх графика/.test(r.b3[1][2]),'директор не видит причину');ok(r.b3[2],'нет в журнале');
+  eq(r.c&&r.c[0],0,'обжарка больше не ждётся, минус остался — срочно');});
+
+await sc(b,'#склад Близнецы: частичная сдача спрашивает причину; смешивание и опт берут сегодняшнюю обжарку, сверх неё — отказ',async p=>{
+  const r=await ev(p,()=>{const X={};ST.planHour=7;ST.role='packer';render();const o=ST.orders.find(x=>x.stage==='pack'&&!x.hold&&!x.lines0&&x.lines.length>1&&x.lines.some(l=>l[1]>3&&Object.keys(autoNeed({lines:[l]}).m).length));const i=o.lines.findIndex(l=>l[1]>3&&Object.keys(autoNeed({lines:[l]}).m).length),n=Object.keys(autoNeed({lines:[o.lines[i]]}).m)[0];
+    Object.keys(ST.plan).forEach(k=>{if(roastEnd(k).slice(0,10)===TODAY)delete ST.plan[k]});Object.keys(ST.roasted).forEach(k=>ST.roasted[k]=0);const S=t=>[...document.querySelectorAll('.sheet button')].find(b=>t.test(b.textContent));
+    partialSheet(o,[{i,qty:1}]);S(/Сохранить часть/).click();X.p=[document.querySelector('.sheet h2').textContent,!!(o.parts&&o.parts.length)];S(/не внесли/).click();S(/Всё верно/).click();X.p2=o.parts.length;document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const B=Object.keys(DEMO_BLEND).find(isMixB),C=Object.keys(DEMO_BLEND[B]);const set=()=>C.forEach((c,j)=>ST.plan['Беска|'+TODAY+'|p'+(j+1)]={prod:c,batches:3,batchKg:20,shift:'day'});ST.roasted[B]=0;C.forEach(c=>ST.roasted[c]=0);
+    mixSheet(B,10,[]);S(/мешал/).click();X.m0=ST.roasted[B];document.querySelectorAll('.ov').forEach(x=>x.remove());set();mixSheet(B,10,[]);S(/мешал/).click();X.m1=ST.roasted[B];X.min=C.every(c=>ST.roasted[c]<0&&minusOk(c));return X});
+  eq(r.p,['Проверьте количество',false],'часть сверх учёта');eq(r.p2,1,'часть с причиной');eq(r.m0,0,'смешали из ничего');ok(Math.abs(r.m1-10)<0.2,'не смешать из сегодняшней обжарки: '+r.m1);ok(r.min,'минус сортов не спокойный');});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

@@ -36,10 +36,10 @@ const CHECK=()=>{const bad=[];const ST_=ST;
  /* аудит 18.12, этап 3: числа, верные всегда */
  try{for(let i=0;i<7;i++){const d=addDays(TODAY,i);for(const sh of ['day','night']){const n=shiftBatches('Беска',d,sh);if(n>BESKA_CAP[sh])bad.push('Беска '+d+' '+sh+': '+n+' батчей > '+BESKA_CAP[sh])}}}catch(e){bad.push('проверка смен Беска: '+e.message)}
  for(const g of ST_.green||[])if(!(g.kg>=-0.01))bad.push('зелёное в минусе или не число: '+g.name+(g.owner?' ('+g.owner+')':'')+' = '+g.kg);
- /* 22.12: минус готового допустим только от сборки заказа (решение владельца ещё открыто: запрещать или предупреждать); от опта, смесей, правок и обжарки — ошибка. И директор обязан видеть такой минус в «Решить сегодня» */
- for(const [n,v] of Object.entries(ST_.roasted||{}))if(!(v>=-0.01)){const last=ST_.moves.find(m=>m.kind==='roasted'&&m.sort===n&&m.delta<0);
-  if(!Number.isFinite(v)||!last||!/ · заказ /.test(last.text)||/^(Правка|Опт|В смесь)/.test(last.text))bad.push('готовое в минусе или не число: '+n+' = '+v+' ('+(last?last.text:'нет движения')+')');
-  else if(typeof decisions==='function'&&!decisions().some(d=>/в минусе/.test(d.t)&&d.t.includes(n)))bad.push('минус после сборки не виден директору: '+n);}
+ /* владелец 22.12: минус готового — норма, если его закроет сегодняшняя обжарка (данные грузят вечером); сверх неё — только от сборки заказа с причиной. Любой минус директор видит: спокойно «ждём данные» или срочно «в минусе» */
+ for(const [n,v] of Object.entries(ST_.roasted||{}))if(!(v>=-0.01)){const last=ST_.moves.find(m=>m.kind==='roasted'&&m.sort===n&&m.delta<0),okD=minusOk(n);
+  if(!Number.isFinite(v)||!okD&&!((ST_.overWhy||{})[n]))bad.push('готовое в минусе без причины или не число: '+n+' = '+v+' ('+(last?last.text:'нет движения')+')');
+  const d=decisions().find(d=>(okD?/Ждём данные обжарки/:/в минусе/).test(d.t)&&d.t.includes(n));if(!d||(d.sev===0)===okD)bad.push('минус показан директору неверно: '+n);}
  if(ST_.boxes)for(const [k,b] of Object.entries(ST_.boxes.kinds))if(!Number.isFinite(b.left))bad.push('коробки '+k+': не число');
  if(ST_.paid){for(const q of ST_.paid){if(q.net!==q.gross-q.tax)bad.push('выплата '+q.sid+': в зарплату ≠ перевод − налог');if(q.gross<0||q.tax<0)bad.push('выплата '+q.sid+': отрицательная сумма')}
   try{for(const b of payBal()){if(!(b.debt>=0))bad.push('долг '+b.x.name+' не число или отрицательный');if(b.paid>b.earned+1&&!Object.keys(SCH().ov).some(k=>k.startsWith(b.x.id+'|')&&k.slice(-10)<TODAY)&&!Object.keys(PAY().off).some(k=>k.startsWith(b.x.id+'|')))bad.push('выплачено больше начисленного без правки прошлых дней: '+b.x.name);if(b.over!==Math.max(0,Math.round(b.paid-b.earned)))bad.push('переплата посчитана неверно: '+b.x.name)}}catch(e){bad.push('payBal: '+e.message)}}

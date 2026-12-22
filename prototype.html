@@ -947,7 +947,9 @@ function decisions() {
   const out = [], A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), W = mondayOf(TODAY), wd = d => d === TODAY ? "сегодня" : dayName(d).slice(0, 2) + " " + fmtD(d), n4 = o => "№ " + o.doc.slice(-4);
   const open = o => () => { ST.detail = o.id; render(); }, P = shiftPlan();
   const neg = [...ST.green.filter(g => g.kg < -0.01).map(g => gkey(g)), ...Object.keys(ST.roasted).filter(n => ST.roasted[n] < -0.01)];
-  if (neg.length) out.push({ sev: 0, t: "Склад в минусе: " + neg.join(", "), s: "Проверьте приёмку и факт обжарки", b: "Склад", act: () => { ST.tab = "store"; render(); } });
+  const due = neg.filter(minusOk), badN = neg.filter(n => !minusOk(n)), ow = badN.map(n => (ST.overWhy || {})[n]).filter(Boolean), toR = () => { ST.tab = "store"; ST.smode = "stock"; ST.ssec = "roasted"; render(); };
+  if (badN.length) out.push({ sev: 0, t: "Склад в минусе: " + badN.join(", "), s: ow.length ? [...new Set(ow.map(x => "№ " + x.doc.slice(-4) + " — " + x.t))].join("; ") : "Обжарка по графику его не закрывает. Проверьте приёмку и факт обжарки", b: "Склад", act: toR });
+  if (due.length) out.push({ sev: 2, t: "Ждём данные обжарки: " + due.map(n => n + " " + fmtKg(ST.roasted[n])).join(", "), s: "Собрали из сегодняшней обжарки, после загрузки данных минус закроется", b: "Склад", act: toR });
   coverByDay().filter(r => !isMixB(r.name)).forEach(r => { const c = r.cells.find(x => x.day && x.v > 0); if (!c) return;
     const os = toPack().filter(o => (c.d === TODAY ? o.ship <= TODAY : o.ship === c.d) && needLeft(o)[r.name]);
     out.push({ sev: 0, t: r.name + ": не хватит " + c.v + " кг к " + wd(c.d), s: "Сорвутся " + os.map(n4).join(", ") + ". Обжарка не стоит в плане", b: "Поставить", act: () => { ST.tab = "rplan"; ST.rmode = "plan"; render(); setTimeout(autoPlanSheet, 50); } }); });
@@ -1177,7 +1179,7 @@ function markDone(o, extraF) {
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   audit("stage.done", stageTitle(code) + " сдана · № " + o.doc.slice(-4) + (shift ? ": " + (shift.pcs || o.lines.reduce((a, l) => a + (+l[1] || 0), 0)) + " шт" + (shift.boxes ? ", коробок " + shift.boxes : "") : "") + " · смена: " + crewFor(code).map(id => sname(id).split(" ")[0]).join(" + "), [o.id]);
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
-  if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say("По учёту готового не хватило: " + ng.map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
+  if (code === "pack") { settleUsed(o, "На фасовку"); const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
 }
 const TOL_KG = 0;
@@ -1199,7 +1201,7 @@ function doneSheet(o) {
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
       if (st.code === "pack") o.docs = docsChk.checked;
-      o.diff = null; markDone(o, v); close(); say("Отмечено ✓"); } }, "Подтвердить и передать → " + nxt)]);
+      const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; close(); if (st.code === "pack") overStock(o, needLeft(o), go); else go(); } }, "Подтвердить и передать → " + nxt)]);
 }
 function admitSelect(o) { return h("select", { class: "sel", "aria-label": "Допуск", onchange: e => { o.admit = e.target.value; render(); } }, Object.entries(ADMIT).map(([k, v]) => h("option", { value: k, selected: o.admit === k }, v[0]))); }
 function moveSheet(o, after) {
@@ -1298,7 +1300,7 @@ function diffSheet(o, v, plan, fact, nxt) {
   sheet("Количество не сходится", [h("div", { class: "reqbox" }, h("div", {}, "По заказу: " + plan + " шт"), h("div", {}, "Вы ввели: " + fact + " шт"), h("b", {}, (d > 0 ? "Лишнее: +" : "Не хватает: ") + Math.abs(d) + " шт")), h("div", {}, "Передать на «" + nxt + "» с этой разницей или сообщить менеджеру о проблеме?")],
     close => [h("div", { class: "stack", style: "width:100%" },
       d < 0 ? h("button", { class: "b g", onclick: () => { close(); const IX_ = idxs(o); partialSheet(o, IX_.length === 1 ? [{ i: IX_[0], qty: fact }] : [], true); } }, "Собрано частично — оставить на этапе")     // 11.12: неполный заказ дальше не уходит
-        : h("button", { class: "b g", onclick: () => { o.diff = d; markDone(o, v); close(); say("Передано с разницей +" + d + " шт"); } }, "Передать как есть"),
+        : h("button", { class: "b g", onclick: () => { const go = () => { o.diff = d; markDone(o, v); say("Передано с разницей +" + d + " шт"); }; close(); if (o.stage === "pack") overStock(o, needLeft(o), go); else go(); } }, "Передать как есть"),
       h("button", { class: "b", onclick: () => { close(); askSheet(o, { reason: "Частичная отгрузка", text: "Собрано " + fact + " шт" + " из " + plan + " шт" }); } }, "Сообщить о проблеме"),
       h("button", { class: "b", onclick: () => { close(); doneSheet(o); } }, "Исправить цифры"))]);
 }
@@ -1488,8 +1490,8 @@ function partialSheet(o, preset, blank) {   // встреча 17.12: части 
       const sel = rows.filter(r => r.chk.checked).map(r => ({ i: r.i, qty: Math.min(r.l[1], Math.max(0, Math.round(parseFloat(String(r.q.value).replace(",", ".")) || 0))) })).filter(x => x.qty > 0);
       if (!sel.length) { say("Отметьте хотя бы один вид"); return; }
       if (IX.every(i => (sel.find(x => x.i === i) || {}).qty === o.lines[i][1])) { close(); say("Отмечено всё: это полная сдача"); IX.forEach(i => { const pp = pk(o, i); pp.ok = true; pp.qty = o.lines[i][1]; }); recalcTotals(o); return doneSheet(o); }
-      const r = partCommit(o, sel, Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0));
-      close(); ST.open = null; say("Часть сохранена: " + r.pcs + " шт. Заказ остаётся на этапе «" + stageTitle(code) + "»"); } }, "Сохранить часть")]);
+      const bx = Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0), go = () => { const r = partCommit(o, sel, bx); ST.open = null; say("Часть сохранена: " + r.pcs + " шт. Заказ остаётся на этапе «" + stageTitle(code) + "»"); };
+      close(); if (isPack) overStock(o, autoNeed({ lines: sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]]) }).m, go); else go(); } }, "Сохранить часть")]);
 }
 function okLine(o, i, v) { const pp = pk(o, i); pp.ok = v; recalcTotals(o); }
 
@@ -1641,12 +1643,27 @@ function autoNeed(o) {
 function needFull(o, fresh) { if (!fresh && o.used && ["ship", "done"].includes(o.stage)) return { ...o.used }; return o.need ? { ...o.need } : autoNeed(o.lines0 ? { lines: o.lines0 } : o).m; }
 function needLeft(o) { const f = needFull(o), u = o.used || {}, r = {}; Object.entries(f).forEach(([n, v]) => { const x = r2(+v - (u[n] || 0)); if (x > 0.001) r[n] = x; }); return r; }
 function needLeftTotals(orders) { const t = {}; orders.forEach(o => Object.entries(needLeft(o)).forEach(([n, v]) => { t[n] = r2((t[n] || 0) + v); })); return t; }
+// владелец 22.12: обжарка идёт днём, а данные о ней загружаются вечером — минус, который покроет сегодняшняя обжарка по графику, это не ошибка.
+// Сегодняшняя = заканчивается сегодня: дневная смена, Пробат и ночь, что кончилась утром. Ночь, которая только начнётся вечером, не считаем; факт внесён — ждать больше нечего.
+function roastDue(n) { return r2([...new Set([...weekCells(mondayOf(TODAY)), ...weekCells(mondayOf(addDays(TODAY, -1)))])].filter(k => roastEnd(k).slice(0, 10) === TODAY).reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0)); }
+function availR(n) { const v = r2((ST.roasted[n] || 0) + roastDue(n)); if (!isMixB(n)) return v; const rc = DEMO_BLEND[n], tot = Object.values(rc).reduce((a, x) => a + x, 0); return r2(v + Math.max(0, Math.min(...Object.entries(rc).map(([c, g]) => availR(c) * tot / g)))); }   // смесь можно домешать из сортов
+const minusOk = n => (ST.roasted[n] || 0) < -0.01 && availR(n) >= -0.01;   // минус, но сегодняшняя обжарка его закрывает
+// Собирают больше, чем есть по учёту вместе с сегодняшней обжаркой: не запрещаем, но спрашиваем причину — её увидит директор
+function overStock(o, m, go) {
+  const L = Object.entries(m).map(([n, v]) => [n, +v, Math.max(0, availR(n))]).filter(([, v, a]) => v > a + 0.01); if (!L.length) return go();
+  let why = null; const txt = h("input", { class: "inl", placeholder: "Уточнение (необязательно)", "aria-label": "Уточнение" }), er = h("div", { class: "pill bad", style: "display:none" }, "Выберите причину"), box = h("div", { class: "chips" });
+  const draw = () => box.replaceChildren(...["Обжарили сверх графика", "Обжарку ещё не внесли", "Приход не внесли", "Другое"].map(t => h("button", { class: "chip" + (why === t ? " on" : ""), onclick: () => { why = t; er.style.display = "none"; draw(); } }, t))); draw();
+  sheet("Проверьте количество", [h("div", { class: "reqbox" }, L.map(([n, v, a]) => h("div", {}, h("b", {}, n), ": по учёту и графику на сегодня есть " + fmtKg(a) + ", вы собираете " + fmtKg(v)))), h("div", {}, "Если всё верно — выберите причину, заказ сдастся. Директор её увидит."), box, txt, er],
+    close => [h("button", { class: "b", onclick: close }, "Назад"), h("button", { class: "b g", onclick: () => { if (!why) { er.style.display = ""; return; }
+      const t = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); (ST.overWhy = ST.overWhy || {}); L.forEach(([n]) => { ST.overWhy[n] = { t, doc: o.doc, d: TODAY }; });
+      audit("stock.over", "Собрано больше, чем есть по учёту · № " + o.doc.slice(-4) + ": " + L.map(([n, v, a]) => n + " " + fmtKg(v) + " при " + fmtKg(a)).join("; ") + " · причина: " + t, [o.id]); close(); go(); } }, "Всё верно, сдать")]);
+}
 // Фасовка берёт готовое зерно со склада: списываем по сортам и запоминаем в заказе, чтобы при откате вернуть
 function takeRoasted(o, m, why) { o.used = o.used || {}; Object.entries(m).forEach(([n, v]) => { v = r2(+v); if (!(v > 0)) return; ST.roasted[n] = r2((ST.roasted[n] || 0) - v); o.used[n] = r2((o.used[n] || 0) + v); move("roasted", n, -v, why + " · заказ " + o.doc); }); }
 function returnRoasted(o, why) { Object.entries(o.used || {}).forEach(([n, v]) => { if (!(v > 0)) return; ST.roasted[n] = r2((ST.roasted[n] || 0) + v); move("roasted", n, v, why + " · заказ " + o.doc); }); o.used = null; }
 // Собранный заказ: списано должно быть ровно по его сырью. Если сырьё или состав поправили после сборки — докладываем со склада или возвращаем излишек.
 // аудит 18.12: правка уже собранного заказа не уводит готовое в минус — если доложить нечем, правка не сохраняется
-function settleShort(o) { const f = needFull(o, true), u = o.used || {}; return Object.keys(f).map(n => [n, r2((+f[n] || 0) - (u[n] || 0)), ST.roasted[n] || 0]).filter(([, d, hv]) => d > 0.005 && d > hv + 0.005); }
+function settleShort(o) { const f = needFull(o, true), u = o.used || {}; return Object.keys(f).map(n => [n, r2((+f[n] || 0) - (u[n] || 0)), availR(n)]).filter(([, d, hv]) => d > 0.005 && d > hv + 0.005); }
 const shortMsg = L => "На складе готового не хватает: " + L.map(([n, d, hv]) => n + " — нужно доложить " + fmtKg(d) + ", есть " + fmtKg(Math.max(0, hv))).join("; ") + ". Сначала обжарьте или поправьте склад.";
 function settleUsed(o, why) { const f = needFull(o, true), u = o.used || {}, more = {};
   new Set([...Object.keys(f), ...Object.keys(u)]).forEach(n => { const d = r2((+f[n] || 0) - (u[n] || 0)); if (d > 0) more[n] = d; else if (d < 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); u[n] = r2(u[n] + d); move("roasted", n, -d, "Возврат излишка · заказ " + o.doc); } });
@@ -2234,8 +2251,8 @@ function wsRecordSheet(c) {
       const over = m.filter(([l, v]) => v > r2(o.plan[l.id] - wsDoneW(c, o, l)) + 0.001);
       if (over.length) return warn("Больше, чем осталось по заказу недели " + o.wk + ": " + over.map(([l]) => l.item).join(", ") + ". Остаток запишите в следующий заказ.");
       const by = {}; m.forEach(([l, v]) => Object.entries(wsUse(c, l, v)).forEach(([k, x]) => { by[k] = r2((by[k] || 0) + x); }));
-      const short = Object.entries(by).filter(([k, v]) => v > (ST.roasted[k] || 0) + 0.001);
-      if (short.length) return warn("Столько их обжаренного нет: " + short.map(([k, v]) => k.replace(/ · давальческое.*/, "") + " — есть " + fmtKg(ST.roasted[k] || 0) + ", нужно " + fmtKg(v)).join("; "));
+      const short = Object.entries(by).filter(([k, v]) => v > Math.max(0, availR(k)) + 0.001);
+      if (short.length) return warn("Столько их обжаренного нет: " + short.map(([k, v]) => k.replace(/ · давальческое.*/, "") + " — есть " + fmtKg(Math.max(0, availR(k))) + " вместе с сегодняшней обжаркой, нужно " + fmtKg(v)).join("; "));
       const ts = nowTs(); m.forEach(([l, v]) => { v = r2(v); const u = wsUse(c, l, v);
         Object.entries(u).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) - x); move("roasted", k, -x, "Опт · " + c.name + " · нед. " + o.wk + " · " + l.item); });
         const bk = boxKind(l.item), bn = bk ? Math.ceil(v / boxCap(bk, c.name)) : 0; if (bn) boxTake({ [bk]: bn }, "Опт · " + c.name + " · нед. " + o.wk);
@@ -2700,7 +2717,7 @@ function mixSheet(n, kg, orders) {
     h("div", { class: "reqbox" }, "Сорта уменьшатся, на столько же появится «смешано, ждёт фасовки». Не расфасовали сегодня — завтра фасуйте из смешанного, сорта второй раз не возьмутся.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const q = +inp.value || 0, pp = mixParts(n, q);
       if (!(q > 0)) return warn("Укажите, сколько смешали");
-      const short = pp.filter(([c, v]) => v > (ST.roasted[c] || 0) + 0.001); if (short.length) return warn("Не хватает на складе: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - (ST.roasted[c] || 0)))).join(", "));
+      const short = pp.filter(([c, v]) => v > Math.max(0, availR(c)) + 0.001); if (short.length) return warn("Не хватает даже с сегодняшней обжаркой: " + short.map(([c, v]) => c + " " + fmtKg(r2(v - Math.max(0, availR(c))))).join(", "));
       pp.forEach(([c, v]) => { ST.roasted[c] = r2((ST.roasted[c] || 0) - v); move("roasted", c, -v, "В смесь " + n); });
       const sum = r2(pp.reduce((a, [, v]) => a + v, 0)); ST.roasted[n] = r2((ST.roasted[n] || 0) + sum); move("roasted", n, sum, "Смешали из сортов: " + pp.map(([c, v]) => c + " " + v).join(" + "));
       close(); say("Смешано " + fmtKg(sum) + " «" + n + "»"); } }, "Смешал")]);
@@ -4746,12 +4763,12 @@ const isTollKey = k => / · давальческое \(/.test(k);
 function roastedPanel() {
   const tks = Object.keys(ST.roasted).filter(isTollKey).sort();
   const mks = Object.keys(ST.roasted).filter(k => isMixB(k) && r2(ST.roasted[k]) !== 0);
-  const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k) && !isMixB(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0).length;
+  const ks = Object.keys(ST.roasted).filter(k => !isTollKey(k) && !isMixB(k)).sort((a, b) => ST.roasted[a] - ST.roasted[b]), total = ks.reduce((a, k) => a + ST.roasted[k], 0), mx = Math.max(...ks.map(k => ST.roasted[k]), 1), neg = ks.filter(k => ST.roasted[k] < 0 && !minusOk(k)).length;
   return h("section", { class: "spanel roasted" },
     h("div", { class: "sph" }, h("div", {}, h("span", { class: "spt" }, "Готовое зерно"), stockHelp("Обжаренное зерно ждёт фасовки. Растёт, когда обжарщик вносит факт по слоту; уменьшается сам, когда фасовщик сдаёт заказ (по сырью заказа); возвращается при откате заказа на сборку. Минус — на фасовку взяли больше, чем записано с обжарки: проверьте факт обжарки или остаток.")),
       h("b", {}, fmtKg(total)), neg ? h("span", { class: "pill bad" }, "в минусе: " + neg) : null),
     ks.length ? h("div", { class: "srows" }, ks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: ST.roasted[k] < 0 ? "neg" : "",
-      sub: ST.roasted[k] < 0 ? "ушло в минус" : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"),
+      sub: ST.roasted[k] < 0 ? (minusOk(k) ? "ждём данные сегодняшней обжарки" : "ушло в минус") : "", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } }))) : h("div", { class: "empty" }, "Пусто"),
     mks.length ? [h("div", { class: "ssub" }, "Смешано, ждёт фасовки · " + fmtKg(r2(mks.reduce((a, k) => a + ST.roasted[k], 0)))), h("div", { class: "srows" }, mks.map(k => stockRow({ name: k, kg: fmtKg(ST.roasted[k]), p: Math.max(0, ST.roasted[k]) / mx * 100, cls: "mixs",
       sub: "смешали из " + Object.keys(DEMO_BLEND[k]).join(" + ") + " — уйдёт на фасовку", open: () => { ST.sortOpen = { kind: "roasted", name: k }; render(); } })))] : null,
     tks.length ? [h("div", { class: "ssub" }, "Давальческое (не наше) · " + fmtKg(r2(tks.reduce((a, k) => a + ST.roasted[k], 0)))), h("div", { class: "srows" }, tks.map(k => { const m = k.match(/^(.*) · давальческое \((.*)\)$/);
@@ -4872,7 +4889,7 @@ function storeBoss(body) {   // 22.12: четыре коротких разде�
   if (!desk) body.append(h("div", { class: "st4" }, [["green", "Зелёное", fmtNum(Math.round(tot)) + " кг"], ["roasted", "Готовое", fmtNum(Math.round(rt)) + " кг"], ["toll", "Клиентов", fmtNum(Math.round(ST.green.filter(g => g.owner).reduce((a, g) => a + g.kg, 0))) + " кг"], ["box", "Коробки", BA.length ? "заказать!" : "хватает"]].map(([k, t, v]) => h("button", { class: (S_ === k ? "on" : "") + (k === "box" && BA.length ? " hot" : ""), onclick: () => { ST.ssec = k; render(); } }, h("small", {}, t), h("b", {}, v)))));
   const row = (n, sub, kg, pct, cls, key, kind) => h("button", { class: "sr2 " + cls, onclick: () => { ST.sortOpen = { kind, name: key }; render(); } }, h("span", { class: "row sp" }, h("b", {}, n), h("b", {}, fmtKg(kg))), h("i", {}, h("em", { style: "width:" + Math.max(1, Math.min(100, pct)) + "%" })), h("small", {}, sub));
   if (show("green")) cap("green", "Наше зелёное", fmtNum(Math.round(tot)) + " кг"), put("green", h("div", { class: "ocard" }, L.map(x => row(x.g.name, x.short > 0 ? "на заказы не хватит " + fmtKg(x.short) + " — пора купить" : x.ps > 0 ? "на заказы хватает; на план обжарки не хватит " + fmtKg(x.ps) : "хватает" + (x.pl ? ", в плане недели " + fmtKg(x.pl) : ""), x.g.kg, x.g.kg / mx * 100, x.short > 0 ? "bad" : x.ps > 0 ? "warn" : "", gkey(x.g), "green"))));
-  if (show("roasted")) { cap("roasted", "Готовое", fmtNum(Math.round(rt)) + " кг"); const K = Object.keys(ST.roasted).filter(k => !isTollKey(k) && (!isMixB(k) || r2(ST.roasted[k]))), m = Math.max(1, ...K.map(k => ST.roasted[k])); put("roasted", h("div", { class: "ocard" }, K.sort((a, b) => ST.roasted[b] - ST.roasted[a]).map(k => { const c = cov[k] && cov[k].cells[0].day || 0, d = Math.round(c - ST.roasted[k]); return row(k, c ? "на сегодня нужно " + fmtKg(c) + (d > 0 ? ", не хватает " + fmtKg(d) + " до обжарки" : " — хватает") : "на сегодня не нужно", ST.roasted[k], ST.roasted[k] / m * 100, d > 0 ? "warn" : "", k, "roasted"); }))); }
+  if (show("roasted")) { cap("roasted", "Готовое", fmtNum(Math.round(rt)) + " кг"); const K = Object.keys(ST.roasted).filter(k => !isTollKey(k) && (!isMixB(k) || r2(ST.roasted[k]))), m = Math.max(1, ...K.map(k => ST.roasted[k])); put("roasted", h("div", { class: "ocard" }, K.sort((a, b) => ST.roasted[b] - ST.roasted[a]).map(k => { const c = cov[k] && cov[k].cells[0].day || 0, d = Math.round(c - ST.roasted[k]); return row(k, minusOk(k) ? "ждём данные сегодняшней обжарки: " + fmtKg(roastDue(k)) : ST.roasted[k] < -0.01 ? "в минусе — обжарка по графику не закрывает" : c ? "на сегодня нужно " + fmtKg(c) + (d > 0 ? ", не хватает " + fmtKg(d) + " до обжарки" : " — хватает") : "на сегодня не нужно", ST.roasted[k], ST.roasted[k] / m * 100, ST.roasted[k] < -0.01 && !minusOk(k) ? "bad" : d > 0 && !minusOk(k) ? "warn" : "", k, "roasted"); }))); }
   if (show("box")) put("box", boxPanel());
   if (show("toll")) { cap("toll", "Зерно клиентов", fmtNum(Math.round(ST.green.filter(g => g.owner).reduce((a, g) => a + g.kg, 0))) + " кг"); const by = {}; ST.green.filter(g => g.owner).forEach(g => { (by[g.owner] = by[g.owner] || []).push([g.name, g.kg, 0, gkey(g)]); }); Object.keys(ST.roasted).filter(isTollKey).forEach(k => { const m = k.match(/^(.*) · давальческое \((.*)\)$/); if (!m) return; const L2 = by[m[2]] = by[m[2]] || [], e = L2.find(x => x[0] === m[1]); if (e) e[2] = ST.roasted[k]; else L2.push([m[1], 0, ST.roasted[k], null]); });
     Object.entries(by).sort((a, b) => b[1].reduce((t, x) => t + x[1], 0) - a[1].reduce((t, x) => t + x[1], 0)).forEach(([o, R]) => put("toll", h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", { style: "font-size:16px" }, o)), h("div", { class: "tl3" }, h("small", {}, "Сорт"), h("small", {}, "зелёное"), h("small", {}, "готовое"), ...R.flatMap(x => [h("span", {}, x[0]), h("b", {}, fmtKg(x[1])), h("b", {}, x[2] ? fmtKg(x[2]) : "—")]))))); }
