@@ -1999,8 +1999,7 @@ function partSheet(o) {      // с экрана заказа: части — о�
   if (!done.length || done.length >= IX.length) return;
   partialSheet(o, done.map(i => ({ i, qty: qtyOf(o, i) })));
 }
-function partialSheet(o, preset, blank) {
-  if (o.stage === "pack" && !o.lines0 && Object.values(o.used || {}).some(v => v > 0)) return sheet("Сдайте заказ целиком", [h("div", {}, "№ " + o.doc.slice(-4) + " уже был собран, его вернули доработать: зерно за ним уже списано. Доделайте и передайте весь заказ.")], close => [h("button", { class: "b g", onclick: close }, "Понятно")]);   // встреча 17.12: части не подставляем весь заказ — ввели 200 из 400, а списались все 400
+function partialSheet(o, preset, blank) {   // встреча 17.12: части не подставляем весь заказ — ввели 200 из 400, а списались все 400
   const code = o.stage, isPack = code === "pack", IX = idxs(o), pre = {}; (preset || []).forEach(x => { pre[x.i] = x.qty; });
   const rows = IX.map(i => { const l = o.lines[i], w = wOf(l[0]);
     const chk = h("input", { type: "checkbox", checked: preset ? pre[i] != null : false, "aria-label": "Собрано: " + l[0] });
