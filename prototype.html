@@ -1833,6 +1833,8 @@ function rawListSheet(back) {
     close => [h("button", { class: "b", onclick: () => { close(); if (back) back(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const names = draft.map(r => r.name.toLowerCase()).filter(Boolean);
       if (new Set(names).size !== names.length) { warn("Названия в списке не должны повторяться"); return; }
+      // проверка Б 22.12: вторая дверь к тому же справочнику — правило то же (sortUse): остаток, заказы, график, рецептуры
+      for (const r of ST.raw) if (!draft.some(d => d.name === r.name)) { const why = sortUse(r.name); if (why.length) return warn("«" + r.name + "» убрать или переименовать нельзя: " + why.join("; ")); }
       ST.raw = draft.filter(r => r.name); ST.orders.forEach(o => { if (o.need) { Object.keys(o.need).forEach(k => { if (!rawPos(k)) delete o.need[k]; }); if (!Object.keys(o.need).length) o.need = null; } });
       close(); say("Список сохранён"); if (back) back(); } }, "Сохранить")]);
 }

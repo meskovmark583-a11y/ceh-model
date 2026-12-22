@@ -566,5 +566,11 @@ await sc(b,'#б-крафт Расклейка заказа с крафт-меш�
   const r=await ev(p,()=>{const o=ST.orders.find(x=>x.doc.endsWith('3431')),B='Бразилия Сантос, СТМ, 1000 гр',M='Миндаль, СТМ, в крафт мешке, 10 кг',go=L=>{o.stage='label';o.f={};o.pk={};o.labelLast=null;o.lines=L;o.taker='labeler';ST.role='labeler';ST.tab='orders';ST.open=null;render();doneSheet(o);[...document.querySelectorAll('.sheet button')].find(x=>/Подтвердить/.test(x.textContent)).click();return [o.stage,shiftDone('labeler').labels.reduce((a,x)=>a+x.pcs,0)]};return [go([[B,5,'шт'],[M,2,'шт']]),go([[M,2,'шт']])]});
   eq(r,[['pack',5],['pack',0]],'наклеек');});
 
+await sc(b,'#б-сорт Список сортов сырья: переименовать или убрать нужный сорт нельзя, ненужный — можно; заказы сырьё не теряют',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),go=f=>{document.querySelectorAll('.ov').forEach(x=>x.remove());rawListSheet();f([...sh().querySelectorAll('.erow')]);[...sh().querySelectorAll('button')].find(x=>x.textContent==='Сохранить').click();return !!document.querySelector('.sheet')},row=(L,n)=>L.find(e=>e.querySelector('input').value===n),o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='boss';render();const n0=JSON.stringify(needLeft(o));
+    X.ren=go(L=>{const i=row(L,'Колумбия Супремо').querySelector('input');i.value='Колумбия';i.dispatchEvent(new Event('change',{bubbles:true}))});X.del=go(L=>row(L,'Колумбия Супремо').querySelector('button').click());X.same=JSON.stringify(needLeft(o))===n0;
+    X.add=go(()=>{[...sh().querySelectorAll('button')].find(x=>/Добавить сорт/.test(x.textContent)).click();const i=[...sh().querySelectorAll('.erow input')].pop();i.value='Новый сорт';i.dispatchEvent(new Event('change',{bubbles:true}))});X.n=ST.raw.some(r=>r.name==='Новый сорт');X.free=go(L=>row(L,'Новый сорт').querySelector('button').click());X.n2=ST.raw.some(r=>r.name==='Новый сорт');return X});
+  eq([r.ren,r.del],[true,true],'нужный сорт: окно должно остаться с объяснением');ok(r.same,'заказ потерял сырьё');eq([r.add,r.n,r.free,r.n2],[false,true,false,false],'добавить и убрать ненужный');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
