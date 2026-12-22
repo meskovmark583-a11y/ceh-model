@@ -509,5 +509,15 @@ await sc(b,'#д-вернуть Ошибочный «Уехал» и «сборк
   eq(r.p0,80,'начислено');eq(r.noWhy,'done','без причины вернули');eq(r.a,['ship',null,true,true,true],'в зону отгрузки');ok(r.zone,'грузчик не видит');eq(r.mgr,'ship','менеджер снял зарплату');eq(r.ask,'ship','директор не решил');eq(r.b,['pack',0,true,null],'после решения директора');eq(r.sh,0,'осталось в смене');ok(r.aud,'нет в журнале');
   await packUI(p,'3355');eq(await ev(p,()=>shiftDone('packer').full.map(x=>x.kg)),[16],'собрали снова — в смену');});
 
+await sc(b,'#д-выполнен Менеджер убрал пачки из уехавшего заказа: склад и зарплата не меняются, пока директор не решит; каждый выбор делает своё',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355')),n='Колумбия Супремо',st=()=>ST.roasted[n],pay=()=>r2(EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.sum,0));
+    ST.role='packer';shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();shipSheet(o,true);S(/Подтвердить/,sh()).click();clr();
+    const edit=(role,v)=>{clr();ST.role=role;ST.tab='list';ST.detail=o.id;render();S(/Изменить заказ/).click();X.mark=/Заказ уже выполнен/.test(sh().innerText);const q=sh().querySelector('.erow input[type=number]');q.value=v;q.dispatchEvent(new Event('change',{bubbles:true}));S(/^Сохранить$/,sh()).click()},D=()=>decisions().find(d=>/изменили, когда он уже выполнен/.test(d.t));
+    const a=st();edit('manager','2');X.a=[st()===a,pay(),!!D(),!!sh()];ST.role='boss';D().act();S(/^Записать$/,sh()).click();X.need=!!o.edFix;S(/Вернуть на склад/,sh()).click();S(/Снять за убранное/,sh()).click();S(/^Записать$/,sh()).click();X.b=[r2(st()-a),pay(),!!D(),o.used[n]];
+    edit('boss','1');X.boss=!!sh();S(/Не возвращать/,sh()).click();S(/не менять/,sh()).click();S(/^Записать$/,sh()).click();X.c=[r2(st()-a),pay(),o.used[n],!!o.edFix];
+    edit('boss','5');S(/Списать со склада/,sh()).click();S(/Начислить/,sh()).click();S(/^Записать$/,sh()).click();X.d=[r2(st()-a),pay(),o.used[n]];X.aud=AUD().filter(e=>e.act==='order.fix').length;return X});
+  ok(r.mark,'нет пометки в окне правки');eq(r.a,[true,80,true,false],'после менеджера: склад, зарплата, строка у директора');ok(r.need,'записалось без решения');eq(r.b,[4,60,false,2],'вернуть и снять');ok(r.boss,'директору не показали выбор');eq(r.c,[4,60,1,false],'не возвращать и не менять');eq(r.d,[0,80,5],'списать и начислить');eq(r.aud,3,'записей решений');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
