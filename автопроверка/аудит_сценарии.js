@@ -498,5 +498,16 @@ await sc(b,'#д-вчера Забыли закрыть смену: утром е
     const E=EARN().filter(e=>e.ts===null&&e.d===y&&!/на двоих|один$|за смену$|Беска/.test(e.note)),q=k=>E.filter(e=>e.kind===k).reduce((a,e)=>a+e.qty,0);X.p=[q('pack'),q('mix'),q('label')];X.t=EARN().filter(e=>e.d===TODAY).length;X.day=ST.shifts.map(x=>x.day===y);return X});
   eq(r.today,0,'вчерашнее в сегодняшней смене');eq(r.dec,2,'строк у директора');ok(r.two&&r.gone,'смена на двоих / плашка ушла');eq(r.dec2,0,'строки после закрытия');eq(r.p,[16,50,31],'оплачено: фасовка, смешивание, наклейки');eq(r.t,0,'записано на сегодня');eq(r.day,[true,true],'день смен');});
 
+await sc(b,'#д-вернуть Ошибочный «Уехал» и «сборки не было» после закрытой смены: менеджер возвращает в зону отгрузки, зарплату решает директор',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),S=(t,s)=>[...(s||document.getElementById('screen')).querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());const o=ST.orders.find(x=>x.doc.endsWith('3355')),snap=()=>JSON.stringify([ST.roasted['Бразилия Сантос'],ST.roasted['Колумбия Супремо'],BX().kinds.large.left]),pay=()=>r2(EARN().filter(e=>e.d===TODAY&&e.kind==='pack').reduce((a,e)=>a+e.sum,0));
+    ST.role='packer';shiftSheet();const h=S(/Был один/,sh());if(h)h.click();S(/Подтверждаю/,sh()).click();X.p0=pay();const s1=snap();shipSheet(o,true);S(/Подтвердить/,sh()).click();
+    const open=role=>{clr();ST.role=role;ST.tab='list';ST.detail=o.id;render();S(/Вернуть на этап/).click()};
+    open('manager');S(/^Вернуть$/,sh()).click();X.noWhy=o.stage;S(/по ошибке$/,sh()).click();S(/^Вернуть$/,sh()).click();X.a=[o.stage,o.done,snap()===s1,pay()===X.p0,/по ошибке/.test(o.resolution)];ST.role='loader';ST.tab='zone';ST.detail=null;render();X.zone=/003355/.test(document.getElementById('screen').innerText);
+    open('manager');S(/^Сборка$/,sh()).click();S(/по ошибке$/,sh()).click();S(/^Нет, отметили/,sh()).click();S(/^Вернуть$/,sh()).click();X.mgr=o.stage;
+    open('boss');S(/^Сборка$/,sh()).click();S(/по ошибке$/,sh()).click();S(/^Нет, отметили/,sh()).click();S(/^Вернуть$/,sh()).click();X.ask=o.stage;S(/Снять начисленное/,sh()).click();S(/^Вернуть$/,sh()).click();X.b=[o.stage,pay(),snap()!==s1,o.used];X.sh=shiftDone('packer').full.length;X.aud=AUD().some(e=>e.act==='order.back'&&/снято/.test(e.text));return X});
+  eq(r.p0,80,'начислено');eq(r.noWhy,'done','без причины вернули');eq(r.a,['ship',null,true,true,true],'в зону отгрузки');ok(r.zone,'грузчик не видит');eq(r.mgr,'ship','менеджер снял зарплату');eq(r.ask,'ship','директор не решил');eq(r.b,['pack',0,true,null],'после решения директора');eq(r.sh,0,'осталось в смене');ok(r.aud,'нет в журнале');
+  await packUI(p,'3355');eq(await ev(p,()=>shiftDone('packer').full.map(x=>x.kg)),[16],'собрали снова — в смену');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

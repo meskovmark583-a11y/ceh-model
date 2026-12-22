@@ -1283,9 +1283,8 @@ function partsKept(o) {
   const rem = []; o.lines.forEach(l => { const x = Math.min(l[1], got[l[0]] || 0); got[l[0]] = (got[l[0]] || 0) - x; if (l[1] > x) rem.push([l[0], l[1] - x, l[2]]); });
   return rem.length && !Object.values(got).some(v => v > 0) ? { rem, used, box, pcs } : null;
 }
-function rollbackSheet(o, to) {
-  if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
-  const go = keep => () => {
+// сам откат: keep — работа была сделана, зерно остаётся за заказом
+function doRollback(o, to, keep) {
     const P = !keep && to === "pack" && o.parts && o.parts.length ? partsKept(o) : null;
     if (P) {   // владелец 07.12: собранное частями — «как печать»: пачки на полке, за них платят; возвращаем только последнюю сдачу
       Object.entries(o.used || {}).forEach(([n, v]) => { const x = r2(v - (P.used[n] || 0)); if (x > 0) { ST.roasted[n] = r2((ST.roasted[n] || 0) + x); move("roasted", n, x, "Возврат с фасовки (откат последней сдачи) · заказ " + o.doc); o.used[n] = r2(v - x); } });
@@ -1303,7 +1302,46 @@ function rollbackSheet(o, to) {
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
     say("Откатили на этап «" + stageTitle(to) + "»" + (stageIdx(to) <= stageIdx("pack") && o.used ? (keep ? ". Зерно осталось за заказом" : ". Зерно вернулось на склад") : ""));
-  };
+}
+// ---- зарплата по одному заказу (решения владельца 22.12: что с начисленным — решает директор)
+// кому начислено (смена закрыта) или будет начислено (ещё открыта) за этап; null — начислений нет
+function payOf(o, st) { const p = (o.paid || {})[st]; if ((o.closedShift || {})[st]) return p && p.ids.length ? { ...p, open: false } : null;
+  const l = st === "pack" ? o.packLast : o.labelLast; if (!l) return null; const ids = ((st === "pack" ? l.crew : (o.crewLog || {}).label) || []).filter(staffById);
+  return { qty: st === "pack" ? l.kg || l.kgAll || 0 : l.pcs || 0, ids, rate: PAY().rates[st], open: true }; }
+const payText = (p, st, q) => fmtNum(Math.abs(q)) + (st === "pack" ? " кг" : " накл.") + " · " + p.ids.map(id => sname(id).split(" ")[0] + " " + (q < 0 ? "−" : "+") + rub(Math.abs(q) * p.rate / p.ids.length)).join(", ");
+// q — на сколько изменить (кг или наклейки). Закрытую смену не переписываем: поправка — отдельной строкой сегодняшним днём
+function payFix(o, st, q, note) { const p = payOf(o, st); if (!p) return; q = r2(Math.max(-p.qty, q)); if (!q) return;
+  if (p.open) { if (st === "pack") o.packLast.kg = r2(p.qty + q); else o.labelLast.pcs = r2(p.qty + q); return; }
+  p.ids.forEach(id => EARN().push({ d: TODAY, sid: id, kind: st, qty: r2(q / p.ids.length), rate: p.rate, sum: Math.round(q * p.rate / p.ids.length * 100) / 100, note: note + " № " + o.doc.slice(-4), key: null, ts: nowTs(), fix: true })); o.paid[st].qty = r2(p.qty + q); }
+const optRow = (list, cur, set) => h("div", { class: "stack", style: "gap:6px" }, list.map(([k, t]) => h("div", { class: "opt" + (cur === k ? " on" : ""), role: "button", onclick: () => set(k) }, t)));
+// «Вернуть на этап…»: ошибочный «Уехал», возврат от клиента, переделать
+function returnSheet(o) {
+  if (o.lines0) { say("Заказ частично собран: вернуть можно, когда сборка завершена"); return; }
+  const T = STAGES.slice(0, o.stage === "done" ? STAGES.length : stageIdx(o.stage)).map(s => s.code).reverse(), box = h("div", { class: "stack" }), txt = h("input", { class: "inl", placeholder: "Уточнение (необязательно)", "aria-label": "Уточнение" });
+  let to = T[0], why = null, mode = null, wage = null;
+  const undone = () => (stageIdx(to) <= stageIdx("pack") && stageIdx(o.stage === "done" ? "ship" : o.stage) > stageIdx("pack") || o.stage === "done" && to === "pack" ? ["pack"] : []).concat(to === "label" ? ["label"] : []);
+  const paid = () => undone().map(st => [st, payOf(o, st)]).filter(([, p]) => p && !p.open && p.qty > 0);
+  const draw = () => box.replaceChildren(...[h("label", {}, "На какой этап"), optRow(T.map(c => [c, stageTitle(c)]), to, k => { to = k; mode = wage = null; draw(); }),
+    h("label", {}, "Почему"), h("div", { class: "chips" }, ["Отметили по ошибке", "Вернул клиент", "Надо переделать", "Другое"].map(t => h("button", { class: "chip" + (why === t ? " on" : ""), onclick: () => { why = t; draw(); } }, t))), txt,
+    to === "ship" ? h("div", { class: "mut" }, "Заказ собран и снова стоит в зоне отгрузки. Зерно и зарплата не меняются.") : null,
+    to !== "ship" ? h("label", {}, "Работа на этих этапах была сделана?") : null,
+    to !== "ship" ? optRow([["keep", "Да, сделана — доработать. Зерно остаётся за заказом"], ["no", "Нет, отметили по ошибке. Зерно и коробки вернутся на склад"]], mode, k => { mode = k; wage = null; draw(); }) : null,
+    mode === "no" && paid().length ? h("label", {}, "За неё уже начислено: " + paid().map(([st, p]) => payText(p, st, p.qty)).join("; ")) : null,
+    mode === "no" && paid().length ? ST.role === "boss" ? optRow([["off", "Снять начисленное"], ["keep", "Оставить людям; за повторную работу второй раз не платить"]], wage, k => { wage = k; draw(); }) : h("div", { class: "reqbox" }, "Зарплата уже начислена — так вернуть может только директор.") : null].filter(Boolean));
+  draw();
+  sheet("Вернуть заказ № " + o.doc, [h("div", { class: "mut" }, "Сейчас: " + stageTitle(o.stage) + (o.stage === "done" && o.done ? " · " + fmtD(o.done) : "")), box], close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+    if (!why) return warn("Выберите, почему возвращаем"); if (to !== "ship" && !mode) return warn("Отметьте, была ли сделана работа");
+    if (mode === "no" && to === "label" && o.parts && o.parts.length) return warn("Заказ собирали частями: верните сначала на «Сборку»");
+    const P = mode === "no" ? paid() : []; if (P.length && ST.role !== "boss") return warn("Зарплата уже начислена — вернуть так может только директор"); if (P.length && !wage) return warn("Решите, что с начисленной зарплатой");
+    if (wage === "off") P.forEach(([st, p]) => { payFix(o, st, -p.qty, "сделано не было, заказ"); o.closedShift[st] = false; });
+    const from = stageTitle(o.stage), w = why + (txt.value.trim() ? ": " + txt.value.trim() : "");
+    audit("order.back", "Вернули заказ № " + o.doc.slice(-4) + ": " + from + " → " + stageTitle(to) + " · " + w + (mode === "no" ? " · работы не было, зерно на склад" : "") + (P.length ? wage === "off" ? " · начисленное снято" : " · начисленное оставлено" : ""), [o.id]);
+    doRollback(o, to, mode !== "no"); o.back.why = w; o.problem = null; o.hold = false; o.resolution = "Вернули на «" + stageTitle(to) + "»: " + w; render(); } }, "Вернуть")]);
+}
+function rollbackSheet(o, to) {
+  if (o.lines0) { say("Заказ частично собран: откат недоступен, пока сборка не завершена"); return; }
+  const go = keep => () => doRollback(o, to, keep);
+
   const packed = stageIdx(to) <= stageIdx("pack") && o.used && Object.values(o.used).some(v => v > 0);
   const kg = packed ? Object.entries(o.used).filter(([, v]) => v > 0).map(([n, v]) => n + " " + fmtNum(v) + " кг").join(", ") : "";
   sheet("Откатить заказ № " + o.doc, [effects("rollback", o), h("div", {}, "Заказ вернётся с этапа «" + stageTitle(o.stage) + "» на этап «" + stageTitle(to) + "»."),
@@ -1635,6 +1673,7 @@ const VIEWS_DETAIL = function (body) {
   if (o.note) body.append(h("div", { class: "ph3" }, "Заметка цеха"), h("div", { class: "ocard" }, o.note));
   if (o.bcmt && isMgr()) body.append(h("div", { class: "ph3" }, "Комментарий · " + (o.bcmt.who || "директор")), h("button", { class: "ocard", style: "text-align:left;width:100%", onclick: () => bdCmtSheet(o) }, o.bcmt.t));   // аудит 18.12: исполнители его не видят
   if (isMgr()) body.append(h("button", { class: "b g odedit", onclick: () => editSheet(o) }, "Изменить заказ"));
+  if (isMgr() && ["pack", "ship", "done"].includes(o.stage) && !o.lines0) body.append(h("button", { class: "b odedit", onclick: () => returnSheet(o) }, "Вернуть на этап…"));
   const vals = Object.entries(o.f).flatMap(([sc, fs]) => Object.entries(fs).map(([k, v]) => ((STAGES.find(x => x.code === sc) || { fields: [] }).fields.find(x => x.code === k) || {}).title + ": " + v)).filter(x => !x.startsWith("undefined"));
   const more = [["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
   body.append(h("details", { class: "odmore" }, h("summary", {}, "Подробнее: сырьё, состав по сортам, история"),
