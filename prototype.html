@@ -2700,7 +2700,7 @@ function clientsView(body) {
    ни грамма не теряется; остаток смеси после фасовки остаётся на складе смесью. */
 function shiftPlan() {
   const avail = { ...ST.roasted }, ok = [], wait = [], mixes = {};
-  const cand = ST.orders.filter(o => o.stage === "pack" && !o.problem && (!o.taker || o.taker === "packer"))
+  const cand = ST.orders.filter(o => o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack") && (!o.taker || o.taker === "packer"))
     .sort((a, b) => a.ship.localeCompare(b.ship) || (a.created || "").localeCompare(b.created || ""));
   for (const o of cand) {
     const need = needLeft(o), take = {}, mixNeed = {}, miss = [];
@@ -2775,7 +2775,7 @@ function planView(body) {
   { const my = ST.orders.filter(o => o.taker === "packer" && o.stage === "pack"); if (my.length) { const mx = Object.entries(P.mixes).filter(([, m]) => m.orders.some(o => my.includes(o))).map(([n]) => n); body.append(h("button", { class: "ocard gowork fullw", onclick: () => { ST.tab = "orders"; render(); } }, h("span", {}, h("b", {}, "В работе " + my.length + " " + plural(my.length, "заказ", "заказа", "заказов")), h("small", {}, mx.length ? "сначала смешать: " + mx.join(", ") : my.map(o => "№ " + o.doc.slice(-4)).join(", "))), h("b", {}, "Продолжить ›"))); } }
   { const M = Object.keys(ST.roasted).filter(k => isMixB(k) && ST.roasted[k] > 0.5);   // 16.12: смешали вчера, фасуем сегодня
     if (M.length) body.append(h("div", { class: "ocard mixc" }, h("b", {}, "Смешано, ждёт фасовки"), h("div", {}, M.map(k => k + " — " + fmtKg(Math.round(ST.roasted[k]))).join(" · ")), h("div", { class: "mut" }, "Фасуйте из смешанного: сорта на эти смеси второй раз не берутся."))); }
-  const SEL = ST.sel = (ST.sel || []).filter(id => { const o = ST.orders.find(x => x.id === id); return o && !o.taker && o.stage === "pack"; });
+  const SEL = ST.sel = (ST.sel || []).filter(id => { const o = ST.orders.find(x => x.id === id); return o && !o.taker && o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack"); });
   const sec = (title, list, cls) => { if (!list.length) return; body.append(h("div", { class: "blk " + (cls || "") }, h("span", {}, title), h("i", {}, list.length)), h("div", { class: "ocard plist2" }, list.map(x => line(x.o, mixTag(x))))); };
   const T = P.ok.filter(x => x.o.ship <= TODAY), Tm = P.ok.filter(x => x.o.ship === tm), Lt = P.ok.filter(x => x.o.ship > tm);
   const free = L => L.filter(x => x.o.taker !== "packer"); 
@@ -2798,7 +2798,7 @@ function planView(body) {
    Отметка «собрано» ставится на позицию заказа — та же, что в «Моих заказах». Сначала уезжает сегодня, потом завтра, потом позже. */
 function sortLines() {
   const G = {};
-  ST.orders.filter(o => o.stage === "pack" && !o.problem).sort((a, b) => a.ship.localeCompare(b.ship)).forEach(o => o.lines.forEach((l, i) => {
+  ST.orders.filter(o => o.stage === "pack" && !o.problem && !o.hold && !lockedFor(o, "pack")).sort((a, b) => a.ship.localeCompare(b.ship)).forEach(o => o.lines.forEach((l, i) => {
     const n = Object.keys(autoNeed({ lines: [l] }).m)[0] || l[0].split(",")[0];
     (G[n] = G[n] || []).push({ o, i, l, kg: lineKg(o, i) || 0, ship: o.ship }); }));
   // владелец 12.12: если сорт нужен в смесь на сегодня — эта смесь выше заказов на послезавтра. Строка «в смесь» по дате самого раннего её заказа

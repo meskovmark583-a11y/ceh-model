@@ -427,5 +427,11 @@ await sc(b,'#б-факт2 Обжарщик записал, отменил, за�
     go(2,40,33);X.a=e();cancelFactSheet(k);S(/Да, отменить/).click();X.b=e();go(1,20,16.5);go(1,20,16);X.c=e();clr();fixSheet(k);sh().querySelector('input').value='30';S(/Сохранить/).click();X.d=e();X.f=ST.plan[k].fact.outKg;return X});
   eq(r.a,[33,165],'записал');eq(r.b,[0,0],'после отмены');eq(r.c,[32.5,162.5],'записал двумя частями');eq(r.d,[30,150],'после исправления');eq(r.f,30,'факт');});
 
+await sc(b,'#б-взять «Не грузим» нельзя взять ни из плана, ни по сортам; отметили заказ, а он ушёл на допроверку — «Взять и собрать» его не берёт',async p=>{
+  const r=await ev(p,()=>{const X={},t=()=>document.getElementById('screen').innerText,B=d=>[...document.querySelectorAll('#screen input.pck')].find(e=>e.getAttribute('aria-label').includes(d));ST.role='packer';ST.tab='plan';render();X.stop=t().includes('3424');X.srt=Object.values(sortLines()).flat().some(x=>x.o&&x.o.admit==='stop');
+    B('3355').click();B('3430').click();X.n=ST.sel.length;const o=ST.orders.find(x=>x.doc.endsWith('3430'));o.hold=true;o.problem={reason:'Изменён в 1С',from:'label',by:'1С',text:''};render();[...document.querySelectorAll('.selbar button')][0].click();X.tk=[o.taker,ST.orders.find(x=>x.doc.endsWith('3355')).taker];
+    const q=ST.orders.find(x=>x.doc.endsWith('3424'));q.admit='go';ST.open=null;ST.tab='plan';render();X.go=!!B('3424');return X});
+  eq([r.stop,r.srt],[false,false],'«Не грузим» виден фасовщику в плане / по сортам');eq(r.n,2,'отмечено');eq(r.tk,[null,'packer'],'взяты');ok(r.go,'разрешили — заказ должен появиться');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
