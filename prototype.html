@@ -4708,7 +4708,11 @@ function cropsterApply(rows) { let n = 0;
     if (dIn) { const T = greenTakes(c, Math.abs(dIn)); T.forEach(([G, v]) => { const q = dIn > 0 ? -v : v; G.kg = r2(G.kg + q); move("green", gkey(G), q, "Cropster · подгонка · " + MM);
       const e = f.takes.find(x => x[0] === gkey(G)); if (e) e[1] = r2(e[1] - q); }); }
     if (dOut) { ST.roasted[c.prod] = r2((ST.roasted[c.prod] || 0) + dOut); move("roasted", c.prod, dOut, "Cropster · подгонка · " + MM); }
-    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true }; wsSyncRoast(r.k); n++; });
+    c.fact = { ...f, inKg: r.cin, outKg: r.cout, n: Math.round(r.cin / c.batchKg), byPlan: false, cropster: true }; wsSyncRoast(r.k); n++;
+    // владелец 22.12: проведённое по плану оплачивается, когда цифры стали точными, — за день смены и по выходу из Cropster
+    const p = kparts(r.k), sh = posShift(c), cr = shCrew(p.m, p.d, sh), ro = c.roaster || cr.roaster, as = c.asst || cr.asst;
+    if (r.cout > 0 && earnAdd(p.d, ro, "roaster", r.cout, p.m + " · " + shiftName(sh) + " · " + c.prod + " · Cropster")) EARN()[EARN().length - 1].pos = r.k;
+    if (r.cout > 0 && as) earnAdd(p.d, asstId(as), "assistant", 1, p.m + " · " + shiftName(sh) + " смена", "asst|" + p.d + "|" + sh + "|" + as); });
   return n; }
 function odataSheet(W) {
   const box = h("div", { class: "stack" }), file = h("input", { type: "file", accept: ".xlsx,.xls,.csv,.json,.xml", "aria-label": "Файл выгрузки из Cropster" });

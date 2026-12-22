@@ -482,5 +482,11 @@ await sc(b,'#б-воскресенье Все экраны всех ролей �
         try{render();const m=document.getElementById('screen').innerText.match(/\b(undefined|NaN|null)\b/);if(m)out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+m[0])}catch(e){out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+e.message)}}}}return out},d))}
   eq(bad.slice(0,3),[],'экраны с ошибкой ('+bad.length+')');});
 
+// ---------- решения владельца 22.12 («да» на вопросы проверки Б)
+await sc(b,'#д-кропстер Обжарка по плану подогнана по Cropster: обжарщику — за выход, ассистенту — смена один раз; повторная подгонка не платит дважды',async p=>{
+  const r=await ev(p,()=>{const X={};ST.role='boss';ST.tab='rlog';render();const K=Object.keys(ST.plan).filter(k=>ST.plan[k].fact&&ST.plan[k].fact.byPlan&&kparts(k).d===TODAY),rows=K.map(k=>({k,cin:ST.plan[k].fact.inKg,cout:ST.plan[k].fact.outKg-10}));const s=k=>EARN().filter(e=>e.d===TODAY&&e.kind===k);X.b=s('roaster').length;
+    cropsterApply(rows);cropsterApply(rows);X.n=K.length;X.kg=s('roaster').reduce((a,e)=>a+e.qty,0);X.out=rows.reduce((a,x)=>a+x.cout,0);X.who=[...new Set(s('roaster').map(e=>e.sid))];X.need=[...new Set(K.map(k=>ST.plan[k].roaster))];X.as=s('assistant').length;return X});
+  ok(r.n>0,'нет обжарок по плану');eq(r.b,0,'до подгонки');eq(r.kg,r.out,'кг в зарплате');eq(r.who,r.need,'кому');eq(r.as,1,'смен ассистента');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
