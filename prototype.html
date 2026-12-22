@@ -4377,6 +4377,7 @@ function roastEnd(k) { const p = kparts(k); if (isPos(p.s)) return isBatch(p.m) 
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
   const W = mondayOf(TODAY), days = weekDays(W).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
+  if (!days.length) days.push(TODAY);   // воскресенье: рабочая неделя (Пн–Сб) кончилась — считаем на сегодня и просроченное, остальное в «позже»
   const roastBy = (n, d) => weekCells(W).concat(weekCells(mondayOf(addDays(TODAY, -1))).filter(k => kparts(k).d === addDays(TODAY, -1))).filter((k, i, a) => a.indexOf(k) === i)
     .filter(k => { const p = kparts(k); return p.d >= addDays(TODAY, -1) && roastEnd(k) <= d + " " + cutoff(); }) /* 12.12: успевает, если обжарка кончится до времени сборки этого дня */.reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
   const dayNeed = (n, i) => open.filter(o => (i === 0 ? o.ship <= days[0] : o.ship === days[i])).reduce((a, o) => a + (needLeft(o)[n] || 0), 0) + wsNeedDay(n, days, i);   // 12.12: + план «Опт» по дням

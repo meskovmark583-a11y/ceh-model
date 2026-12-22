@@ -474,5 +474,13 @@ await sc(b,'#б-допуск Менеджер менял допуск — фас
   const t=()=>ev(p,()=>document.getElementById('screen').textContent);ok(/«Допуск: Сборка без отгрузки»/.test(await t()),'менеджер не видит историю допуска');
   await ev(p,()=>{ST.role='packer';ST.detail=ST.orders.find(o=>o.doc.endsWith('3355')).id;render()});ok(!/Допуск|Сборка без отгрузки/.test(await t()),'фасовщик видит допуск');});
 
+await sc(b,'#б-воскресенье Все экраны всех ролей открываются в любой день недели, на Новый год и в конце месяца',async p=>{
+  const html=require('fs').readFileSync(decodeURI(URL).replace('file://',''),'utf8');ok(html.includes('const TODAY = "2026-11-02"'),'дата демо изменилась');await p.route('http://ceh.local/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:p.html}));const bad=[];
+  for(const d of ['2026-11-07','2026-11-08','2026-11-30','2026-12-31','2027-01-01','2027-01-03']){p.html=html.replace('const TODAY = "2026-11-02"','const TODAY = "'+d+'"');await p.goto('http://ceh.local/');await p.waitForTimeout(200);
+    bad.push(...await ev(p,d=>{const out=[],S={store:['green','roasted','box'],rplan:['shifts','cover','week'],rep:['main','fc','xls'],staff:['today','pay','sched','audit','people']};
+      for(const dev of ['phone','desk'])for(const r of ['roaster','keeper','labeler','packer','loader','manager','boss']){ST.device=dev;ST.role=r;for(const x of tabsFor(r)){const t=Array.isArray(x)?x[0]:x;for(const s of S[t]||['']){Object.assign(ST,{tab:t,detail:null,open:null,ssec:s,rsec:s,repTab:s,staffTab:s});
+        try{render();const m=document.getElementById('screen').innerText.match(/\b(undefined|NaN|null)\b/);if(m)out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+m[0])}catch(e){out.push(d+' '+dev+' '+r+'/'+t+'/'+s+': '+e.message)}}}}return out},d))}
+  eq(bad.slice(0,3),[],'экраны с ошибкой ('+bad.length+')');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
