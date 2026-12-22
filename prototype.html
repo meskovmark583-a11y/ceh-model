@@ -782,6 +782,7 @@ body:not(.desk) .r6{grid-template-columns:62px minmax(0,1fr);gap:6px 10px}body:n
 /* 22.12-в: доска */.bd1 b{white-space:normal;overflow:visible;min-width:0}
 /* 22.12-в: отгрузка */.zr .zd small{white-space:normal;overflow:visible}
 /* 22.12-в: расписание */.scasst .row .b{white-space:normal;flex:0 1 auto;max-width:100%}
+/* черновик 22.12-в */.zwait>summary,.rmore>summary{cursor:pointer;background:#fff;border:1px solid #E2DBD0;border-radius:14px;padding:12px 14px;font-weight:700;min-height:44px}.zwait>.ocard{margin-top:8px}
 </style>
 </head>
 <body>
@@ -4605,7 +4606,7 @@ VIEWS.rplan = function (body) {
   const W = weekStart(), days = weekDays(W), M = mach(ST.rmach) ? ST.rmach : ST.machines[0].name;
   fillReserve();
   body.append(h("div", { class: "ph2" }, "График обжарки"), weekNav(W),
-    ...(!isBatch(M) ? [h("div", { class: "rsvbar" + (ST.reserveOff ? " off" : "") }, h("span", {}, "🔄 Вперёд в свободные батчи: ", h("b", {}, ST.reserveOff ? "выключен" : "авто")), ST.reserveWhy ? h("small", {}, ST.reserveWhy) : null,
+    ...(!isBatch(M) ? [h("div", { class: "rsvbar" + (ST.reserveOff ? " off" : "") }, h("span", {}, "🔄 Вперёд в свободные батчи: ", h("b", {}, ST.reserveOff ? "выключен" : "авто")), ST.reserveWhy && ST.role !== "roaster" ? h("small", {}, ST.reserveWhy) : null,
       null)] : []),
     chipRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }),
     h("div", { class: "mut", style: "margin:6px 0" }, isBatch(M) ? "Пробат: нажмите на позицию и запишите обжарки — можно частями." : "График составляет директор. После слота нажмите на него и внесите факт: сколько загрузили и сколько получилось."));
@@ -4628,8 +4629,10 @@ VIEWS.rplan = function (body) {
     body.append(chipRow(days.map(([t, dd], i) => [i, t + " " + fmtD(dd)]), Math.min(di, days.length - 1), k => { ST.rday = k; }));
     SHIFTS.forEach(([sh, t, tm]) => body.append(h("div", { class: "rslot" }, h("div", { class: "mut" }, t + " · " + tm), shiftCol(M, d, sh))));
   }
+  const tail = body; if (ST.role === "roaster") { body = h("details", { class: "rmore fullw", open: ST.rmoreOpen ? true : null, ontoggle: e => { ST.rmoreOpen = e.target.open; } }, h("summary", {}, "Сколько обжарим за неделю и хватит ли кофе")); tail.append(body); }
   body.append(h("div", { class: "ph3" }, "Сколько обжарим за неделю, кг готового"), h("div", { class: "mut", style: "margin-bottom:6px" }, "Сумма по слотам обеих машин. Где слот уже прошёл и внесён факт — стоит факт, иначе ожидаемый выход."), ST.device === "desk" ? forecastTable(W) : weekPhone(W));
   if (W === mondayOf(TODAY)) body.append(h("div", { class: "ph3" }, "Хватит ли кофе на заказы — по дням отгрузки"), h("div", { class: "mut", style: "margin-bottom:6px" }, "В клетке — хватит ли готового зерна на все заказы с отгрузкой по этот день включительно. Учитываем то, что уже есть, и то, что обжарим по графику до этого дня (обжаренное сегодня идёт в отгрузки с завтра). Заказы, которые уже собраны, не считаем — зерно на них уже взяли. Наведите на клетку — увидите «нужно» и «будет»."), ST.device === "desk" ? coverTable() : coverPhone());
+  body = tail;
   if (ST.role === "roaster") body.append(h("div", { class: "acts", style: "margin-top:10px" }, h("button", { class: "b g", onclick: () => schedSheet("roaster") }, "📅 Моё расписание и ассистент")));
 };
 function weekNav(W) {
@@ -4869,9 +4872,9 @@ function zoneWsRow(x) { const p = x.p, late = p.d < TODAY;
     h("span", { class: "zd" }, h("b", {}, "Опт · нед. " + p.o.wk), h("small", {}, x.c.name)), h("span", { class: "zq" }, h("b", {}, fmtKg(Math.round(p.need))), h("small", {}, Math.ceil(p.need / WS_PAL) + " пал.")),
     h("span", { class: "pill " + (p.ok ? "ok" : late ? "bad" : "warn") }, p.ok ? "готово" : "собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)))); }
 VIEWS.zone = function (body) {
-  const L = zoneOrders(), WZ = zoneWs();
+  const L = zoneOrders(), WZ0 = zoneWs(), ld = ST.role === "loader", WW = ld ? WZ0.filter(x => !x.p.ok) : [], WZ = ld ? WZ0.filter(x => x.p.ok) : WZ0;   /* черновик 22.12-в */
   body.append(h("div", { class: "row", style: "align-items:center;gap:8px" }, h("div", { class: "ph2", style: "margin:0" }, "Зона отгрузки"), stockHelp("Собранные заказы, которые ждут грузчика. Заказ попадает сюда, когда сдали сборку, и уходит, когда грузчик отметил «Уехал». При откате на сборку возвращается на сборку.")), zoneSummary(L));
-  if (!L.length && !WZ.length) { body.append(h("div", { class: "empty" }, "В зоне отгрузки пусто")); return; }
+  if (!L.length && !WZ0.length) { body.append(h("div", { class: "empty" }, "В зоне отгрузки пусто")); return; }
   const gname = o => o.ship < TODAY ? "Просрочено" : o.ship === TODAY ? "Уезжает сегодня" : dayName(o.ship) + " " + fmtD(o.ship), gcls = o => o.ship < TODAY ? "late" : o.ship === TODAY ? "today" : "";
   const groups = []; L.forEach(o => { const g = gname(o); let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, cls: gcls(o), L: [], W: [], d: o.ship < TODAY ? "0" : o.ship }); G.L.push(o); });
   WZ.forEach(x => { const fake = { ship: x.p.d }, g = gname(fake); let G = groups.find(y => y.g === g); if (!G) groups.push(G = { g, cls: gcls(fake), L: [], W: [], d: x.p.d < TODAY ? "0" : x.p.d }); G.W.push(x); });
@@ -4885,6 +4888,7 @@ VIEWS.zone = function (body) {
         h("span", { class: "zq" }, h("b", {}, planKg(o) != null ? fmtKg(planKg(o)) : zPcs(o) + " пач."), h("small", {}, zPcs(o) + " пач." + (zBox(o) ? " · " + zBox(o) + " кор." : ""))),
         h("span", { class: "zv" }, o.deliv || ""),
         stuck ? h("span", { class: "pill bad zst" }, "Не уехал: " + o.problem.text) : null); })))));
+  if (WW.length) body.append(h("details", { class: "zwait fullw", open: ST.zwOpen ? true : null, ontoggle: e => { ST.zwOpen = e.target.open; } }, h("summary", {}, "Опт ещё собирают: " + WW.length + " · " + fmtKg(Math.round(WW.reduce((a, x) => a + x.p.need, 0))) + (WW.some(x => x.p.d < TODAY) ? ", из них просрочено " + WW.filter(x => x.p.d < TODAY).length : "")), h("div", { class: "ocard" }, WW.sort((a, b) => a.p.d.localeCompare(b.p.d)).map(x => { const r = zoneWsRow(x); r.querySelector(".zd small").textContent = fmtD(x.p.d) + " · " + x.c.name; return r; }))));
 };
 function storeBoss(body) {   // 22.12: четыре коротких раздела вместо одной ленты; нехватка — на заказы, а не на план с запасом
   const desk = ST.device === "desk", S_ = ST.ssec || "green", show = k => desk || S_ === k, cov = Object.fromEntries(coverByDay().map(r => [r.name, r])), BA = boxAlerts();
