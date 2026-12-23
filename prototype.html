@@ -281,7 +281,7 @@ body:not(.desk) .fmg{grid-template-columns:76px repeat(var(--nd),minmax(0,1fr)) 
 .scg{display:grid;grid-template-columns:minmax(96px,auto) repeat(var(--nd),minmax(22px,1fr));gap:3px;align-items:center;min-width:calc(110px + var(--nd) * 27px)}.scwrap{overflow-x:auto;background:#fff;border:1px solid #e8e0d4;border-radius:12px;padding:8px;margin-bottom:8px}
 .sch{text-align:center;font-size:11px;color:#57534E;display:flex;flex-direction:column;line-height:1.1}.sch small{font-weight:400;color:#a8a29e}.sch.t{color:#6F4232}.sch.we{color:#b8a99a}
 .scn{display:flex;flex-direction:column;font-size:12.5px;min-width:0}.scn small{color:#78716C;font-size:11px}.scp{font-size:12px!important;padding:0 4px!important;border-radius:6px;border:1px solid #d6cfc5;max-width:72px;min-height:0!important;height:24px!important}
-.sdc{overflow:visible!important;text-overflow:clip!important;white-space:nowrap;flex-direction:column!important;min-width:0;height:30px;border-radius:6px;background:#EEF1F2;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-size:12px;font-weight:800;color:#166534;padding:0;line-height:1}.sdc.we{background:#f7f3ee}.sdc.on{background:#cfe9d7}.sdc.on.night{background:#cbd5ee;color:#1e3a8a}.sdc.man{box-shadow:inset 0 0 0 2px #6F4232}.sdc.t{outline:2px solid #6F4232;outline-offset:-2px}.sdc small{font-size:9px;font-weight:700;color:#57534E}
+.sdc{overflow:visible!important;text-overflow:clip!important;white-space:nowrap;flex-direction:column!important;min-width:0;height:30px;border-radius:6px;background:#EEF1F2;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-size:12px;font-weight:800;color:#166534;padding:0;line-height:1}.sdc.we{background:#f7f3ee}.sdc.on{background:#cfe9d7}.sdc.on.night{background:#cbd5ee;color:#1e3a8a}.sdc.man{box-shadow:inset 0 0 0 2px #E07B1A}.sdc.t{outline:2px solid #6F4232;outline-offset:-2px}.sdc small{font-size:9px;font-weight:700;color:#57534E}
 button.sdc{cursor:pointer}button.sdc:hover{filter:brightness(.95)}
 .cwk{display:flex;flex-direction:column;gap:8px}.cwg{display:grid;grid-template-columns:minmax(76px,1.5fr) repeat(7,minmax(0,1fr)) minmax(34px,.9fr) minmax(40px,1fr);gap:3px;align-items:center;font-size:12px}.cwh{text-align:center;font-size:11px;color:#57534E;display:flex;flex-direction:column;line-height:1.1}.cwh small{font-weight:400;color:#a8a29e}.cwh.t{color:#6F4232}.cwn{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.cwn i{width:9px;height:9px;border-radius:50%;flex:none}.cwc{height:32px;border-radius:6px;background:#f5f0e8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:13px;line-height:1}.cwc.on{background:var(--cc)}.cwc small{font-size:8.5px;font-weight:600;color:#44403c}.cwc.t{outline:2px solid #6F4232;outline-offset:-2px}.cwt{text-align:center;font-weight:700}.cwt.bad{color:#b42318}.cwt.ok{color:#166534}.cwf{text-align:center;font-size:9.5px;color:#78716C;line-height:1.1}.cwf.full{color:#b45309;font-weight:700}body:not(.desk) .cwg{grid-template-columns:62px repeat(7,minmax(26px,1fr)) 30px 34px;gap:2px;font-size:11px;min-width:330px}body:not(.desk) .cwk{overflow-x:auto}body:not(.desk) .cwc small{display:none}body:not(.desk) .cwc{font-size:12px;height:28px}body:not(.desk) .cwn{font-size:11px}body:not(.desk) .cwh{font-size:10px}
 .swb{display:flex;flex-direction:column;gap:6px;background:#F6F1EA;border-radius:12px;padding:10px}.swr{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff;border-radius:10px;padding:6px 8px;font-size:13px}.swr .b{flex:none;width:auto!important;padding:6px 14px}.shfc{display:flex;flex-direction:column;gap:10px}.shs{display:flex;flex-direction:column;gap:6px}.shs select{max-width:180px}.shs .sdd{height:auto;min-height:44px;padding:3px 1px}.shs .sdd small{font-size:9px;font-weight:600;white-space:normal;word-break:break-word;text-align:center;color:#166534}
@@ -1320,6 +1320,26 @@ body:not(.desk) #screen .clk{grid-template-columns:repeat(2,minmax(0,1fr));gap:1
 #screen .clw+.clg{margin-top:-9px}body:not(.desk) #screen .clwc:nth-child(even) small{visibility:hidden}body:not(.desk) #screen .clg{flex-wrap:wrap;gap:4px 16px}body:not(.desk) #screen .rc-n{white-space:normal}body:not(.desk) #screen .clwc .clwv{font-size:13.5px}
 .desk #screen .cl-list .chip{padding:5px 10px;font-size:13px;min-height:32px}
 #screen .rc-rows .n{white-space:nowrap}#screen .rc-rows{grid-template-columns:minmax(0,1fr) 48px 62px 58px}
+/* 23.12: «Сотрудники» */
+#screen .pbd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px;align-items:start}
+#screen .pbtop{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 4px}#screen .pbtop .b{width:auto;flex:none}
+.desk #screen .pbd{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:1180px){.desk #screen .pbd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#screen .pbs{background:var(--card);border-radius:10px;overflow:hidden}
+#screen .pbh{display:flex;justify-content:space-between;align-items:center;background:var(--bean);padding:9px 14px}#screen .pbh b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:21px;font-weight:700;line-height:1.1}#screen .pbh span{font-size:13px;font-weight:500}
+#screen .pbs.bad .pbh{background:var(--red);color:#fff}
+#screen .pbr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:11px;align-items:center;padding:8px 14px;min-height:54px}#screen button.pbr{cursor:pointer}#screen .pbr+.pbr{box-shadow:inset 0 1px 0 #E6EBDA}#screen button.pbr:hover{background:#F2F5E8}#screen button.pbr:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#screen .av2{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12.5px;background:#E6EBDA;color:var(--dim)}#screen .pbr.on .av2{background:var(--roast);color:#F7F9EC}
+#screen .pbr b{display:block;font-size:14.5px;font-weight:500}#screen .pbr.on b{font-weight:700}#screen .pbr small{display:block;font-size:12.5px;color:var(--dim)}#screen .pbr em{font-style:normal;font-size:12.5px;font-weight:600;background:#DCE7B8;color:#3D4F12;border-radius:5px;padding:2px 8px;white-space:nowrap}
+#screen .pbr.add .av2{background:none;border:1.5px dashed #93A84B;color:#4F6416;font-size:18px}
+#screen .pay2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:26px;align-items:start}#screen .pay2 .ph3{margin-top:4px}
+#screen .payhero{background:var(--roast);border-radius:10px}#screen .payhero b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:36px;font-weight:700;line-height:1.1;letter-spacing:0}#screen .payhero small{color:#D9D3BF}#screen .payhero .b{background:var(--bean);color:var(--ink)!important;border:0}#screen .payhero .b:hover{background:#D3DF9E}
+#screen .payr{border:0;border-radius:0;background:var(--card);margin:0}#screen .payt{gap:0;border-radius:10px;overflow:hidden;background:var(--card)}#screen .payr+.payr{box-shadow:inset 0 1px 0 #E6EBDA}#screen .payr:hover{background:#F2F5E8}#screen .pays{font-variant-numeric:tabular-nums}
+#screen .pjl,#screen .ppl{border-color:transparent}#screen .ppd{color:var(--ink)}
+#screen .paykpi{grid-template-columns:repeat(3,minmax(0,1fr))!important}#screen .paykpi b{white-space:nowrap}body:not(.desk) #screen .paykpi{padding:10px 0}body:not(.desk) #screen .paykpi>div{padding:0 9px}body:not(.desk) #screen .paykpi b{font-size:18px}body:not(.desk) #screen .paykpi>div:nth-child(3){box-shadow:inset 1px 0 0 #E1E7D1}
+#screen .pmc{border-color:transparent;background:var(--card);border-radius:10px}#screen .pmc.cur{border-color:#93A84B}#screen .ppr{background:var(--card);border-color:transparent;border-radius:10px}#screen .ppbar i{background:var(--roast)!important}
+.desk #screen .emp2 .acts{display:flex;flex-direction:row}.desk #screen .emp2 .acts .b{width:auto;flex:none}
+#screen .emp2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px;align-items:start}#screen .emp2 .stack{gap:8px}#screen .emp2 .stack:last-child>.ocard{padding:9px 14px}#screen .emp2 .ph3{margin-top:4px}
+#screen .sdc{background:#E9EDDD}#screen .sdc.on{background:var(--bean);color:var(--ink)}#screen .sdc.on.night{background:var(--roast);color:#F7F9EC}#screen .sdc.on.night small{color:#D5DDAE}#screen .sdc.on small{color:#3D4F12}#screen .sdc.t{outline-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1570,7 +1590,7 @@ let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" 
 let doc = null, mode = "pending", dirty = false, saveTimer = null, saving = false;
 
 const roleName = r => (ROLES.find(x => x[0] === r) || [])[1] || r;
-const roleShort = r => ({ roaster: "Обжарщик", keeper: "Кладовщик", labeler: "Расклейщица", packer: "Фасовщик", loader: "Грузчик", manager: "Менеджер", boss: "Директор" })[r] || r;
+const roleShort = r => ({ roaster: "Обжарщик", assistant: "Ассистент", keeper: "Кладовщик", labeler: "Расклейщица", packer: "Фасовщик", loader: "Грузчик", manager: "Менеджер", boss: "Директор" })[r] || r;
 function takeOrder(o) { o.taker = ST.role; say("Взято в работу: теперь это ваше задание"); }
 function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
@@ -4117,7 +4137,8 @@ function payTop() {
 function payView(body) {
   const P = PAYPER(), cur = P.find(p => p[0] === (ST.payPer || "prev")) || P[1], [, , a, b] = cur, rows = payRows(a, b), total = rows.reduce((t, r) => t + r.total, 0);
   const pw = rows.filter(r => ["roaster", "packer", "labeler"].includes(r.r)).reduce((t, r) => t + r.total, 0);
-  body.append(payTop(),
+  const two = look() === "new" && ST.device === "desk" ? h("div", { class: "pay2 fullw" }, h("div", { class: "stack" }), h("div", { class: "stack" })) : null; if (two) { two.children[0].append(payTop()); body.append(two); body = two.children[1]; }
+  body.append(...(two ? [] : [payTop()]),
     h("div", { class: "ph3" }, "Начислено за период"),
     h("div", { class: "row sp", style: "align-items:center;flex-wrap:wrap;gap:8px" }, h("div", { class: "seg2 payseg" }, P.map(([k, t]) => h("button", { class: cur[0] === k ? "on" : "", onclick: () => { ST.payPer = k; render(); } }, t))),
       h("button", { class: "b s", style: "flex:none", onclick: payRatesSheet }, "Ставки")),
@@ -4314,6 +4335,20 @@ function schedView(body) {
       h("div", { class: "mut", style: "margin-bottom:6px" }, "Старшие идут по графику сами. Помощника на день выбирает старший (заранее или в конце смены) — нажмите на клетку «помощник». Выработка делится 50/50.")] : []),
       h("div", { class: "scwrap" }, schedGrid(r, { edit: ST.role === "boss", redraw: render })), r === "packer" ? subs : null); });
 }
+// черновик 23.12 (новый вид): люди по участкам в порядке работы цеха; кто сегодня в смене — первым и тёмным значком, остальные бледно
+function peopleBoard(body) {
+  const nm = id => (staffById(id) || { name: id }).name, on = q => ST.staff.filter(x => hasRole(x, q) && schedWorks(x.id, TODAY)).map(x => x.name), Ld = leadOn(TODAY), H = helperOf(TODAY);
+  const rst = SHIFTS.flatMap(([sh, t]) => { const c = shCrew("Беска", TODAY, sh); return [c.roaster ? [nm(c.roaster), t.toLowerCase()] : null, c.asst ? [c.asst, t.toLowerCase()] : null].filter(Boolean); }), sh = (L, t) => L.map(n => [n, t || "в смене"]);
+  const S = [["Обжарка", ["roaster", "assistant"], rst], ["Склад", ["keeper"], sh(on("keeper"))], ["Расклейка", ["labeler"], sh(crewOf("labeler").map(nm))],
+    ["Фасовка", ["packer"], [Ld ? [Ld.name, "старший смены"] : null, H ? [H.name, "помощник"] : null].filter(Boolean)], ["Погрузка", ["loader"], sh(crewOf("loader").map(nm))], ["Офис", ["manager", "boss"], null]];
+  const row = (n, st) => { const x = ST.staff.find(z => z.name === n), info = x ? [posName(x) !== "Обжарщик" && x.roles.includes("assistant") ? "ассистент" : x.roles[0] === "manager" ? "менеджер" : x.roles[0] === "boss" ? "директор" : "", x.contact && x.contact !== "не указан" ? x.contact : "", x.noApp ? "без приложения" : x.bound ? "" : "ждёт входа"].filter(Boolean).join(" · ") : "";
+    return h(x ? "button" : "div", { class: "pbr" + (st ? " on" : ""), onclick: x ? () => { ST.empl = x.id; render(); } : null }, h("span", { class: "av2" }, initials(n)), h("span", {}, h("b", {}, n), info ? h("small", {}, info) : null), st ? h("em", {}, st) : null); };
+  body.append(h("div", { class: "pbtop fullw" }, v2h("Люди по участкам", ST.staff.length), h("button", { class: "b s g", style: "flex:none", onclick: () => addStaffSheet() }, "+ Добавить")),
+    h("div", { class: "pbd fullw" }, S.map(([t, R, T]) => { const names = (T || []).map(z => z[0]), rest = ST.staff.filter(x => R.includes(x.roles[0]) && !names.includes(x.name)), bad = T && !T.length;
+      return h("section", { class: "pbs" + (bad ? " bad" : "") }, h("div", { class: "pbh" }, h("b", {}, t), h("span", {}, !T ? "" : bad ? (t === "Фасовка" ? "старший не назначен" : "сегодня никого") : "сегодня " + T.length)),
+        (T || []).map(z => row(z[0], z[1])), t === "Фасовка" && !H ? h("button", { class: "pbr add", onclick: () => helperSheet(TODAY) }, h("span", { class: "av2" }, "+"), h("span", {}, h("b", {}, "Помощник на сегодня"), h("small", {}, "не выбран"))) : null,
+        rest.map(x => row(x.name, null))); })));
+}
 function staffPeople(body) {   // 22.12: сверху — кто сегодня работает, ниже — короткий список
   const pl = n => { const x = ST.staff.find(z => z.name === n); return x ? h("button", { class: "tdn", onclick: () => { ST.empl = x.id; render(); } }, n) : h("b", {}, n); }, pr = (r, L) => h("div", { class: "tdr" }, h("small", {}, r), h("div", { class: "tdl" }, L.length ? L.map(pl) : h("b", { class: "late" }, "никого")));
   const nm = id => (staffById(id) || { name: id }).name, on = r => ST.staff.filter(x => hasRole(x, r) && schedWorks(x.id, TODAY)).map(x => x.name), H = helperOf(TODAY), L = leadOn(TODAY), RC = SHIFTS.map(([sh, t]) => { const c = shCrew("Беска", TODAY, sh); return [t, [c.roaster ? nm(c.roaster) : null, c.asst].filter(Boolean)]; });
@@ -4326,7 +4361,7 @@ VIEWS.staff = function (body) {
   const T = [["people", "Список"], ["sched", "Расписание"], ...(ST.role === "boss" ? [["pay", "Зарплата"]] : []), ...(["boss", "manager"].includes(ST.role) ? [["shifts", "Журнал смен"]] : []), ...(ST.role === "boss" ? [["audit", "Действия"]] : [])], cur = T.some(t => t[0] === ST.staffTab) ? ST.staffTab : "people";
   if (isBoss()) body.append(oneRow(chipRow(T.map(([k, t]) => [k, k === "people" ? "Люди" : k === "shifts" ? "Смены" : t]), cur, k => { ST.staffTab = k; })));
   else if (T.length > 1) body.append(h("div", { class: "seg2", style: "margin-bottom:10px;flex-wrap:wrap" }, T.map(([k, t]) => h("button", { class: cur === k ? "on" : "", onclick: () => { ST.staffTab = k; render(); } }, t))));
-  if (cur === "pay") payView(body); else if (cur === "audit") auditView(body); else if (cur === "sched") schedView(body); else if (cur === "shifts") { body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Кто нажал «Завершить смену», сколько собрали и сколько начислено. Это основание для зарплаты; исправить запись нельзя.")); shiftsTable(body); } else staffPeople(body); };   // владелец 12.12: закрытые смены
+  if (cur === "pay") payView(body); else if (cur === "audit") auditView(body); else if (cur === "sched") schedView(body); else if (cur === "shifts") { body.append(h("div", { class: "mut", style: "margin-bottom:8px" }, "Кто нажал «Завершить смену», сколько собрали и сколько начислено. Это основание для зарплаты; исправить запись нельзя.")); shiftsTable(body); } else if (look() === "new") peopleBoard(body); else staffPeople(body); };   // владелец 12.12: закрытые смены
 function VIEWS_EMPL(body) {
   const x = staffById(ST.empl), tasks = tasksOf(x.id);
   body.append(h("button", { class: "link", onclick: () => { ST.empl = null; render(); } }, "‹ Все сотрудники"),
@@ -4352,6 +4387,7 @@ function VIEWS_EMPL(body) {
   if (hasRole(x, "roaster")) { const W = mondayOf(TODAY), mine = weekCells(W).filter(k => ST.plan[k].roaster === x.id).sort((p, q) => kparts(p).d.localeCompare(kparts(q).d) || cellOrder(p) - cellOrder(q));
     body.append(h("div", { class: "ph3" }, "Обжарка на этой неделе"), mine.length ? h("div", { class: "ocard" }, mine.map(k => h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, cellTitle(k)), h("span", { class: "mut", style: "white-space:nowrap" }, ST.plan[k].prod + (ST.plan[k].asst ? " · с " + ST.plan[k].asst : ""))))) : h("div", { class: "mut" }, "В графике этой недели не стоит")); }
   if (["boss", "manager"].includes(ST.role)) body.append(h("div", { class: "ph3" }, "Действия сотрудника"), h("div", { class: "ocard" }, audRows(AUD().filter(e => e.sid === ST.empl).slice(0, 30), false)));   // 19.12
+  if (look() === "new" && ST.device === "desk") { const K = [...body.children], i = K.findIndex(e => e.textContent === "Последние задания"), g = h("div", { class: "emp2 fullw" }, h("div", { class: "stack" }), h("div", { class: "stack" })); g.children[0].append(...K.slice(2, i)); g.children[1].append(...K.slice(i)); body.append(g); }
 }
 
 /* ---- «Что изменится»: короткая справка в окне действия — какие показатели поменяет это нажатие */
