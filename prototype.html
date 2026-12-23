@@ -4665,7 +4665,7 @@ function posView(k) {
       may && f && left > 0 && !posClosed(c) ? h("button", { class: "b", onclick: () => { close(); askRest([k]); } }, "Остальное дожарим?") : null,
       may && left > 0 ? h("button", { class: "b g", onclick: () => { close(); factSheet(k); } }, "Записать обжарки") : null,
       may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); fixSheet(k); } }, "Исправить") : null,
-      may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); cancelFactSheet(k); } }, "Отменить") : null]);
+      may && f && canFix(f) ? h("button", { class: "b", onclick: () => { close(); cancelFactSheet(k); } }, "Отменить факт") : null]);
 }
 function greenSelect(prod, cur) {
   const list = ST.green.filter(g => g.kg > 0 || gkey(g) === cur);
