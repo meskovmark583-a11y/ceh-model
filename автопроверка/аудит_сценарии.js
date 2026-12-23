@@ -630,5 +630,13 @@ await sc(b,'#г-смена Расклейщица на телефоне: «См�
   const r=await ev(p,()=>['old','new'].map(k=>{setLook(k);ST.device='phone';ST.role='labeler';ST.tab='list';ST.orders.find(x=>x.stage==='pack').labelLast={day:addDays(TODAY,-1),pcs:120};render();
     const e=[...document.querySelectorAll('#screen .reqbox')].find(x=>/не закрыта/.test(x.textContent));return !!e&&!e.closest('details')&&e.getBoundingClientRect().height>0}));eq(r,[true,true],'строка видна (старый и новый вид)');});
 
+await sc(b,'#дважды Уехал → директор добавил 40 и списал → вернули доработать → сдали 40 частью: списано один раз на каждом шаге; старое переделали — второй раз не списано и не оплачено',async p=>{
+  const r=await ev(p,()=>{const X={},sh=()=>[...document.querySelectorAll('.sheet')].pop(),C=t=>{const e=[...sh().querySelectorAll('button,.opt')].find(x=>t.test(x.textContent));if(!e)throw new Error('нет '+t);e.click()},clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove()),n='Бразилия Сантос',g=()=>r2(2000-ST.roasted[n]);
+    Object.assign(ST.roasted,{'Бразилия Сантос':2000,'Колумбия Супремо':2000,'Смесь №2':500});const o=ST.orders.find(x=>x.doc.endsWith('3355')),i=o.lines.findIndex(l=>/Бразилия/.test(l[0]));
+    const all=()=>{clr();o.taker='packer';ST.role='packer';ST.tab='orders';ST.open=null;render();o.lines.forEach((l,j)=>okLine(o,j,true));doneSheet(o);C(/Подтвердить/);clr()},close=()=>{ST.role='packer';shiftSheet();if([...sh().querySelectorAll('button')].some(x=>/Был один/.test(x.textContent)))C(/Был один/);C(/Подтверждаю/);clr()},part=(j,q)=>{clr();o.taker='packer';partialSheet(o,[{i:j,qty:q}]);C(/Сохранить часть/);clr()},ret=()=>{ST.role='boss';render();returnSheet(o);C(/^Сборка$/);C(/Надо переделать/);C(/^Да, сделана/);C(/^Вернуть$/);clr()};
+    all();close();ST.role='boss';editSheet(o);const q=sh().querySelectorAll('.erow input[type=number]')[i];q.value='46';q.dispatchEvent(new Event('change',{bubbles:true}));C(/^Сохранить$/);C(/Списать со склада/);C(/Зарплату не менять/);C(/^Записать$/);X.a=g();ret();X.b=g();part(i,40);X.c=g();X.pay=shiftDone('packer').parts.reduce((a,x)=>a+x.kg,0);all();X.d=[g(),o.stage,planPcs(o)];close();
+    ret();part(i,46);X.e=g();X.pay2=shiftDone('packer').parts.reduce((a,x)=>a+x.kg,0);all();X.f=g();return X});
+  eq([r.a,r.b,r.c,r.d],[46,46,46,[46,'ship',56]],'списано: директор / вернули / часть / сдан');eq(r.pay,40,'оплата добавленных 40');eq([r.e,r.f],[46,46],'переделали всё ещё раз: списано');eq(r.pay2,0,'переделанное оплачено второй раз');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

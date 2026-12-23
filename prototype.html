@@ -1615,7 +1615,7 @@ function markDone(o, extraF) {
   if (code === "pack" && o.lines0) { const a = o.acc || { pcs: 0, boxes: 0 }; extraF = { ...(extraF || {}) }; extraF.pcs = String(shift.pcs + a.pcs); extraF.boxes = String(shift.boxes + a.boxes); o.lines = o.lines0; o.lines0 = null; o.acc = null; }
   audit("stage.done", stageTitle(code) + " сдана · № " + o.doc.slice(-4) + (shift ? ": " + (shift.pcs || o.lines.reduce((a, l) => a + (+l[1] || 0), 0)) + " шт" + (shift.boxes ? ", коробок " + shift.boxes : "") : "") + " · смена: " + crewFor(code).map(id => sname(id).split(" ")[0]).join(" + "), [o.id]);
   (o.crewLog = o.crewLog || {})[code] = crewFor(code); o.lastBy = ST.role; o.lastFrom = code; o.taker = null; o.resolution = null; o.f[code] = { ...(o.f[code] || {}), ...(extraF || {}) };
-  if (code === "pack") { settleUsed(o, "На фасовку"); o.rc = { ...Object.fromEntries(o.lines.map(l => [l[0], (ST.rcOver || {})[l[0]] ? clone(ST.rcOver[l[0]]) : null])), ...(o.rc || {}) }; const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
+  if (code === "pack") { settleUsed(o, "На фасовку"); o.reworked = false; o.rc = { ...Object.fromEntries(o.lines.map(l => [l[0], (ST.rcOver || {})[l[0]] ? clone(ST.rcOver[l[0]]) : null])), ...(o.rc || {}) }; const ng = Object.keys(o.used || {}).filter(n => (ST.roasted[n] || 0) < -0.01); if (ng.length) setTimeout(() => say(ng.every(minusOk) ? "Отмечено ✓ Данные сегодняшней обжарки ещё не загружены, вечером склад сойдётся" : "По учёту готового не хватило: " + ng.filter(n => !minusOk(n)).map(n => n + " " + fmtKg(ST.roasted[n])).join(", ") + ". Директор увидит это в «Сводке»"), 50); }
   const i = stageIdx(code); o.stage = i + 1 < STAGES.length ? STAGES[i + 1].code : "done"; (o.hist = o.hist || []).push([TODAY, o.stage]); if (o.stage === "done") o.done = TODAY;
 }
 // проверка Б 22.12: окно открыто, а заказ за это время передал другой человек или менеджер его остановил — действие не выполняем
@@ -1735,6 +1735,8 @@ function doRollback(o, to, keep) {
     if (!keep && stageIdx(to) <= stageIdx("pack")) { o.packLast = null; o.edFix = null; o.rc = null; }
     if (!keep && to === "label") o.labelLast = null;
     if (!P && !keep && stageIdx(to) <= stageIdx("pack") && o.boxCalc) { boxBack(o.boxCalc, "Откат сборки · № " + o.doc.slice(-4)); o.boxCalc = null; }
+    if (keep && to === "pack") { o.reworked = true; if (o.parts && o.parts.length) { o.partsPrev = (o.partsPrev || []).concat(o.parts); o.parts = null; o.acc = null; } }   // новые части считаем отдельно от прежних
+    if (!keep && stageIdx(to) <= stageIdx("pack")) o.reworked = false;
     o.back = { from: o.stage, d: TODAY };   // встреча 17.12: заказы ходят между этапами в обе стороны — на доске видно «вернули из …»
     o.stage = to; o.done = null; o.taker = roleOfStage(to) === ST.role ? ST.role : null; o.lastBy = null; (o.hist = o.hist || []).push([TODAY, to]);
     ST.toast = null; document.querySelectorAll(".ov").forEach(x => x.remove());
@@ -1855,7 +1857,7 @@ function shiftDone(role, D = TODAY) {
   // проверка Б 22.12: смотрим на саму сборку, а не на последний этап — заказ, который днём уже уехал, выпадал из смены и из зарплаты
   const pk_ = code === "pack", full = ST.orders.filter(o => pk_ && o.packLast && o.packLast.day === D && !paid(o, "pack"))
     .map(o => ({ key: "o:" + o.id, o, kg: o.packLast.kg || o.packLast.kgAll || 0, what: "целиком" }));
-  const parts = !pk_ ? [] : ST.orders.flatMap(o => (o.parts || []).map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: pt.kg || 0, what: "часть", pt })).filter(x => x.pt.date === D && !x.pt.closed));
+  const parts = !pk_ ? [] : ST.orders.flatMap(o => [...(o.partsPrev || []), ...(o.parts || [])].map((pt, j) => ({ key: "p:" + o.id + ":" + j, o, kg: (pt.pay != null ? pt.pay : pt.kg) || 0, what: "часть", pt })).filter(x => x.pt.date === D && !x.pt.closed));
   const mixes = !pk_ ? [] : ST.moves.filter(m => m.kind === "roasted" && /^Смешали/.test(m.text) && !m.undone && dayOfTs(m.ts) === D && !ST.shifts.some(x => x.role === role && x.keys.includes("m:" + m.id))).map(m => ({ key: "m:" + m.id, sort: m.sort, kg: m.delta }));
   const ticked = D !== TODAY ? [] : ST.orders.filter(o => o.stage === code && idxs(o).some(i => pkGet(o, i).ok));
   // расклейщица: заказы, которые сегодня ушли с расклейки, — наклейки = штук пачек
@@ -1976,14 +1978,18 @@ function partPill(o) { const p = partProg(o); return h("span", { class: "pill bl
 function partBar(o) { const p = partProg(o), i = h("i", {}); i.style.width = Math.min(100, 100 * p.done / (p.total || 1)) + "%";
   return h("div", { class: "pbar6" }, h("div", { class: "row sp" }, h("b", {}, (o.stage === "label" ? "Расклеено частично: " : "Собрано частично: ") + fmtNum(p.done) + " из " + fmtNum(p.total) + " " + p.unit), h("span", { class: "mut" }, "осталось " + fmtNum(Math.round((p.total - p.done) * 10) / 10) + " " + p.unit)), h("div", { class: "pbar6t" }, i),
     h("div", { class: "mut", style: "font-size:12px" }, "Заказ остаётся на этапе «" + stageTitle(o.stage) + "», пока не собран целиком")); }
+// 23.12: заказ уже собирали и вернули доработать (или директор уже списал добавленное) — зерно за ним числится. Часть берёт со склада только недостающее
+function partTake(o, lines) { const m = autoNeed({ lines }).m; if (!o.reworked) return m; const left = needLeft(o); return Object.fromEntries(Object.entries(m).map(([n, v]) => [n, r2(Math.min(v, left[n] || 0))]).filter(([, v]) => v > 0)); }
+// оплачиваем в такой части только вес сверх уже оплаченного
+function partPay(o, kg) { if (kg == null || !o.reworked || !(o.closedShift || {}).pack) return kg; const all = planKg({ lines: o.lines0 || o.lines }) || 0, was = ((o.paid || {}).pack || {}).qty || 0; return r2(Math.max(0, Math.min(kg, all - was - [...(o.partsPrev || []), ...(o.parts || [])].reduce((a, p) => a + (p.pay || 0), 0)))); }
 function partCommit(o, sel, bx) {
   const code = o.stage, lines = sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]]), pcs = lines.reduce((a, l) => a + l[1], 0);
   const kgs = lines.map(l => wOf(l[0]) ? l[1] * wOf(l[0]) : null), kg = kgs.some(k => k == null) ? null : Math.round(kgs.reduce((a, k) => a + k, 0) * 1000) / 1000;
   o.lines0 = o.lines0 || o.lines.map(l => l.slice());
   if (code === "pack") {
-    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx, use: autoNeed({ lines }).m, box: boxNeedLines(lines, o.customer) });
+    (o.parts = o.parts || []).push({ date: TODAY, crew: crewFor("pack"), lines, pcs, kg, boxes: bx, use: autoNeed({ lines }).m, box: boxNeedLines(lines, o.customer), pay: partPay(o, kg) });
     boxPack(o, boxNeedLines(lines, o.customer), bx, "Сборка части · № " + o.doc.slice(-4));
-    takeRoasted(o, autoNeed({ lines }).m, "На фасовку (часть)");   // аудит 18.12: и при уточнённом сырье — в конце сборки разница сверяется
+    takeRoasted(o, partTake(o, lines), "На фасовку (часть)");   // аудит 18.12: и при уточнённом сырье — в конце сборки разница сверяется
     o.acc = { pcs: ((o.acc || {}).pcs || 0) + pcs, boxes: ((o.acc || {}).boxes || 0) + bx };
   } else {
     (o.lparts = o.lparts || []).push({ date: TODAY, crew: crewFor("label"), lines, pcs });
@@ -2023,7 +2029,7 @@ function partialSheet(o, preset, blank) {   // встреча 17.12: части 
       if (!sel.length) { say("Отметьте хотя бы один вид"); return; }
       if (IX.every(i => (sel.find(x => x.i === i) || {}).qty === o.lines[i][1])) { close(); say("Отмечено всё: это полная сдача"); IX.forEach(i => { const pp = pk(o, i); pp.ok = true; pp.qty = o.lines[i][1]; }); recalcTotals(o); return doneSheet(o); }
       const bx = Math.max(0, parseFloat(String(boxes.value).replace(",", ".")) || 0), go = () => { const r = partCommit(o, sel, bx); ST.open = null; say("Часть сохранена: " + r.pcs + " шт. Заказ остаётся на этапе «" + stageTitle(code) + "»"); };
-      close(); if (isPack) overStock(o, autoNeed({ lines: sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]]) }).m, go); else go(); } }, "Сохранить часть")]);
+      close(); if (isPack) overStock(o, partTake(o, sel.map(x => [o.lines[x.i][0], x.qty, o.lines[x.i][2]])), go); else go(); } }, "Сохранить часть")]);
 }
 function okLine(o, i, v) { const pp = pk(o, i); pp.ok = v; recalcTotals(o); }
 
