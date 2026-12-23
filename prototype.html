@@ -1069,7 +1069,7 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 #screen table.rp .shn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #screen .shw.no{background:#F5E3A9;color:#5E4300;font-weight:500}
 #screen .drum{display:flex;flex-direction:column;gap:2px}
-#screen table.rp .drum{height:calc(var(--cap)*6.1px);min-height:max-content;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(0deg,#E3E9D2 0 calc(6.1px*3 - 1px),#D3DABF calc(6.1px*3 - 1px) calc(6.1px*3))}
+#screen table.rp .drum{height:calc(var(--cap)*var(--pb,6.1px));min-height:max-content;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(0deg,#E3E9D2 0 calc(var(--pb,6.1px)*3 - 1px),#D3DABF calc(var(--pb,6.1px)*3 - 1px) calc(var(--pb,6.1px)*3))}
 #screen .rc.pb{border:0;border-radius:6px;background:var(--pc,var(--bean));color:var(--ink);padding:6px 9px;position:relative;box-shadow:none;overflow:hidden;gap:0;min-height:44px}
 #screen table.rp .drum .rc.pb{flex:var(--n,1) 1 0;min-height:20px;height:auto;border-radius:0;padding:3px 9px;display:block;line-height:1.25}
 #screen .rc.pb b{font-size:12.5px;font-weight:600;line-height:1.25;padding-right:34px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1138,7 +1138,7 @@ body:not(.desk) #screen .shf i{top:auto;bottom:0;height:8px;background:var(--roa
 #screen table.rp .drum .rc.pb.xs b{padding:0;flex:none}
 #screen table.rp .drum .rc.pb.xs small{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #screen table.rp .drum .rc.pb.xs .bn{top:1px}
-#screen table.rp .drum{background:repeating-linear-gradient(0deg,#E6EBD8 0 calc(6.1px*3 - 1px),#DCE3CB calc(6.1px*3 - 1px) calc(6.1px*3))}
+#screen table.rp .drum{background:repeating-linear-gradient(0deg,#E6EBD8 0 calc(var(--pb,6.1px)*3 - 1px),#DCE3CB calc(var(--pb,6.1px)*3 - 1px) calc(var(--pb,6.1px)*3))}
 #screen .ocard.rned,#screen .ocard.need{border-left:6px solid var(--red)}
 #screen .zr.zws{border-left-color:var(--ink)}
 #screen .pill.blue{background:var(--track);color:var(--ink)}
@@ -1263,6 +1263,8 @@ body:not(.desk) #screen .shft{grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk #screen .cvwrap .cvc .cvp{flex:0 0 100%;text-align:right}
 #screen .cvwrap .cvarr+.cv0{display:none}#screen .cvwrap .cv0,#screen .cvwrap td.mutc{color:transparent}
 .desk #screen .cvwrap tfoot td.bad{background:none!important;color:var(--ink)}.desk #screen .cvwrap tfoot td.bad b{color:var(--ink)!important}.desk #screen .cvwrap tfoot td.bad .cvp{color:var(--red)!important}
+/* владелец 23.12: ночь на треть ниже дня (обычно 3 обжарки днём, 2 ночью); если обжарок больше — блок ночи подрастёт */
+#screen table.rp .drum.night{--pb:3.66px}#screen table.rp .drum .rc.pb.xs b,#screen table.rp .drum .rc.pb.xs small{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -4727,9 +4729,11 @@ function cancelFactSheet(k) {
 }
 
 /* ---- экран «График обжарки» */
+// высота блока в «барабане» смены: на низком — одна строка; ночью батч ниже, чем днём
+const drumCls = c => { const px = (c.batches || 1) * (posShift(c) === "night" ? 3.66 : 6.1); return px < 30 ? " xs" : px < 45 ? " sm" : ""; };
 function posBox(k, d) {
   const c = ST.plan[k], w = cellWarn(k), done = posClosed(c);
-  if (!isBatch(kparts(k).m)) return h("button", { class: "rc pb" + (w ? " warn" : "") + (done ? " done" : "") + (c.reserve ? " rsv" : "") + (!done && posDone(c) ? " part" : "") + (c.batches <= 4 ? " xs" : c.batches <= 7 ? " sm" : ""), title: c.prod + " · " + c.batches + " б.", style: "--pc:" + pcol(c.prod) + ";--n:" + (c.batches || 1) + ";--d:" + (posDone(c) || 0) / (c.batches || 1), onclick: () => posSheet(k) },
+  if (!isBatch(kparts(k).m)) return h("button", { class: "rc pb" + (w ? " warn" : "") + (done ? " done" : "") + (c.reserve ? " rsv" : "") + (!done && posDone(c) ? " part" : "") + drumCls(c), title: c.prod + " · " + c.batches + " б.", style: "--pc:" + pcol(c.prod) + ";--n:" + (c.batches || 1) + ";--d:" + (posDone(c) || 0) / (c.batches || 1), onclick: () => posSheet(k) },
     h("b", {}, c.label || c.prod, " ", h("span", { class: "bn" }, c.batches + " б.")), c.reserve && !c.fact ? h("small", { class: "rsvt" }, "в запас") : c.ahead && !c.fact ? h("small", { class: "rsvt fw2", title: c.aheadWhy || "" }, "+" + c.ahead + " вперёд") : c.ws ? h("small", { class: "rsvt wsv" }, "опт") : null,
     h("small", {}, done ? "факт " + fmtKg(c.fact.outKg) : posDone(c) ? "факт " + posDone(c) + " из " + c.batches + " б." : w === "факт не внесён" ? w : "≈ " + cellPlanKg(k) + " кг",
       (c.fact && c.fact.why) || (w && !["факт не внесён", "нет обжарщика"].includes(w)) ? h("span", { class: "rcw", title: (c.fact && c.fact.why) || w }, "!") : null));
@@ -4820,7 +4824,7 @@ function shiftCol(M, d, sh) {
   const ks = shiftKeys(M, d, sh), boss = ST.role === "boss", used = ks.reduce((a, k) => a + (ST.plan[k].batches || 0), 0), cap = BESKA_CAP[sh], cr = shCrew(M, d, sh);
   const who = [cr.roaster ? sshort(cr.roaster) : null, cr.asst || null].filter(Boolean).join(" + ");
   return h("div", { class: "shc" }, h("button", { class: "shw" + (who ? "" : " no"), disabled: !boss || d < TODAY, onclick: () => roastCrewSheet(M, d, sh) }, (who && String(who).split(" + ").map(n => h("span", { class: "shn" }, n))) || (ks.length ? "обжарка стоит, обжарщик не назначен" : "люди не назначены")),
-    h("div", { class: "drum", style: "--cap:" + cap }, ...(ST.rgroup === "client" ? clientBlocks(ks) : ks.map(k => posBox(k, d))), boss && d >= TODAY && used < cap ? (ST.rgroup === "client" ? h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => blockSheet(M, d, sh) }, "+ блок клиента") : h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => posSheet(null, M, d, false, sh) }, "+ обжарка")) : used < cap ? h("div", { class: "dfree", style: "flex:" + (cap - used) + " 1 0" }) : null),
+    h("div", { class: "drum " + sh, style: "--cap:" + cap }, ...(ST.rgroup === "client" ? clientBlocks(ks) : ks.map(k => posBox(k, d))), boss && d >= TODAY && used < cap ? (ST.rgroup === "client" ? h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => blockSheet(M, d, sh) }, "+ блок клиента") : h("button", { class: "rc empty shp", style: "--n:" + (cap - used), onclick: () => posSheet(null, M, d, false, sh) }, "+ обжарка")) : used < cap ? h("div", { class: "dfree", style: "flex:" + (cap - used) + " 1 0" }) : null),
     h("div", { class: "shf" + (used > cap ? " bad" : "") }, h("i", { style: "width:" + Math.min(100, used / cap * 100) + "%" }), h("span", {}, used + " из " + cap + " б.")));
 }
 function posCol(M, d) {
