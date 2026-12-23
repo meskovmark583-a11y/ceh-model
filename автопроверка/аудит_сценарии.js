@@ -52,7 +52,7 @@ await sc(b,'#перенос22 Проблемный заказ: кнопка пе
   await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
   const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);
   const move=async keep=>{const cnt=await ev(p,()=>ST.orders.filter(o=>o.problem).length);await ev(p,()=>[...document.querySelectorAll('#screen button')].find(x=>x.textContent==='Перенести…').click());
-    if(keep)await ev(p,()=>{document.querySelector('.sheet input[type=checkbox]').click()});await ev(p,()=>[...document.querySelectorAll('.sheet button')].find(x=>x.textContent==='+1 дн.').click());await clickText(p,'Перенести',true);
+    if(keep)await ev(p,()=>{document.querySelector('.sheet input[type=checkbox]').click()});await ev(p,()=>[...document.querySelectorAll('.sheet button')].find(x=>/^\+1\sд/.test(x.textContent)).click());await clickText(p,'Перенести',true);
     return cnt-await ev(p,()=>ST.orders.filter(o=>o.problem).length)};
   eq(await move(true),0,'без галочки проблема должна остаться');eq(await move(false),1,'с галочкой проблема должна закрыться')});
 
@@ -692,7 +692,7 @@ await sc(b,'#дважды23 Вернули «доработать» и сдаю�
 
 await sc(b,'#дважды23 Лишнее списание видно директору: сколько, кто записал; «Вернуть на склад» возвращает ровно лишнее; на обычных данных тревоги нет',async p=>{
   const r=await ev(p,()=>{const X={},D=()=>decisions().find(d=>/списано больше/.test(d.t));X.none=!D();const o=ST.orders.find(x=>x.stage==='ship'&&!x.need&&Object.keys(x.used||{}).length),n=Object.keys(o.used)[0],k=ST.roasted[n];
-    ST.role='packer';takeRoasted(o,{[n]:7},'На фасовку (часть)');const d=D();X.t=/7 кг/.test(d.t);X.who=d.s.includes(sname(who()));ST.role='boss';render();d.act();const sh=[...document.querySelectorAll('.sheet')].pop();X.txt=/лишние 7 кг/.test(sh.innerText);[...sh.querySelectorAll('button')].find(x=>/Вернуть на склад/.test(x.textContent)).click();
+    ST.role='packer';takeRoasted(o,{[n]:7},'На фасовку (часть)');const d=D();X.t=/7 кг/.test(d.t);X.who=d.s.includes(sname(who()));ST.role='boss';render();d.act();const sh=[...document.querySelectorAll('.sheet')].pop();X.txt=/лишние 7\sкг/.test(sh.innerText);[...sh.querySelectorAll('button')].find(x=>/Вернуть на склад/.test(x.textContent)).click();
     X.back=ST.roasted[n]===k;X.gone=!D();X.aud=AUD().some(e=>e.act==='stock.double'&&e.sid);return X});
   eq(r,{none:true,t:true,who:true,txt:true,back:true,gone:true,aud:true},'контроль')});
 
@@ -700,7 +700,7 @@ await sc(b,'#ход23 «Ход зерна» в заказе: нужно, спи�
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};
     ST.role='packer';o.taker='packer';o.lines.forEach((l,i)=>{const q=pk(o,i);q.ok=true;q.qty=l[1]});markDone(o,{pcs:'1'});doRollback(o,'pack',false);o.taker='packer';o.lines.forEach((l,i)=>{const q=pk(o,i);q.ok=true;q.qty=l[1]});markDone(o,{pcs:'1'});
-    const a=see('boss');X.a=[a.open,/вернули/.test(a.t),/Ошибка/.test(a.t),bad(o).length,/✓/.test(a.t)];const n=Object.keys(o.used)[0];ST.role='packer';takeRoasted(o,{[n]:40},'На фасовку (часть)');const nm=sname(who()),e=see('boss');X.b=[e.open,/Ошибка: списано больше/.test(e.t),/лишние 40 кг/.test(e.t),e.t.includes(nm)];X.m=!!see('manager');X.p=see('packer');return X});
+    const a=see('boss');X.a=[a.open,/вернули/.test(a.t),/Ошибка/.test(a.t),bad(o).length,/✓/.test(a.t)];const n=Object.keys(o.used)[0];ST.role='packer';takeRoasted(o,{[n]:40},'На фасовку (часть)');const nm=sname(who()),e=see('boss');X.b=[e.open,/Ошибка: списано больше/.test(e.t),/лишние 40\sкг/.test(e.t),e.t.includes(nm)];X.m=!!see('manager');X.p=see('packer');return X});
   eq(r,{all:[],a:[false,true,false,0,true],b:[true,true,true,true],m:true,p:null},'ход зерна')});
 
 await sc(b,'#дважды23 Собрали частью и остаток, вернули «доработать», пересобрали: зерно и оплата — ровно за один заказ',async p=>{

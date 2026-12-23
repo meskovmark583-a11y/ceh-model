@@ -50,7 +50,7 @@ await sc(b,'Допуск «Не грузим»: цех не видит, «Гру
   await p.evaluate(()=>{ST.role='manager';ST.tab='list';ST.detail=ST.orders.find(o=>o.doc==='НФНЛ-003424').id;render()});await p.selectOption('#screen select[aria-label=Допуск]','go');
   const o=await ord(p,'НФНЛ-003424');eq(o.admit,'go','допуск не поменялся');await setRole(p,'packer','list');yes((await visibleDocs(p)).includes('НФНЛ-003424'),'после допуска заказ не появился у фасовщика')});
 await sc(b,'Менеджер: перенос даты #перенос',async p=>{await setRole(p,'manager','new');await card(p,'НФНЛ-003438-Н').getByRole('button',{name:/Перенос/}).first().click();
-  await p.locator('.sheet button',{hasText:'+2 дн.'}).click();await sheetPrimary(p);const o=await ord(p,'НФНЛ-003438-Н');
+  await p.locator('.sheet button',{hasText:/^\+2\sд/}).click();await sheetPrimary(p);const o=await ord(p,'НФНЛ-003438-Н');
   yes(o.mgr==='move'&&o.moved===1,'перенос не записан');yes(o.ship>'2026-11-02','дата не сдвинулась: '+o.ship)});
 await sc(b,'Менеджер: «Передать в работу» новый → Расклейка #этапы #новые',async p=>{await setRole(p,'manager','new');await card(p,'00УФ-001618').getByRole('button',{name:'Передать в работу'}).click();
   eq((await ord(p,'00УФ-001618')).stage,'label','этап нового заказа')});
