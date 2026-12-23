@@ -1640,8 +1640,13 @@ function doneSheet(o) {
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
       if (st.code === "pack") o.docs = docsChk.checked;
-      const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; close(); if (st.code === "pack") overStock(o, needLeft(o), go); else go(); } }, "Подтвердить и передать → " + nxt)]);
+      const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; if (st.code === "pack") { close(); return overStock(o, needLeft(o), go); }
+      const nl = o.lines.reduce((a, l) => a + (l[2] === "шт" && !isKraft(l[0]) ? +l[1] || 0 : 0), 0), pk_ = v.packs != null ? parseFloat(String(v.packs).replace(",", ".")) : null;
+      if (st.code === "label" && pk_ != null && pk_ !== nl) return askSure("По заказу клеим " + fmtNum(nl) + " пачек, вы вписали " + fmtNum(pk_) + ".", () => { if (moved_(o, st.code)) return; close(); go(); });
+      close(); go(); } }, "Подтвердить и передать → " + nxt)]);
 }
+// владелец 23.12: число не сходится с заказом — переспрашиваем: от него зависят зарплата и статистика
+function askSure(text, go) { sheet("Проверьте число", [h("div", { class: "reqbox" }, text)], close => [h("button", { class: "b", onclick: close }, "Исправить"), h("button", { class: "b g", onclick: () => { close(); go(); } }, "Всё верно")]); }
 function admitSelect(o) { return h("select", { class: "sel", "aria-label": "Допуск", onchange: e => { o.admit = e.target.value; render(); } }, Object.entries(ADMIT).map(([k, v]) => h("option", { value: k, selected: o.admit === k }, v[0]))); }
 // проверка Б 22.12: заказ-недовоз — чистый: раньше он копировал и списанное зерно, сданные части, расклейку, коробки старого заказа (зерно и наклейки считались дважды).
 // Из старого недостающее уходит и из полного состава (lines0), и из сырья, которое поправил директор: сырьё двух заказов вместе — как было у одного.
@@ -1957,9 +1962,11 @@ function lineSheet(o, i) {
   sheet("Позиция: отметка", nodes, close => [
     h("button", { class: "b", onclick: () => { delete PK(o)[i]; recalcTotals(o); close(); render(); } }, "Сбросить"),
     h("button", { class: "b g", onclick: () => {
-      const pp = pk(o, i), sv = parseFloat(String(shIn.value).replace(",", ".")), kv = parseFloat(String(kgIn.value).replace(",", "."));
-      pp.ok = true; pp.qty = sv > 0 ? Math.max(0, l[1] - Math.min(sv, l[1])) : l[1]; pp.why = sv > 0 ? why.value : null; pp.kg = st === "pack" && kv >= 0 && String(kgIn.value) !== "" ? kv : null;
-      recalcTotals(o); close(); render(); } }, "Сохранить")]);
+      const sv = parseFloat(String(shIn.value).replace(",", ".")), kv = parseFloat(String(kgIn.value).replace(",", ".")), qn = sv > 0 ? Math.max(0, l[1] - Math.min(sv, l[1])) : l[1], exp = wOf(l[0]) ? qn * wOf(l[0]) : null;
+      const save = () => { const pp = pk(o, i); pp.ok = true; pp.qty = sv > 0 ? Math.max(0, l[1] - Math.min(sv, l[1])) : l[1]; pp.why = sv > 0 ? why.value : null; pp.kg = st === "pack" && kv >= 0 && String(kgIn.value) !== "" ? kv : null;
+        recalcTotals(o); close(); render(); };
+      if (st === "pack" && String(kgIn.value) !== "" && exp != null && Math.abs(kv - exp) > exp * 0.1 + 1e-9) return askSure(l[0] + ": по заказу " + fmtKg(r2(exp)) + ", вы вписали " + fmtKg(kv) + ".", save);
+      save(); } }, "Сохранить")]);
 }
 function shortSheet(o) {
   const sh = shortagesOf(o); let photo = null; const prev = h("div", { class: "mut" }, "Фото не прикреплено");
@@ -4036,8 +4043,9 @@ function schedGrid(role, opts) {
     const sw = SWAPS().find(q => q.from === x.id && q.d === d && !q.by), self = ST.role !== "boss" && ed(x.id) && d >= TODAY;
     if (self) return h("button", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (sw ? " swp" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работаю" : "выходной") + (sw ? " · прошу подмену" : ""),
       onclick: () => schedDaySheet(role, x, d, opts.redraw || render) }, sw ? "?" : w ? "✓" : "");
-    return h(ed(x.id) ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (sw ? " swp" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : "") + (sw ? " · просит подмену" : ""),
-      onclick: ed(x.id) ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
+    const may = ed(x.id) && (d >= TODAY || ST.role === "boss");   // владелец 23.12: прошедшие дни меняет только директор — от них зависит оплата
+    return h(may ? "button" : "span", { class: "sdc" + (w ? " on" : "") + (ov ? " man" : "") + (sw ? " swp" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : ""), title: (w ? "работает" : "выходной") + (ov ? " (изменено)" : "") + (sw ? " · просит подмену" : ""),
+      onclick: may ? () => { const S = SCH(), key = x.id + "|" + d, base = (() => { const o = S.ov[key]; delete S.ov[key]; const b = schedWorks(x.id, d); S.ov[key] = o; return b; })(); if (!w === base) delete S.ov[key]; else S.ov[key] = !w; if (d === TODAY) delete ST.crews[role]; (opts.redraw || render)(); } : null }, w ? "✓" : ""); };
   const hcell = d => { const L = leadOn(d), hp = helperOf(d), can = L && d >= addDays(TODAY, -6) && (ST.role === "boss" || canSched(L.id));
     return h(can ? "button" : "span", { class: "sdc hlp" + (hp ? " on" : "") + (d === TODAY ? " t" : "") + (wdOf(d) > 4 ? " we" : "") + (L && d <= TODAY && !helperChosen(d) ? " ask" : ""), title: L ? (hp ? "помощник: " + hp.name : "без помощника") : "",
       onclick: can ? () => helperSheet(d, opts && opts.redraw) : null }, L ? (hp ? hp.name.split(" ")[0].slice(0, 3) : "—") : ""); };
@@ -5311,10 +5319,11 @@ VIEWS.store = function (body) {
 
 /* ---- приёмка: сначала факт, потом документ в 1С (обратная последовательность) */
 const rDiff = r => r.lines.some(l => r2(l.fact - l.doc) !== 0);
-const rStatus = r => r.sent ? "sent" : rDiff(r) && !r.act ? "diff" : "ready";
-const RSTAT = { diff: ["bad", "расхождение: нужен акт"], ready: ["warn", "ждёт отправки в 1С"], sent: ["ok", "в 1С"] };
+const rStatus = r => r.sent ? "sent" : r.void ? "void" : rDiff(r) && !r.act ? "diff" : "ready";
+const RSTAT = { void: ["", "отменена: зерно снято со склада"], diff: ["bad", "расхождение: нужен акт"], ready: ["warn", "ждёт отправки в 1С"], sent: ["ok", "в 1С"] };
 const rKg = r => r2(r.lines.reduce((a, l) => a + l.fact, 0));
 function recvFlow(r) {
+  if (r.void) return null;
   const st = rStatus(r), steps = [["Принято по факту", true], ...(rDiff(r) ? [["Акт расхождений", !!r.act]] : []), ["Документ в 1С", !!r.sent]];
   return h("div", { class: "flow" }, steps.map(([t, ok], i) => h("span", { class: ok ? "ok" : st !== "sent" && steps.findIndex(x => !x[1]) === i ? "cur" : "" }, (ok ? "✓ " : "") + t)));
 }
@@ -5326,8 +5335,10 @@ function recvCard(r) {
     h("div", { class: "rcl" }, r.lines.map(l => { const d = r2(l.fact - l.doc);
       return h("div", { class: "rln" }, h("span", {}, l.name), h("span", { class: "n" }, "док " + fmtNum(l.doc)), h("span", { class: "n" }, h("b", {}, "факт " + fmtNum(l.fact))), h("span", { class: "n" + (d ? " bad" : " mut") }, d ? sgn(d) : "сходится")); })),
     h("div", { class: "rcf" }, recvFlow(r),
+      may && !r.sent && !r.void ? h("button", { class: "b s", onclick: () => fixRecvSheet(r) }, "Исправить") : null,
       may && st === "diff" ? h("button", { class: "b s g", onclick: () => actSheet(r) }, "Акт расхождений") : null,
       may && st === "ready" ? h("button", { class: "b s g", onclick: () => sendSheet([r]) }, "В 1С") : null),
+    (r.fixes || []).map(f => h("div", { class: "rcm" }, "Исправлено " + f.at + ": " + f.t + " · " + f.why + " · " + f.by)),
     h("div", { class: "rcm" }, [ "док: " + (r.pdoc || "—"), "принял(а): " + r.by, r.act ? "акт: " + (r.act.text || "без комментария") + " · " + r.act.at : null, r.sent ? "в 1С: " + r.sent.doc + " · " + r.sent.at : null ].filter(Boolean).join(" · ")));
 }
 VIEWS.recv = function (body) {
@@ -5363,11 +5374,33 @@ function receiveSheet() {
         if (!n0 && !(f > 0)) continue; if (!n0) return warn("У строки не указан сорт"); const n = canon(n0); if (!n) return warn("Сорта «" + n0 + "» нет в списке. Выберите из подсказки или добавьте сорт в «Сорта сырья»");
         if (!(f > 0)) return warn("Впишите факт по «" + n + "»"); if (f > 30000) return warn("Проверьте число: «" + n + "» — " + fmtKg(f) + " в одной строке, больше 30 т"); if (!(d >= 0) || d > 30000) return warn("Проверьте число по документу: «" + n + "»"); L.push({ name: n, doc: r2(d), fact: r2(f) }); }
       if (!L.length) return warn("Добавьте хотя бы одну позицию");
-      const dn = x => (x || "").toLowerCase().replace(/[^0-9a-zа-яё]/g, ""), dup = pdoc.value.trim() && ST.recv.find(x => x.party === who && dn(x.pdoc) === dn(pdoc.value));
+      const dn = x => (x || "").toLowerCase().replace(/[^0-9a-zа-яё]/g, ""), dup = pdoc.value.trim() && ST.recv.find(x => !x.void && x.party === who && dn(x.pdoc) === dn(pdoc.value));
       if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(dayOfTs(dup.ts)) + ". Второй раз зерно не ложится на склад");
       const t = type.value, rec = { id: "r" + Date.now(), n: "ПР-0" + (141 + ST.recv.length), ts: nowTs(), type: t, party: who, pdoc: pdoc.value.trim(), lines: L, by: "Кладовщик" };
       L.forEach(l => { const key = gkey({ name: l.name, owner: t === "toll" ? who : null }); let g = gr(key); if (!g) { g = { name: l.name, kg: 0, owner: t === "toll" ? who : null }; ST.green.push(g); } g.kg = r2(g.kg + l.fact); move("green", key, l.fact, "Приход · " + rec.n, { supplier: who, date: rec.ts }); });
       ST.recv.push(rec); close(); say(rDiff(rec) ? "Принято. Есть расхождение с документом: оформите акт" : "Принято. Документ готов к отправке в 1С"); } }, "Принять")]);
+}
+// владелец 23.12: ошибку в приёмке можно исправить с причиной, пока документ не ушёл в 1С; факт 0 во всех строках — приёмка отменена
+function fixRecvSheet(r) {
+  const own = r.type === "toll" ? r.party : null, names = [...new Set([...ST.green.filter(g => !g.owner).map(g => g.name), ...ST.raw.map(x => x.name), ...r.lines.map(l => l.name)])].sort();
+  const rows = r.lines.map(l => ({ l, name: h("select", { "aria-label": "Сорт" }, names.map(n => h("option", { value: n, selected: n === l.name }, n))), doc: numIn("кг", "По документу, кг"), fact: numIn("кг", "По факту, кг") }));
+  rows.forEach(x => { x.doc.value = x.l.doc; x.fact.value = x.l.fact; });
+  let why = null; const box = h("div", { class: "chips" }), txt = h("input", { class: "inl", placeholder: "Уточнение (необязательно)", "aria-label": "Уточнение" });
+  const draw = () => box.replaceChildren(...["Ошиблись в числе", "Не тот сорт", "Приняли дважды", "Другое"].map(t => h("button", { class: "chip" + (why === t ? " on" : ""), onclick: () => { why = t; if (t === "Приняли дважды") rows.forEach(x => { x.fact.value = 0; }); draw(); } }, t))); draw();
+  sheet("Исправить приёмку " + r.n, [h("div", { class: "mut" }, r.party + ". Склад изменится на разницу. Приняли лишний раз — поставьте факт 0."),
+    h("div", { class: "stack" }, h("div", { class: "rrow mut" }, h("span", {}, "Сорт"), h("span", {}, "По док."), h("span", {}, "Факт"), h("span", {})), rows.map(x => h("div", { class: "rrow" }, x.name, x.doc, x.fact, h("span", {})))),
+    h("label", {}, "Почему исправляем"), box, txt],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+      if (r.sent) { close(); return say("Приёмка уже в 1С: исправить можно только там"); }
+      const L = []; for (const x of rows) { const f = num(x.fact.value), d = num(x.doc.value), n = x.name.value; if (x.fact.value === "" || !(f >= 0) || f > 30000) return warn("Проверьте факт: «" + n + "»"); if (x.doc.value === "" || !(d >= 0) || d > 30000) return warn("Проверьте число по документу: «" + n + "»"); L.push({ ...x.l, name: n, doc: r2(d), fact: r2(f) }); }
+      const D = {}, key = n => gkey({ name: n, owner: own }); r.lines.forEach(l => { D[l.name] = r2((D[l.name] || 0) - l.fact); }); L.forEach(l => { D[l.name] = r2((D[l.name] || 0) + l.fact); });
+      const t = r.lines.map((l, i) => l.name === L[i].name && l.fact === L[i].fact && l.doc === L[i].doc ? null : l.name + " " + fmtKg(l.fact) + " → " + (l.name === L[i].name ? "" : L[i].name + " ") + fmtKg(L[i].fact) + (l.doc === L[i].doc ? "" : " (док. " + fmtNum(l.doc) + " → " + fmtNum(L[i].doc) + ")")).filter(Boolean).join("; ");
+      if (!t) return warn("Вы ничего не изменили"); if (!why) return warn("Выберите, почему исправляем");
+      const bad = Object.entries(D).find(([n, v]) => v < 0 && ((gr(key(n)) || {}).kg || 0) + v < -0.005); if (bad) return warn("«" + bad[0] + "»: часть этого зерна уже обжарили, на складе только " + fmtKg((gr(key(bad[0])) || {}).kg || 0) + ". Столько убрать нельзя");
+      Object.entries(D).forEach(([n, v]) => { if (!v) return; let g = gr(key(n)); if (!g) { g = { name: n, kg: 0, owner: own }; ST.green.push(g); } g.kg = r2(g.kg + v); move("green", key(n), v, "Исправление приёмки · " + r.n + " · " + why, { supplier: r.party, date: r.ts }); });
+      const w = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); r.lines = L; r.act = null; r.void = L.every(l => !l.fact);
+      (r.fixes = r.fixes || []).push({ at: fmtD(TODAY) + " " + hm(nowTs()), t, why: w, by: sname(who()) || roleName(ST.role) }); audit("recv.fix", "Исправили приёмку " + r.n + ": " + t + " · " + w);
+      close(); say(r.void ? "Приёмка отменена, зерно снято со склада" : rDiff(r) ? "Исправлено. Есть расхождение с документом: оформите акт" : "Приёмка исправлена"); } }, "Сохранить")]);
 }
 function actSheet(r) {
   const txt = h("textarea", { class: "inl", placeholder: "Комментарий: что не так (недовес, брак, пересорт)", "aria-label": "Комментарий к акту" });
