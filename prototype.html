@@ -793,6 +793,9 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* два вида (22.12): общие заготовки, которые новый вид раскрывает */
 .gway{margin:10px 0}.gway>summary{font-weight:600;cursor:pointer;padding:8px 0}.gwt{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 12px;margin:8px 0;font-size:14px}.gwt .n,.gwl .n{text-align:right;white-space:nowrap}.gwt .gbad{color:#c0392b;font-weight:700}.gwl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:6px 0;border-top:1px solid var(--line,#ddd);font-size:14px}.gwl small{opacity:.75}.gwl>div>small:first-child{grid-column:1/-1}.gwl>div>small.n{grid-column:1/-1}.gwl .gret{color:#2e7d4f}
 .drum{display:contents}.dfree,.srw .sb u{display:none}body:not(.desk) .shn+.shn:before{content:" + ";white-space:pre}
+/* 23.12: «+ Вс» — маленькая кнопка в шапке последнего дня, пустая колонка места не занимает */
+.sunb{all:unset;box-sizing:border-box;cursor:pointer;float:right;font:600 12px/1 var(--font-body);color:#6F4232;border:1px dashed currentColor;border-radius:6px;padding:4px 7px;opacity:.8}.sunb:hover,.sunb:focus-visible{opacity:1;background:#fff}.sunb:focus-visible{outline:2px solid currentColor}
+.dsel .sunb{float:none;align-self:stretch;display:grid;place-items:center;padding:0 5px;flex:0 0 auto}
 </style>
 <style id="look-old">
 /* ===== 22.12-в: оформление «эспрессо» (выбор владельца), расписание и диаграммы ===== */
@@ -1265,6 +1268,8 @@ body:not(.desk) #screen .shft{grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk #screen .cvwrap tfoot td.bad{background:none!important;color:var(--ink)}.desk #screen .cvwrap tfoot td.bad b{color:var(--ink)!important}.desk #screen .cvwrap tfoot td.bad .cvp{color:var(--red)!important}
 /* владелец 23.12: ночь на треть ниже дня (обычно 3 обжарки днём, 2 ночью); если обжарок больше — блок ночи подрастёт */
 #screen table.rp .drum.night{--pb:3.66px}#screen table.rp .drum .rc.pb.xs b,#screen table.rp .drum .rc.pb.xs small{white-space:nowrap}
+#screen .sunb{color:#4F6416;border-color:#93A84B;font-family:Onest,system-ui,sans-serif!important}#screen .dsel .sunb{color:#4F6416}
+.desk #screen table.rp.d7{min-width:1080px}#screen table.rp.d7 .drum .rc.pb b{font-size:11.6px;letter-spacing:-.025em;padding-right:26px}#screen table.rp.d7 .drum .rc.pb.xs b{padding-right:0}#screen table.rp.d7 .drum .rc.pb.xs{padding-right:28px}#screen table.rp.d7 .shw{font-size:11.3px;line-height:1.2}#screen table.rp.d7 thead th{font-size:16.5px;padding-left:7px;padding-right:5px}#screen table.rp.d7 .drum .rc.pb .bn{font-size:16px}
 </style>
 </head>
 <body>
@@ -4407,7 +4412,11 @@ const PCOL2 = ["#EAD496", "#B9D2E1", "#BCDAB8", "#D4CAE1", "#EDC2AC", "#B0D9D0",
 const pcol = n => { const i = ST.raw.findIndex(r => r.name === n); return (look() === "new" ? PCOL2 : PCOL)[(i < 0 ? n.length : i) % PCOL.length]; };
 const mondayOf = d => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 const weekStart = () => addDays(mondayOf(TODAY), 7 * (ST.rweek || 0));
-const weekDays = W => WDAYS.map((t, i) => [t, addDays(W, i)]);
+// владелец 23.12: воскресенье — редкость (раз в несколько месяцев). В графике его нет, пока не нажали «+ Вс»; если на воскресенье стоят обжарка или люди — колонка видна всем сама
+const sunHas = W => { const d = addDays(W, 6); return Object.keys(ST.plan).some(k => kparts(k).d === d && ST.plan[k].prod) || ["day", "night"].some(sh => shCrew("Беска", d, sh).roaster); };
+const weekDays = (W, open = true) => [...WDAYS.map((t, i) => [t, addDays(W, i)]), ...(sunHas(W) || (open && ST.sunW === W && isBoss()) ? [["Вс", addDays(W, 6)]] : [])];
+const sunBtn = W => { const d = addDays(W, 6); if (!isBoss() || d < TODAY || sunHas(W)) return null; const on = ST.sunW === W;
+  return h("button", { class: "sunb" + (on ? " x" : ""), "aria-label": on ? "Убрать воскресенье" : "Добавить воскресенье " + fmtD(d), title: on ? "Убрать пустое воскресенье" : "Добавить смену в воскресенье " + fmtD(d), onclick: () => { ST.sunW = on ? null : W; ST.rday = on ? null : 6; render(); } }, on ? "✕" : "+ Вс"); };
 const tmin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const slotById = id => ST.slots.find(s => s.id === id);
 const slotLabel = s => s.a + "–" + s.b;
@@ -4867,7 +4876,7 @@ function roastEnd(k) { const p = kparts(k); if (isPos(p.s)) return isBatch(p.m) 
   const next = s.from < "06:00" || s.to <= s.from; return (next ? addDays(p.d, 1) : p.d) + " " + s.to; }
 // По дням: к каждому дню отгрузки должно хватить готового зерна. Зерно, обжаренное в день Д, идёт на заказы с отгрузкой со следующего дня (его ещё надо собрать).
 function coverByDay() {
-  const W = mondayOf(TODAY), days = weekDays(W).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
+  const W = mondayOf(TODAY), days = weekDays(W, false).map(([, d]) => d).filter(d => d >= TODAY), open = toPack();
   if (!days.length) days.push(TODAY);   // воскресенье: рабочая неделя (Пн–Сб) кончилась — считаем на сегодня и просроченное, остальное в «позже»
   const roastBy = (n, d) => weekCells(W).concat(weekCells(mondayOf(addDays(TODAY, -1))).filter(k => kparts(k).d === addDays(TODAY, -1))).filter((k, i, a) => a.indexOf(k) === i)
     .filter(k => { const p = kparts(k); return p.d >= addDays(TODAY, -1) && roastEnd(k) <= d + " " + cutoff(); }) /* 12.12: успевает, если обжарка кончится до времени сборки этого дня */.reduce((a, k) => a + cellParts(k).filter(x => x.prod === n).reduce((b, x) => b + x.left, 0), 0);
@@ -5115,11 +5124,11 @@ function rplanBoss(body) {
   const more = () => { body.append(h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W), h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone()); };
   const opts = () => h("div", { class: "row ropt" }, isBatch(M) ? null : segRow([["", "По сортам"], ["client", "По клиентам"]], ST.rgroup || "", k => { ST.rgroup = k; }), isBatch(M) ? null : h("label", { class: "mut" }, h("input", { type: "checkbox", checked: !ST.reserveOff, onchange: e => { ST.reserveOff = !e.target.checked; render(); } }), " жарить вперёд в свободные батчи"));
   if (desk) { body.append(h("div", { class: "rbar" }, segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }), opts()));
-    const th = h("thead", {}, h("tr", {}, h("th", {}, isBatch(M) ? "" : "Смена"), days.map(([t, d]) => h("th", { class: d === TODAY ? "t" : null }, t + " " + fmtD(d) + (d === TODAY ? " · сегодня" : "")))));
-    body.append(h("div", { class: "twrap" }, h("table", { class: "rp" }, th, h("tbody", {}, isBatch(M) ? h("tr", {}, h("th", {}, "Позиции"), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, posCol(M, d)))) : SHIFTS.map(([sh, t, tm], i) => h("tr", { class: i ? "shb" : null }, h("th", {}, t, h("small", {}, tm), h("small", {}, "до " + BESKA_CAP[sh] + " батчей")), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, shiftCol(M, d, sh)))))))));
+    const th = h("thead", {}, h("tr", {}, h("th", {}, isBatch(M) ? "" : "Смена"), days.map(([t, d], i) => h("th", { class: d === TODAY ? "t" : null }, t + " " + fmtD(d) + (d === TODAY ? " · сегодня" : ""), i === days.length - 1 ? sunBtn(W) : null))));
+    body.append(h("div", { class: "twrap" }, h("table", { class: "rp" + (days.length > 6 ? " d7" : "") }, th, h("tbody", {}, isBatch(M) ? h("tr", {}, h("th", {}, "Позиции"), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, posCol(M, d)))) : SHIFTS.map(([sh, t, tm], i) => h("tr", { class: i ? "shb" : null }, h("th", {}, t, h("small", {}, tm), h("small", {}, "до " + BESKA_CAP[sh] + " батчей")), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, shiftCol(M, d, sh)))))))));
     if (ST.rgroup === "client" && !isBatch(M)) body.append(clientWeek(W, M)); return more(); }
   const di = Math.min(ST.rday != null ? ST.rday : Math.max(0, days.findIndex(([, d]) => d === TODAY)), days.length - 1), d = days[di][1];
-  body.append(h("div", { class: "dsel" }, days.map(([t, x], i) => { const kg = weekCells(W).filter(k => kparts(k).d === x && kparts(k).m === M).reduce((a, k) => a + (ST.plan[k].batches || 0), 0); return h("button", { class: (i === di ? "on" : "") + (x === TODAY ? " t" : ""), onclick: () => { ST.rday = i; render(); } }, h("small", {}, t.slice(0, 2)), h("b", {}, String(+x.slice(8))), h("small", {}, kg ? kg + " б." : "—")); })));
+  body.append(h("div", { class: "dsel", style: "grid-template-columns:repeat(" + days.length + ",minmax(0,1fr))" + (sunBtn(W) ? " auto" : "") }, days.map(([t, x], i) => { const kg = weekCells(W).filter(k => kparts(k).d === x && kparts(k).m === M).reduce((a, k) => a + (ST.plan[k].batches || 0), 0); return h("button", { class: (i === di ? "on" : "") + (x === TODAY ? " t" : ""), onclick: () => { ST.rday = i; render(); } }, h("small", {}, t.slice(0, 2)), h("b", {}, String(+x.slice(8))), h("small", {}, kg ? kg + " б." : "—")); }), sunBtn(W)));
   body.append(segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }));
   if (isBatch(M)) { body.append(posCol(M, d)); return more(); }
   body.append(opts());
@@ -5166,7 +5175,7 @@ VIEWS.rplan = function (body) {
 function weekNav(W) {
   const cur = W === mondayOf(TODAY);
   return h("div", { class: "daynav" }, h("button", { class: "b", "aria-label": "Прошлая неделя", onclick: () => { ST.rweek = (ST.rweek || 0) - 1; ST.rday = null; render(); } }, "‹"),
-    h("div", { class: "cur" }, fmtD(W) + " – " + fmtD(addDays(W, 5)) + (cur ? " · эта неделя" : "")),
+    h("div", { class: "cur" }, fmtD(W) + " – " + fmtD(addDays(W, weekDays(W).length - 1)) + (cur ? " · эта неделя" : "")),
     h("button", { class: "b", "aria-label": "Следующая неделя", onclick: () => { ST.rweek = (ST.rweek || 0) + 1; ST.rday = null; render(); } }, "›"),
     cur ? null : h("button", { class: "b s", onclick: () => { ST.rweek = 0; ST.rday = null; render(); } }, "Эта неделя"));
 }

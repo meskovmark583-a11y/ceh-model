@@ -23,6 +23,16 @@ await sc(b,'#склад22 На телефоне склад у кладовщик
     await ev(p,()=>{ST.ssec='toll';render()});await ev(p,()=>document.querySelector('#screen .tl3 button').click());ok(await ev(p,()=>!!ST.sortOpen),r+': история давальческого не открылась');
     await ev(p,()=>{ST.sortOpen=null;render()});await clickText(p,'Отгрузка');ok(await ev(p,()=>/Зона отгрузки/.test(document.getElementById('screen').innerText)),r+': нет отгрузки')}});
 
+await sc(b,'#воскресенье23 Воскресенья в графике нет, пока директор не нажал «+ Вс»; пустое убирается; со сменой колонка видна всем, кнопки нет; обжарщику кнопка не показывается',async p=>{
+  for(const dev of ['desk','phone']){await ev(p,d=>{ST.device=d;ST.role='boss';ST.tab='rplan';ST.sunW=null;ST.rday=null;render()},dev);
+    const has=()=>ev(p,()=>/Вс 08\.11|Вс\s*8/.test([...document.querySelectorAll('table.rp thead,.dsel')].map(x=>x.textContent).join(' ')));
+    ok(!await has(),dev+': воскресенье видно сразу');await ev(p,()=>document.querySelector('.sunb').click());ok(await has(),dev+': не добавилось');
+    await ev(p,()=>document.querySelector('.sunb').click());ok(!await has(),dev+': не убралось')}
+  await ev(p,()=>{const d=addDays(mondayOf(TODAY),6),src=Object.values(ST.plan).find(c=>c.prod);ST.plan['Беска|'+d+'|p950']={...src,batches:9,shift:'day',fact:null};ST.device='desk';render()});
+  ok(await ev(p,()=>!document.querySelector('.sunb')&&/Вс 08\.11/.test(document.querySelector('table.rp thead').textContent)),'со сменой воскресенье не видно или его можно спрятать');
+  await ev(p,()=>{ST.role='roaster';ST.tab='rplan';render()});ok(await ev(p,()=>/Вс 08\.11/.test(document.querySelector('table.rp thead').textContent)),'обжарщик не видит воскресную смену');
+  await ev(p,()=>{delete ST.plan['Беска|'+addDays(mondayOf(TODAY),6)+'|p950'];render()});ok(await ev(p,()=>!document.querySelector('.sunb')&&!/Вс 08/.test(document.querySelector('table.rp thead').textContent)),'у обжарщика кнопка или пустое воскресенье')},1400);
+
 await sc(b,'#перенос22 Проблемный заказ: кнопка переноса одна; без галочки проблема остаётся, с галочкой закрывается',async p=>{
   await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
   const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);
