@@ -11,6 +11,7 @@ const src=fs.readFileSync(path.join(__dirname,'нажать_всё.js'),'utf8'),
 const LSNAP=grab('LSNAP','\n// аудит 19.12: журнал'),CHECK=grab('CHECK','\n(async()');
 const MORE=()=>{const bad=[],eq=(a,b)=>Math.abs((a||0)-(b||0))<0.06,sum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
   for(const o of ST.orders){const seed=!o.packLast;
+    {const {S}=grainLedger(o);for(const n of Object.keys(S))if(!eq(S[n].out,(o.used||{})[n]))bad.push(o.doc+': ход зерна не сходится, '+n+': по записям '+S[n].out+', за заказом '+((o.used||{})[n]||0));for(const [n,v] of overUsed(o))bad.push(o.doc+': лишнее списание '+n+' '+v)}
     if(!seed&&!o.edFix&&o.used&&['ship','done'].includes(o.stage)){const n=needFull(o,true);for(const k of new Set([...Object.keys(n),...Object.keys(o.used)]))if(!eq(n[k],o.used[k]))bad.push(o.doc+': списано '+k+' '+(o.used[k]||0)+' кг, а сырьё заказа '+(n[k]||0))}
     if(o.stage==='pack'&&o.lines0&&sum(o.used)>sum(needFull(o))+0.06&&!o.need)bad.push(o.doc+': частями списано больше, чем нужно всему заказу');
     if(o.stage==='pack'&&!o.lines0&&!o.back&&!(o.hist||[]).filter(e=>e[1]==='pack')[1]&&sum(o.used)>0.05)bad.push(o.doc+': не собран, а зерно за ним числится: '+JSON.stringify(o.used));
