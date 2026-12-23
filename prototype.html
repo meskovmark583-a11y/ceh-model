@@ -1370,7 +1370,7 @@ body:not(.desk) #screen .ohead{grid-template-columns:minmax(0,1fr);padding:14px}
 body:not(.desk) #screen .xd{display:none}body:not(.desk) #screen .opath{grid-template-columns:1.12fr 1fr 1.08fr .9fr}body:not(.desk) #screen .ops{padding:8px 0 8px 18px;margin-left:-12px;min-height:50px}body:not(.desk) #screen .ops:first-child{padding-left:8px;margin-left:0}body:not(.desk) #screen .ops b{font-size:11px;letter-spacing:-.02em}body:not(.desk) #screen .ops small{font-size:10.5px;line-height:1.15}body:not(.desk) #screen .obarx .gap{display:none}
 /* 23.12: кабинет опта */
 #screen .wsal{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}#screen .ord.st{cursor:default}#screen .ord.st:hover{background:var(--card)}#screen .ord.s2{border-top-color:#93A84B}body:not(.desk) #screen .wsal{grid-template-columns:repeat(2,minmax(0,1fr))}
-#screen .wscab .wswks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}body:not(.desk) #screen .wscab .wswks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#screen .wscab .wswks{display:grid;grid-template-columns:repeat(var(--wn,3),minmax(0,1fr));gap:8px}#screen .wsold{align-self:flex-start;padding:0;font-size:13.5px}body:not(.desk) #screen .wscab .wswks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #screen .wscab .wswks .wswk{display:flex;flex-direction:column;align-items:stretch;gap:3px;border:0;border-radius:10px;background:var(--card);padding:10px 13px 11px;min-width:0}#screen .wscab .wswks .wswk:hover{background:#F2F5E8}
 #screen .wswks .wswk b{font-size:14.5px;font-weight:600}#screen .wswks .wswk small{font-size:12px;color:var(--dim);white-space:normal}#screen .wswks .wswk .wsp{order:-1;text-align:left;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:26px;font-weight:700;line-height:1.05;color:#7A5200}#screen .wswks .wswk.ok .wsp{color:#4F6416}#screen .wswks .wswk .wsk{text-align:left;font-size:12px}
 #screen .wscab .wswks .wswk.on{background:var(--roast);color:#F7F9EC;box-shadow:none}#screen .wswks .wswk.on small,#screen .wswks .wswk.on .wsk{color:#D9D3BF}#screen .wswks .wswk.on .wsp{color:#F7F9EC}#screen .wswks .wswk.on .wsbar{background:#6B4A3A}#screen .wswks .wswk.on .wsbar i{background:var(--bean)!important}
@@ -3430,11 +3430,14 @@ function wsBoard(el, c) {
   const T = [P.length ? tile(0, "Просрочено: " + P.length + " " + plural(P.length, "отгрузка", "отгрузки", "отгрузок"), "−" + fmtKg(miss), sm ? "это ≈ " + sm + " " + plural(sm, "смена", "смены", "смен") + " по " + fmtNum(avg) + " кг" : "") : null,
     nx ? tile(nx.ok ? 2 : 1, "Следующая: " + dayName(nx.d).slice(0, 2) + " " + fmtD(nx.d), fmtKg(Math.round(nx.need)), nx.ok ? "собрано, готово к отгрузке" : "собрано " + fmtNum(Math.round(nx.ready)) + " кг") : null,
     ...G.short.map(g => tile(1, g.s + ", их зелёное", "−" + fmtKg(g.short), "не хватит на открытые заказы", () => wsHist(c, "green", g.s)))].filter(Boolean);
-  wk.append(...[...wk.children].reverse());
+  // владелец 23.12: на виду три последние недели (долг, текущая, следующая); более старая — только если не собрана или открыта; остальные под ссылкой
+  const W = [...c.weeks].sort((a, b) => a.mon.localeCompare(b.mon)), B = [...wk.children].reverse(), old = B.filter((b, i) => i < W.length - 3 && !wsOrd(c, W[i]).left && !b.classList.contains("on")), all = ST.wsOld === c.id;
+  wk.replaceChildren(...(all ? B : B.filter(b => !old.includes(b)))); wk.style.setProperty("--wn", all ? Math.min(6, B.length) : B.length - old.length);
+  const more = old.length ? h("button", { class: "link wsold", onclick: () => { ST.wsOld = all ? null : c.id; render(); } }, all ? "Скрыть собранные недели" : "Прошлые недели, собраны: " + old.length + " ›") : null;
   const g = duo && duo.querySelector(".wsgr"), pk = duo && duo.querySelector(".wspk"), note = [...el.children].pop(), log = q(".wslog"), cal = q(".wscal");
   L.append(...[pk, g].filter(Boolean)); R.append(...[q(".wsord"), q(".wspos"), log, hd[0], cal].filter(Boolean));
   const at = q(".cl-head"); hd[1].remove(); duo.remove();
-  at.after(...[T.length ? h("div", { class: "ords wsal" }, T) : null, wk, h("div", { class: "ocols" }, L, R), note.classList.contains("mut") ? note : null].filter(Boolean));
+  at.after(...[T.length ? h("div", { class: "ords wsal" }, T) : null, wk, more, h("div", { class: "ocols" }, L, R), note.classList.contains("mut") ? note : null].filter(Boolean));
   return el;
 }
 function wsCabinet(c, forPacker) { const el = wsCab0(c, forPacker); return look() === "new" && !forPacker ? wsBoard(el, c) : el; }

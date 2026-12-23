@@ -43,6 +43,11 @@ await sc(b,'#график23 Новый вид, «График» директор
     C().find(x=>/^Просрочено/.test(x.textContent)).click();X.late=n();X.lateAll=[...document.querySelectorAll('#screen .t6 .r6:not(.h6)')].every(x=>x.classList.contains('late'));C()[0].click();X.back=n();return X});
   eq(r.chips,5,'отборов');ok(r.late>0&&r.late<r.all&&r.lateAll,'отбор «Просрочено» не сработал: '+JSON.stringify(r));eq(r.back,r.all,'после снятия отбора')},1400);
 
+await sc(b,'#недели23 Новый вид, кабинет опта: на виду три последние недели; старая несобранная не прячется; прошлые открываются ссылкой',async p=>{
+  const r=await ev(p,()=>{setLook('new');ST.role='boss';ST.tab='clients';const c=WS()[0],W=()=>[...document.querySelectorAll('#screen .wswk b')].map(x=>+x.textContent.replace(/\D/g,'')),X={};ST.client='ws:'+c.id;ST.wsWk=null;ST.wsOld=null;render();X.all=c.weeks.map(w=>w.wk).sort((a,b)=>a-b);X.a=W();
+    document.querySelector('.wsold').click();X.b=W();document.querySelector('.wsold').click();X.c=W();const o=X.all[0];c.log=c.log.filter(e=>e.wk!==o);render();X.d=W();X.o=o;return X});
+  eq(r.a,r.all.slice(-3),'на виду');eq(r.b,r.all,'по ссылке — все');eq(r.c,r.a,'свернулось');ok(r.d.includes(r.o)&&r.d.length===4,'старая несобранная неделя спрятана: '+r.d)},1400);
+
 await sc(b,'#перенос22 Проблемный заказ: кнопка переноса одна; без галочки проблема остаётся, с галочкой закрывается',async p=>{
   await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
   const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);
