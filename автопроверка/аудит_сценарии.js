@@ -33,6 +33,11 @@ await sc(b,'#воскресенье23 Воскресенья в графике �
   await ev(p,()=>{ST.role='roaster';ST.tab='rplan';render()});ok(await ev(p,()=>/Вс 08\.11/.test(document.querySelector('table.rp thead').textContent)),'обжарщик не видит воскресную смену');
   await ev(p,()=>{delete ST.plan['Беска|'+addDays(mondayOf(TODAY),6)+'|p950'];render()});ok(await ev(p,()=>!document.querySelector('.sunb')&&!/Вс 08/.test(document.querySelector('table.rp thead').textContent)),'у обжарщика кнопка или пустое воскресенье')},1400);
 
+await sc(b,'#невышел23 Зарплата 5/2: «не вышел» в единственный рабочий день периода — окно не падает, человек остаётся в списке, отметку можно снять',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.device='desk';ST.tab='staff';ST.staffTab='pay';ST.payPer='week';const X={},P=PAYPER();ST.payPer=(P.find(q=>q[2]<=TODAY&&q[3]>=TODAY&&payDays52('s12',q[2],TODAY).length===1)||P[0])[0];render();
+    const row=()=>[...document.querySelectorAll('#screen .payr')].find(e=>/Зуева/.test(e.textContent)),day=()=>document.querySelector('.sheet .pd');X.before=row().querySelector('.pays').textContent;row().click();X.n=document.querySelectorAll('.sheet .pd').length;day().click();X.off=/не вышел/.test(day().textContent);X.row=!!row();day().click();X.after=row().querySelector('.pays').textContent;return X});
+  eq(r.n,1,'рабочих дней в периоде');ok(r.off&&r.row,'после «не вышел» окно или строка пропали');eq(r.after,r.before,'сумма после снятия отметки');},1400);
+
 await sc(b,'#перенос22 Проблемный заказ: кнопка переноса одна; без галочки проблема остаётся, с галочкой закрывается',async p=>{
   await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
   const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);

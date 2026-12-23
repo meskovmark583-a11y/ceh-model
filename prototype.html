@@ -1368,6 +1368,20 @@ body:not(.desk) #screen .clk{grid-template-columns:repeat(2,minmax(0,1fr));gap:1
 #screen .ocols .odtot b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:22px;font-weight:700}
 body:not(.desk) #screen .ohead{grid-template-columns:minmax(0,1fr);padding:14px}body:not(.desk) #screen .owhen{text-align:left;grid-row:2}body:not(.desk) #screen .ohead h2,body:not(.desk) #screen .owhen b{font-size:27px}
 body:not(.desk) #screen .xd{display:none}body:not(.desk) #screen .opath{grid-template-columns:1.12fr 1fr 1.08fr .9fr}body:not(.desk) #screen .ops{padding:8px 0 8px 18px;margin-left:-12px;min-height:50px}body:not(.desk) #screen .ops:first-child{padding-left:8px;margin-left:0}body:not(.desk) #screen .ops b{font-size:11px;letter-spacing:-.02em}body:not(.desk) #screen .ops small{font-size:10.5px;line-height:1.15}body:not(.desk) #screen .obarx .gap{display:none}
+/* 23.12: кабинет опта */
+#screen .wsal{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}#screen .ord.st{cursor:default}#screen .ord.st:hover{background:var(--card)}#screen .ord.s2{border-top-color:#93A84B}body:not(.desk) #screen .wsal{grid-template-columns:repeat(2,minmax(0,1fr))}
+#screen .wscab .wswks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}body:not(.desk) #screen .wscab .wswks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#screen .wscab .wswks .wswk{display:flex;flex-direction:column;align-items:stretch;gap:3px;border:0;border-radius:10px;background:var(--card);padding:10px 13px 11px;min-width:0}#screen .wscab .wswks .wswk:hover{background:#F2F5E8}
+#screen .wswks .wswk b{font-size:14.5px;font-weight:600}#screen .wswks .wswk small{font-size:12px;color:var(--dim);white-space:normal}#screen .wswks .wswk .wsp{order:-1;text-align:left;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:26px;font-weight:700;line-height:1.05;color:#7A5200}#screen .wswks .wswk.ok .wsp{color:#4F6416}#screen .wswks .wswk .wsk{text-align:left;font-size:12px}
+#screen .wscab .wswks .wswk.on{background:var(--roast);color:#F7F9EC;box-shadow:none}#screen .wswks .wswk.on small,#screen .wswks .wswk.on .wsk{color:#D9D3BF}#screen .wswks .wswk.on .wsp{color:#F7F9EC}#screen .wswks .wswk.on .wsbar{background:#6B4A3A}#screen .wswks .wswk.on .wsbar i{background:var(--bean)!important}
+body:not(.desk) #screen .wscab .wswks .wswk{padding:8px 9px}body:not(.desk) #screen .wswks .wswk .wsp{font-size:21px}body:not(.desk) #screen .wswks .wswk b{font-size:13px}body:not(.desk) #screen .wswks .wswk small,body:not(.desk) #screen .wswks .wswk .wsk{font-size:11px}
+#screen .wsord{background:var(--card);border-radius:10px;padding:14px 16px}#screen .wsord .clk{padding:4px 0;margin:0 -16px;grid-template-columns:repeat(4,minmax(0,1fr))}#screen .wsord .clk>div{padding:0 12px 0 16px}#screen .wsord .clk b{font-size:21px;white-space:nowrap}body:not(.desk) #screen .wsord .clk{grid-template-columns:repeat(2,minmax(0,1fr))}
+#screen .wslab{border:1.5px dashed #B4BD9C;background:none;border-radius:8px}#screen .wslab b{color:var(--ink)}
+#screen .wspos,#screen .wsgr,#screen .wscal{border:0;border-radius:10px;background:var(--card)}#screen .wsh span{background:none;border-bottom:2px solid var(--ink);color:var(--ink);font-weight:600}#screen .wsl span{border-color:#E6EBDA}#screen .wsl .wsn span{padding:0;border:0}#screen .wsdue{color:#8A5A00}
+#screen .wspk .ph3{margin-top:0}#screen .wspr{border:0;border-left:6px solid var(--gold);border-radius:10px;background:var(--card)}#screen .wspr.late{border-left-color:var(--red);background:var(--card)}#screen .wspr.ok{border-left-color:#93A84B}#screen .wspd b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:22px;font-weight:700}
+#screen .wsgrh>b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:22px;font-weight:700}#screen .wsplus{color:#4F6416}#screen .wsminus{color:#7A5200}
+#screen .wscc{border-radius:6px;background:#E9EDDD}#screen .wscc.we,#screen .wscc.f{background:#F1F4E8}#screen .wscc.t{outline-color:var(--ink)}#screen .wsct small{color:#7A5200}#screen .wsct small.ok{color:#4F6416}
+.desk #screen .wscab .ocols{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:22px}#screen .wscab .ocols .stack{gap:12px}body:not(.desk) #screen .wscab .ocols{display:flex;flex-direction:column;gap:12px}#screen .wsgn{text-align:left;justify-content:flex-start}#screen .wsl .dot{flex:none}.desk #screen .wsgt:not(.all){grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))}#screen .wscab .ocols .ph3{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -3068,7 +3082,7 @@ function wsChart(c) {
   const rows = [3, 2, 1, 0].map(w => { const mon = addDays(W, -7 * w), D = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(mon, k)), o = c.weeks.find(x => x.mon === mon);
     const tot = D.reduce((a, d) => a + c.log.filter(e => e.d === d).reduce((t, e) => t + e.kg, 0), 0);
     return [h("b", { class: "wscw" }, "нед. " + isoWeek(mon)), ...D.map(d => { const v = c.log.filter(e => e.d === d).reduce((a, e) => a + e.kg, 0), fut = d > TODAY, we = wdOf(d) > 4, a = v / mx;
-      return h(v ? "button" : "div", { class: "wscc" + (we ? " we" : "") + (d === TODAY ? " t" : "") + (fut ? " f" : ""), onclick: v ? () => wsDaySheet(c, d) : null, title: dayName(d) + " " + fmtD(d) + ": " + fmtNum(v) + " кг", style: v ? "background:rgba(47,143,106," + (0.15 + 0.85 * a) + ");color:" + (a > 0.55 ? "#fff" : "#1C1917") : "" },
+      return h(v ? "button" : "div", { class: "wscc" + (we ? " we" : "") + (d === TODAY ? " t" : "") + (fut ? " f" : ""), onclick: v ? () => wsDaySheet(c, d) : null, title: dayName(d) + " " + fmtD(d) + ": " + fmtNum(v) + " кг", style: v ? look() === "new" ? "background:color-mix(in srgb,#8FA645 " + Math.round(20 + 80 * a) + "%,#E9EDDD);color:#21140E" : "background:rgba(47,143,106," + (0.15 + 0.85 * a) + ");color:" + (a > 0.55 ? "#fff" : "#1C1917") : "" },
         h("b", {}, fut ? "—" : d === TODAY && !v ? (desk ? "сегодня" : "•") : val(v)), desk ? h("small", {}, fmtD(d)) : null); }),
       h("div", { class: "wsct" }, h("b", {}, val(tot)), o ? h("small", { class: tot >= wsOrd(c, o).plan ? "ok" : "" }, "заказ " + val(wsOrd(c, o).plan)) : null)]; });
   return h("div", { class: "wscal" }, h("div", { class: "wscg" }, h("span", {}), ...["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((t, i) => h("b", { class: "wkch" + (i > 4 ? " we" : "") }, t)), h("b", { class: "wkch r" }, "неделя"), ...rows.flat()),
@@ -3392,9 +3406,24 @@ function wsRecipesSheet(c) {
     close => [...(canRecipe() ? [h("button", { class: "b g", onclick: () => addWsLine(c) }, "+ Новая позиция")] : []), h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
 // кабинет оптового клиента: директор — из «Клиентов» (на весь экран), фасовщик — во вкладке «Опт»
-function wsCabinet(c, forPacker) {
+// черновик 23.12 (новый вид, директор и менеджер): кабинет опта — сверху что горит, недели одной лентой, ниже две колонки; блоки и кнопки те же, только переставлены
+function wsBoard(el, c) {
+  const q = x => el.querySelector(":scope>" + x), hd = [...el.querySelectorAll(":scope>.ph3")], L = h("div", { class: "stack" }), R = h("div", { class: "stack" }), wk = q(".wswks"), duo = q(".wsduo"), G = wsGrain(c), P = wsPicks(c).filter(p => !p.ok && p.d < TODAY), nx = wsPicks(c).find(p => p.d >= TODAY);
+  const miss = Math.round(P.reduce((a, p) => a + p.need - p.ready, 0)), avg = wsAvg(c), sm = avg ? Math.ceil(miss / avg) : 0, tile = (k, a, b, d, go) => h(go ? "button" : "div", { class: "ord s" + k + (go ? "" : " st"), onclick: go || null }, h("span", {}, a), h("b", {}, b), h("small", {}, d));
+  const T = [P.length ? tile(0, "Просрочено: " + P.length + " " + plural(P.length, "отгрузка", "отгрузки", "отгрузок"), "−" + fmtKg(miss), sm ? "это ≈ " + sm + " " + plural(sm, "смена", "смены", "смен") + " по " + fmtNum(avg) + " кг" : "") : null,
+    nx ? tile(nx.ok ? 2 : 1, "Следующая: " + dayName(nx.d).slice(0, 2) + " " + fmtD(nx.d), fmtKg(Math.round(nx.need)), nx.ok ? "собрано, готово к отгрузке" : "собрано " + fmtNum(Math.round(nx.ready)) + " кг") : null,
+    ...G.short.map(g => tile(1, g.s + ", их зелёное", "−" + fmtKg(g.short), "не хватит на открытые заказы", () => wsHist(c, "green", g.s)))].filter(Boolean);
+  wk.append(...[...wk.children].reverse());
+  const g = duo && duo.querySelector(".wsgr"), pk = duo && duo.querySelector(".wspk"), note = [...el.children].pop(), log = q(".wslog"), cal = q(".wscal");
+  L.append(...[pk, g].filter(Boolean)); R.append(...[q(".wsord"), q(".wspos"), log, hd[0], cal].filter(Boolean));
+  const at = q(".cl-head"); hd[1].remove(); duo.remove();
+  at.after(...[T.length ? h("div", { class: "ords wsal" }, T) : null, wk, h("div", { class: "ocols" }, L, R), note.classList.contains("mut") ? note : null].filter(Boolean));
+  return el;
+}
+function wsCabinet(c, forPacker) { const el = wsCab0(c, forPacker); return look() === "new" && !forPacker ? wsBoard(el, c) : el; }
+function wsCab0(c, forPacker) {
   const work = wsWorking(c), o = c.weeks.find(x => x.wk === ST.wsWk && ST.wsWkC === c.id) || work || wsCurWk(c), s = wsOrd(c, o), cur = wsCurWk(c), T = wsTot(c);
-  const pick = x => () => { ST.wsWk = x.wk; ST.wsWkC = c.id; render(); const t = document.querySelector("#screen .wsord"); if (t) t.scrollIntoView({ block: "start" }); };
+  const pick = x => () => { ST.wsWk = x.wk; ST.wsWkC = c.id; render(); const t = document.querySelector("#screen .wsord"); if (t && (look() !== "new" || ST.device !== "desk")) t.scrollIntoView({ block: "start" }); };
   return h("div", { class: "wscab" },
     h("div", { class: "cl-head" }, h("div", {}, h("div", { class: "cl-name" }, c.name), h("div", { class: "mut" }, c.note)),
       h("div", { class: "row", style: "gap:8px;flex-wrap:wrap;justify-content:flex-end" }, forPacker ? null : h("button", { class: "b s", onclick: () => wsRecipesSheet(c) }, "Рецептуры товаров · " + c.lines.length),
@@ -4124,6 +4153,7 @@ function payRows(a, b) { const rows = [];
     { const G = {}; payDays52(x.id, a, b).forEach(d => { const q = rolesAt(x, d)[0]; if (q === "loader" || q === "keeper") { const v = rateAt(q, d) || 0; (G[q + v] = G[q + v] || { v, D: [] }).D.push(d); } });
       Object.values(G).forEach(({ v, D }) => lines.push({ t: D.length + " смен × " + fmtNum(v) + " ₽ (5/2)", s: D.length * v, d52: D })); }
     if (r === "manager") lines.push({ t: PAY().rates.manager ? "оклад " + rub(PAY().rates.manager) + " в месяц" : "оклад не задан", s: 0, note: true });
+    if (!lines.length && ["loader", "keeper"].includes(r) && Object.keys(PAY().off).some(k => { const [id, d] = k.split("|"); return id === x.id && PAY().off[k] && d >= a && d <= b; })) lines.push({ t: "выходов нет: отмечен «не вышел»", s: 0, note: true });   // 23.12: иначе человек пропадал из списка, окно падало и отметку было не снять
     if (lines.length && r !== "boss") rows.push({ x, r, lines, total: lines.reduce((t, l) => t + l.s, 0), E }); });
   return rows.sort((p, q) => ROLES.findIndex(z => z[0] === p.r) - ROLES.findIndex(z => z[0] === q.r)); }
 // 18.12 владелец: расчёты как дебет-кредит — начислено, выплачено, долг; «Выплата пропорционально» — сумма делится по долгам выбранных людей;
