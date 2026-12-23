@@ -638,5 +638,12 @@ await sc(b,'#дважды Уехал → директор добавил 40 и �
     ret();part(i,46);X.e=g();X.pay2=shiftDone('packer').parts.reduce((a,x)=>a+x.kg,0);all();X.f=g();return X});
   eq([r.a,r.b,r.c,r.d],[46,46,46,[46,'ship',56]],'списано: директор / вернули / часть / сдан');eq(r.pay,40,'оплата добавленных 40');eq([r.e,r.f],[46,46],'переделали всё ещё раз: списано');eq(r.pay2,0,'переделанное оплачено второй раз');});
 
+await sc(b,'#сторож Самопроверка: на честном цехе молчит; двойное и пропавшее списание, двойная оплата — первыми у директора, с заказом и числами; решение директора «не возвращать» — не ошибка',async p=>{
+  await packUI(p,'3355');
+  const r=await ev(p,()=>{const X={},o=ST.orders.find(x=>x.doc.endsWith('3355')),n='Бразилия Сантос',N=()=>selfCheck().map(x=>x.t+' | '+x.s),mv=(d,t)=>{ST.roasted[n]=r2(ST.roasted[n]+d);move('roasted',n,d,t+' · заказ '+o.doc)};ST.role='boss';X.a=N();mv(-40,'На фасовку (часть)');X.b=N();const d=decisions()[0];X.d=[d.sev,/Нестыковка/.test(d.t)];d.act();X.open=ST.detail===o.id;mv(40,'Возврат');X.c=N();mv(6,'Возврат');X.e=N();mv(-6,'На фасовку');
+    const w=clone(o.lines),i=o.lines.findIndex(l=>/Бразилия/.test(l[0]));o.lines[i][1]=2;edFixAdd(o,w);X.wait=N().length;edFixSheet(o);const S=t=>[...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('button,.opt')].find(x=>t.test(x.textContent)).click();S(/Не возвращать/);S(/Зарплату не менять/);S(/^Записать$/);X.gone=N();
+    ST.moves.unshift({id:5.5,ts:nowTs(),kind:'roasted',sort:'Смесь №4',delta:50,text:'Смешали из сортов: т'});[1,2].forEach(k=>ST.shifts.unshift({id:k,day:TODAY,role:'packer',crew:[],kg:0,orders:0,parts:0,mixes:[],rows:[],keys:['m:5.5']}));X.m=N();return X});
+  eq(r.a,[],'ложная тревога');eq(r.b,['№ 3355: Бразилия Сантос списано 46 кг, а нужно 6 кг | Лишнее 40 кг · списывали 2 раза'],'двойное списание');eq(r.d,[0,true],'место у директора');ok(r.open,'не открыла заказ');eq(r.c,[],'исправили, а тревога осталась');eq(r.e,['№ 3355: Бразилия Сантос списано 0 кг, а нужно 6 кг | Не списано 6 кг'],'пропавшее списание');eq([r.wait,r.gone],[0,[]],'правка: ждёт директора / «не возвращать»');eq(r.m.length,1,'двойная оплата');});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

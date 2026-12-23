@@ -1379,11 +1379,23 @@ function dcParts(t) {
   what = what.charAt(0).toUpperCase() + what.slice(1);
   return [h("div", { class: "dcw" }, who ? h("span", {}, who) : null, when ? h("em", {}, when) : null), what ? h("b", {}, what) : null].filter(Boolean);
 }
+// 23.12, черновик: самопроверка. Каждое правило сверяет два независимых следа — журнал движений и сам заказ, поэтому ошибка в одном расчёте не прячется.
+// Возвращает [{o, t, s}]: t — что не сходится, s — чем подтверждается. Ничего не исправляет.
+function selfCheck() { const out = [], kg = v => fmtKg(r2(v)), n4 = o => "№ " + o.doc.slice(-4);
+  ST.orders.forEach(o => { const net = {}, tail = " · заказ " + o.doc; ST.moves.forEach(m => { if (m.kind === "roasted" && m.text.endsWith(tail)) net[m.sort] = r2((net[m.sort] || 0) - m.delta); });
+    const done = ["ship", "done"].includes(o.stage) && !o.edFix, part = o.stage === "pack" && !!o.lines0, off = o.offBook || {}; if (!done && !part) return;
+    const need = needFull(o, true); [...new Set([...Object.keys(net), ...Object.keys(need)])].forEach(n => { const got = net[n] || 0, w = r2((need[n] || 0) + (off[n] || 0)), d = r2(got - w), k = ST.moves.filter(m => m.kind === "roasted" && m.sort === n && m.delta < 0 && m.text.endsWith(tail)).length;
+      if (d > 0.05) out.push({ o, t: n4(o) + ": " + n + " списано " + kg(got) + ", а нужно " + kg(w), s: "Лишнее " + kg(d) + (k > 1 ? " · списывали " + k + " раза" : "") });
+      else if (d < -0.05 && done) out.push({ o, t: n4(o) + ": " + n + " списано " + kg(got) + ", а нужно " + kg(w), s: "Не списано " + kg(-d) }); }); });
+  const mx = {}; ST.shifts.forEach(x => x.keys.filter(k => k[0] === "m").forEach(k => { mx[k] = (mx[k] || 0) + 1; })); Object.entries(mx).filter(([, n]) => n > 1).forEach(([k, n]) => { const m = ST.moves.find(z => "m:" + z.id === k) || { sort: "смесь", delta: 0 }; out.push({ t: "Смешивание " + m.sort + " " + kg(m.delta) + " оплачено " + n + " раза", s: "Проверьте закрытые смены" }); });
+  [...new Set(EARN().filter(e => e.pos).map(e => e.pos))].forEach(p => { const f = (ST.plan[p] || {}).fact, q = r2(EARN().filter(e => e.pos === p).reduce((a, e) => a + e.qty, 0)); if (q > (f ? f.outKg : 0) + 0.05) out.push({ t: "Обжарка " + cellTitle(p) + ": оплачено " + kg(q) + ", а получено " + kg(f ? f.outKg : 0), s: "Проверьте начисление обжарщику" }); });
+  return out; }
 function decisions() {
   const out = [], A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), W = mondayOf(TODAY), wd = d => d === TODAY ? "сегодня" : dayName(d).slice(0, 2) + " " + fmtD(d), n4 = o => "№ " + o.doc.slice(-4);
   const open = o => () => { ST.detail = o.id; render(); }, P = shiftPlan();
   const neg = [...ST.green.filter(g => g.kg < -0.01).map(g => gkey(g)), ...Object.keys(ST.roasted).filter(n => ST.roasted[n] < -0.01)];
   const due = neg.filter(minusOk), badN = neg.filter(n => !minusOk(n)), ow = badN.map(n => (ST.overWhy || {})[n]).filter(Boolean), toR = () => { ST.tab = "store"; ST.smode = "stock"; ST.ssec = "roasted"; render(); };
+  selfCheck().forEach(x => out.push({ sev: 0, t: "Нестыковка · " + x.t, s: x.s, b: "Открыть", act: () => { if (x.o) ST.detail = x.o.id; else { ST.tab = "store"; ST.smode = "stock"; } render(); } }));
   if (badN.length) out.push({ sev: 0, t: "Склад в минусе: " + badN.join(", "), s: ow.length ? [...new Set(ow.map(x => "№ " + x.doc.slice(-4) + " — " + x.t))].join("; ") : "Обжарка по графику его не закрывает. Проверьте приёмку и факт обжарки", b: "Склад", act: toR });
   if (due.length) out.push({ sev: 2, t: "Ждём данные обжарки: " + due.map(n => n + " " + fmtKg(ST.roasted[n])).join(", "), s: "Собрали из сегодняшней обжарки, после загрузки данных минус закроется", b: "Склад", act: toR });
   coverByDay().filter(r => !isMixB(r.name)).forEach(r => { const c = r.cells.find(x => x.day && x.v > 0); if (!c) return;
@@ -1794,8 +1806,9 @@ function edFixSheet(o) { const F = o.edFix; if (!F) return;
     close => [h("button", { class: "b", onclick: () => { close(); say("Решение осталось в «Решить сегодня»"); } }, "Решить позже"), h("button", { class: "b g", onclick: () => {
       if (o.edFix !== F) { close(); return; } if ([less.length && "less", more.length && "more", ...W.map(w => w.st)].some(k => k && !pick[k])) return warn("Отметьте решение в каждом пункте");
       if (pick.more === "take") { const L = settleShort(o); if (L.length) return warn(shortMsg(L)); }
-      o.used = o.used || {}; less.forEach(([n, d]) => { o.used[n] = r2(o.used[n] + d); if (pick.less === "back") { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); move("roasted", n, -d, "Возврат: выполненный заказ изменён · заказ " + o.doc); } });
-      if (pick.more === "take") takeRoasted(o, Object.fromEntries(more), "Досборка после правки заказа"); else more.forEach(([n, d]) => { o.used[n] = r2((o.used[n] || 0) + d); });
+      o.used = o.used || {}; const off = (n, d) => { (o.offBook = o.offBook || {})[n] = r2((o.offBook[n] || 0) + d); };   // «не возвращать» / «не списывать» — решение директора, для самопроверки это не ошибка
+      less.forEach(([n, d]) => { if (pick.less !== "back") off(n, -d); o.used[n] = r2(o.used[n] + d); if (pick.less === "back") { ST.roasted[n] = r2((ST.roasted[n] || 0) - d); move("roasted", n, -d, "Возврат: выполненный заказ изменён · заказ " + o.doc); } });
+      if (pick.more === "take") takeRoasted(o, Object.fromEntries(more), "Досборка после правки заказа"); else more.forEach(([n, d]) => { off(n, -d); o.used[n] = r2((o.used[n] || 0) + d); });
       W.forEach(w => { if (pick[w.st] === "fix") payFix(o, w.st, w.q, "правка заказа"); });
       audit("order.fix", "Решение по изменённому заказу № " + o.doc.slice(-4) + " (" + edDiff(o) + "): " + [less.length ? "лишнее зерно — " + (pick.less === "back" ? "на склад" : "не возвращать") : "", more.length ? "добавленное зерно — " + (pick.more === "take" ? "списано" : "не списывать") : "", ...W.map(w => w.t.toLowerCase() + " — " + (pick[w.st] === "fix" ? payText(w.p, w.st, w.q) : "зарплата прежняя"))].filter(Boolean).join("; "), [o.id]);
       o.edFix = null; close(); say("Решение записано"); } }, "Записать")]);
