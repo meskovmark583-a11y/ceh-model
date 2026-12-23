@@ -1399,6 +1399,15 @@ body:not(.desk) #screen .stp6{font-size:11.5px;padding-right:0;padding-left:16px
 #screen table.gr.wide tr.late td{background:none;color:var(--ink)}#screen table.gr.wide tr.late td:first-child{box-shadow:inset 6px 0 0 var(--red)}#screen table.gr.wide tr.late .tsh{color:#A8241D;font-weight:700}#screen table.gr.wide .link{white-space:nowrap}
 #screen .tst{display:inline-block;border-radius:5px;padding:3px 9px;font-size:12.5px;font-weight:600;background:#E6EBDA}#screen .tst.s-label{background:var(--bean)}#screen .tst.s-pack{background:var(--light)}#screen .tst.s-ship{background:var(--roast);color:#F7F9EC}
 #screen .nsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 28px;margin-top:8px}#screen .nsum span{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-bottom:1px solid #E6EBDA;padding:4px 0}#screen .nsum b{white-space:nowrap}
+/* 23.12: Обмен с 1С и история сорта */
+.desk #screen .xg{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}body:not(.desk) #screen .xg{display:flex;flex-direction:column;gap:12px}
+#screen .xsd{background:var(--card);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}#screen .xsd .blk{border-radius:0!important;margin:0!important;padding:10px 16px!important;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:21px!important;font-weight:700!important;background:var(--bean)!important}#screen .xsd .blk span{font-family:inherit!important}#screen .xsd.out .blk{background:var(--roast)!important;color:#F7F9EC!important}#screen .xsd.out .blk i{background:var(--bean)!important}
+#screen .xsd .ocard{border-radius:0;padding:14px 16px 16px;flex:1;display:flex;flex-direction:column;gap:8px;align-items:flex-start}#screen .xsd .ocard .b{width:auto;padding:9px 18px;flex:none}#screen .xsd .ocard>div:first-child{font-weight:600}#screen .xsd .lines{margin:0}
+#screen .xl{display:grid;grid-template-columns:96px 104px minmax(0,1fr);gap:12px;align-items:baseline;padding:7px 0;font-size:14px}#screen .xl+.xl{border-top:1px solid #E6EBDA}#screen .xl b{font-size:12.5px;border-radius:5px;padding:2px 8px;justify-self:start;background:var(--roast);color:#F7F9EC;font-weight:600}#screen .xl b.in{background:var(--bean);color:var(--ink)}body:not(.desk) #screen .xl{grid-template-columns:auto auto 1fr}body:not(.desk) #screen .xl>span:last-child{grid-column:1/-1}
+#screen .clk.skp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;margin:8px 0 4px}body:not(.desk) #screen .clk.skp>div{padding:0 10px}body:not(.desk) #screen .clk.skp b{font-size:19px;white-space:nowrap}body:not(.desk) #screen .clk.skp>div:nth-child(3){box-shadow:inset 1px 0 0 #E1E7D1}
+#screen .smvt>*{margin:0!important}#screen .smvt{background:var(--card);border-radius:10px;overflow:hidden}#screen .smvr{display:grid;grid-template-columns:64px minmax(0,1fr) 130px 130px;gap:14px;align-items:baseline;padding:8px 16px;font-size:14px}#screen .smvr+.smvr{border-top:1px solid #E6EBDA}#screen .smvr small{display:block;font-size:12.5px}#screen .smvr .n{text-align:right;white-space:nowrap}
+#screen .smvh{border-bottom:2px solid var(--ink);font-weight:600;font-size:13px}#screen .smvd{background:#DCE3C9;padding:5px 16px;font-weight:600;font-size:13.5px}#screen .smvr b.in{color:#4F6416}#screen .smvr b.out{color:#7A3B12}
+body:not(.desk) #screen .smvr{grid-template-columns:42px minmax(0,1fr) auto;gap:2px 8px;padding:8px 11px;font-size:13px}body:not(.desk) #screen .smvr>:nth-child(4){grid-column:2/-1;color:var(--dim);font-size:12px}body:not(.desk) #screen .smvh>:nth-child(4){display:none}
 </style>
 </head>
 <body>
@@ -5488,6 +5497,14 @@ function sortHistory(body) {
       h("div", { class: "row sp" }, h("span", { class: "mut" }, "Пришло за период"), h("b", { style: "color:#2f7a3f" }, sgn(all.filter(m => m.delta > 0).reduce((a, m) => a + m.delta, 0) || 0))),
       h("div", { class: "row sp" }, h("span", { class: "mut" }, "Ушло за период"), h("b", { style: "color:#b0281c" }, sgn(all.filter(m => m.delta < 0).reduce((a, m) => a + m.delta, 0) || 0)))),
     chipRow([["all", "Все"], ["in", "Приход"], ["out", "Расход"]], F, k => { ST.mvf = k; }));
+  if (look() === "new" && shown.length) {   // черновик 23.12: движения одной таблицей — на экран влезает вся история, а не четыре карточки
+    const top = body.querySelector(":scope>.ocard"), io = f => r2(all.filter(f).reduce((a, m) => a + Math.abs(m.delta), 0));
+    top.replaceWith(h("div", { class: "clk skp fullw" }, [["Сейчас на складе", fmtKg(cur || 0)], ["Пришло за период", "+" + fmtKg(io(m => m.delta > 0))], ["Ушло за период", "−" + fmtKg(io(m => m.delta < 0))]].map(([t, v]) => h("div", {}, h("small", {}, t), h("b", {}, v)))));
+    let d0 = ""; body.append(h("div", { class: "smvt fullw" }, h("div", { class: "smvr smvh" }, ["Время", "Что произошло", "Движение", "Остаток после"].map((t, i) => h("span", { class: i > 1 ? "n" : "" }, t))),
+      shown.map(m => { const d = dmy(m.ts), hd = d !== d0 ? h("div", { class: "smvd" }, d === dmy(nowTs()) ? "Сегодня, " + d : d) : null; d0 = d;
+        return [hd, h("div", { class: "smvr" }, h("span", { class: "mut" }, hm(m.ts)), h("span", {}, m.text, m.supplier ? h("small", { class: "mut" }, "От кого: " + m.supplier + " · дата прихода: " + dmy(m.date)) : null), h("b", { class: "n " + (m.delta > 0 ? "in" : "out") }, sgn(m.delta)), h("span", { class: "n" }, fmtKg(m.after)))].filter(Boolean); }).flat()));
+    return;
+  }
   if (!shown.length) body.append(h("div", { class: "empty" }, "Движений нет"));
   let day = "";
   shown.forEach(m => { const d = dmy(m.ts); if (d !== day) { day = d; body.append(h("div", { class: "ph3" }, d === dmy(nowTs()) ? "Сегодня, " + d : d)); }
@@ -5815,6 +5832,14 @@ function previewIn() {
     h("ul", { class: "lines" }, next.map(t => h("li", {}, t[0] + " · " + t[3].map(l => l[0].split(",")[0] + " " + l[1] + " " + l[2]).join(", "))))],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const n = loadFrom1C(); ST.xlog.unshift({ at: fmtD(TODAY) + " " + ST.last1c, dir: "in", text: "Загружено заказов из 1С: " + n }); close(); say("Загружено из 1С: " + n); } }, "Загрузить " + next.length)]);
 }
+// черновик 23.12 (новый вид): обмен — два направления рядом, журнал таблицей; кнопки и тексты те же
+function x1cBoard(body) {
+  const K = [...body.children], i = K.findIndex(e => e.classList.contains("ph2") && e.textContent === "Обмен с 1С"), [t, hold, b1, c1, b2, c2, b3, c3, p, log] = K.slice(i);
+  const side = (cls, b, c) => h("section", { class: "xsd " + cls }, b, c), stay = h("div", { class: "mut" }, h("b", {}, b3.textContent + ". "), ...c3.querySelector(".mut").childNodes);
+  if (log.classList.contains("ocard")) log.replaceChildren(...ST.xlog.slice(0, 12).map(e => h("div", { class: "xl" }, h("span", { class: "mut" }, e.at), h("b", { class: e.dir }, e.dir === "in" ? "в платформу" : "в 1С"), h("span", {}, e.text))));
+  b3.remove(); c3.remove(); t.after(hold, h("div", { class: "xg fullw" }, side("in", b1, c1), side("out", b2, c2)), p, log, stay);
+  [hold, p, log, stay].forEach(e => e.classList.add("fullw"));
+}
 VIEWS.x1c = function (body) {
   const ready = ST.recv.filter(r => rStatus(r) === "ready"), diff = ST.recv.filter(r => rStatus(r) === "diff");
   const toRecv = () => { if (ST.role === "keeper") ST.tab = "recv"; else ST.smode = "recv"; ST.rf = "diff"; render(); };
@@ -5834,6 +5859,7 @@ VIEWS.x1c = function (body) {
     h("div", { class: "ocard" }, h("div", { class: "mut" }, "Счета, УПД, бухгалтерия и налоги, долги покупателей и поставщиков ведутся в 1С. Платформа их не заменяет: она берёт из 1С заказы и отдаёт туда факт приёмки.")),
     h("div", { class: "ph3" }, "Журнал обмена"),
     ST.xlog.length ? h("div", { class: "ocard" }, ST.xlog.slice(0, 12).map(e => h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, (e.dir === "in" ? "⬇ " : "⬆ ") + e.text), h("span", { class: "mut", style: "white-space:nowrap" }, e.at)))) : h("div", { class: "mut" }, "Обменов ещё не было"));
+  if (look() === "new") x1cBoard(body);
 };
 
 render();
