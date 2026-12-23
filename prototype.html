@@ -1270,6 +1270,20 @@ body:not(.desk) #screen .shft{grid-template-columns:repeat(2,minmax(0,1fr))}
 #screen table.rp .drum.night{--pb:3.66px}#screen table.rp .drum .rc.pb.xs b,#screen table.rp .drum .rc.pb.xs small{white-space:nowrap}
 #screen .sunb{color:#4F6416;border-color:#93A84B;font-family:Onest,system-ui,sans-serif!important}#screen .dsel .sunb{color:#4F6416}
 .desk #screen table.rp.d7{min-width:1080px}#screen table.rp.d7 .drum .rc.pb b{font-size:11.6px;letter-spacing:-.025em;padding-right:26px}#screen table.rp.d7 .drum .rc.pb.xs b{padding-right:0}#screen table.rp.d7 .drum .rc.pb.xs{padding-right:28px}#screen table.rp.d7 .shw{font-size:11.3px;line-height:1.2}#screen table.rp.d7 thead th{font-size:16.5px;padding-left:7px;padding-right:5px}#screen table.rp.d7 .drum .rc.pb .bn{font-size:16px}
+/* 23.12, второй проход «Обжарки» */
+#screen .daynav .b.s{white-space:nowrap;flex:none}
+#screen .rc.pb.blk,#screen .rc.pb.blk.ret{background:var(--cc,var(--bean))!important;margin:0!important;border-radius:0!important}
+#screen .rc.pb.blk b{padding-right:0;font-size:13px;font-weight:700}#screen .rc.pb.blk small{white-space:normal;font-weight:500;overflow:hidden}
+#screen .cwk{padding:16px 0 14px;margin-top:10px}#screen .cwk>.row,#screen .cwk>.mut{margin-left:16px;margin-right:16px}
+#screen .cwc{background:#E9EDDD;border-radius:5px;font-size:15px}#screen .cwc.on{background:var(--cc)}#screen .cwc.t{outline-color:var(--ink)}
+#screen .cwh,#screen .cwh.t{color:var(--ink)}#screen .cwc small{font-size:10px}#screen .cwf{font-size:11.5px}#screen .cwn{font-size:13px;padding-left:16px}
+#screen .cwt{font-size:14px}#screen .cwt.bad{color:var(--red)}
+body:not(.desk) #screen .cwn{font-size:11px;padding-left:8px}
+.desk #screen .flr{grid-template-columns:150px minmax(0,1.4fr) 86px 86px 86px minmax(130px,1fr) 196px}
+.desk #screen .flr.fh{background:none;border-bottom:2px solid var(--ink);color:var(--ink)}.desk #screen .flr.fh span:nth-child(n+3):nth-child(-n+5){text-align:right}
+#screen .flr .ybar i{background:var(--roast)}#screen .flr.low .ybar i{background:var(--red)}
+#screen .fwbox,.sheet .fwbox{border-left-color:var(--gold,#E3BF62)!important}
+.desk #screen table.rp .rc.empty:not(.shp){height:44px}
 </style>
 </head>
 <body>
@@ -3233,7 +3247,7 @@ const softB = (M, d, sh) => shiftKeys(M, d, sh).reduce((a, k) => { const c = ST.
 function fillReserve() {
   const M = "Беска"; clearSoft();
   ST.reserveWhy = ""; ST.reserveSkip = 0; if (ST.reserveOff) return;
-  { const N_ = shiftsNeed(mondayOf(TODAY)).needB; if (N_ > 0) { ST.reserveWhy = "Запас не ставим: заказам ещё нужно " + N_ + " б. — свободные батчи под них (⚙ План по потребности)"; return; } }   // 17.12
+  { const N_ = shiftsNeed(mondayOf(TODAY)).needB; if (N_ > 0) { ST.reserveWhy = "Запас не ставим: заказам ещё нужно " + N_ + " б. — свободные батчи под них (Составить план по заказам)"; return; } }   // 17.12
   const P = autoRoastPlan(); if (P.buy.length) { ST.reserveWhy = "Запас не ставим: под заказы не хватает зелёного (" + P.buy.map(b => b[0]).join(", ") + ")"; return; }
   const own = {}; ST.green.filter(g => !g.owner && !DEMO_BLEND[g.name]).forEach(g => { own[g.name] = (own[g.name] || 0) + g.kg; });
   Object.keys(ST.plan).forEach(k => { const c = ST.plan[k], p = kparts(k); if (isPos(p.s) && c.prod && !posClosed(c)) greenSorts(c.prod).forEach(g => { if (own[g] != null) own[g] -= Math.max(0, c.batches - posDone(c)) * c.batchKg * greenShare(c.prod, g); }); });
@@ -4639,7 +4653,7 @@ function posSheet(k, m, d, edit, shIn) {
 function posView(k) {
   const c = ST.plan[k], p = kparts(k), f = c.fact, may = canFact() && p.d <= TODAY, left = (c.batches || 0) - posDone(c);
   sheet(cellTitle(k), [
-    h("div", { class: "row" }, h("span", { class: "pill", style: "background:" + pcol(c.prod) + ";color:#fff" }, c.prod), h("span", { class: "mut" }, c.batches + " × " + fmtKg(c.batchKg) + " = " + fmtKg(posGreen(c)) + " зелёного · ждём ≈ " + cellPlanKg(k) + " кг")),
+    h("div", { class: "row" }, h("span", { class: "pill", style: "background:" + pcol(c.prod) + ";color:" + (look() === "new" ? "#21140E" : "#fff") }, c.prod), h("span", { class: "mut" }, c.batches + " × " + fmtKg(c.batchKg) + " = " + fmtKg(posGreen(c)) + " зелёного · ждём ≈ " + cellPlanKg(k) + " кг")),
     !isBatch(p.m) ? h("div", { class: "mut" }, "Смена: " + shiftName(posShift(c)) + " · обжарщик: " + (c.roaster ? sname(c.roaster) : "не назначен") + (c.asst ? " · ассистент: " + c.asst : "")) : null,
     c.ahead && !f ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Из них " + c.ahead + " б. — вперёд"), " (" + (c.aheadWhy || "в запас") + "). Поставлено само в свободные батчи смены — продолжением этой же обжарки. Нужны батчи под срочное — уберите «вперёд».") : null,
     f && f.why ? h("div", { class: "reqbox", style: "border-left:3px solid #c98a1e" }, h("b", {}, "Почему меньше плана: "), f.why) : null,
@@ -4754,19 +4768,21 @@ function posBox(k, d) {
 function roastCrewSheet(M, d, sh) {   // аудит 18.12: было второе crewSheet — затирало «Состав смены» фасовщика
   const cr = shCrew(M, d, sh), opt = (v, t, sel) => h("option", { value: v, selected: sel }, t);
   const r1 = h("select", { "aria-label": "Обжарщик" }, opt("", "—", !cr.roaster), roasters().map(x => opt(x.id, x.name, cr.roaster === x.id))), as = asstPicker(cr.asst || "");
-  sheet(dayName(d) + " " + fmtD(d) + " · " + M + " · " + shiftName(sh) + " смена", [h("div", { class: "mut" }, "Всю смену работают одни обжарщик и ассистент — для всех обжарок этой смены."), h("label", {}, "Обжарщик"), r1, h("label", {}, "Ассистент"), ...as.nodes],
+  sheet(dayName(d) + " " + fmtD(d) + " · " + M + " · " + (sh === "night" ? "ночная" : "дневная") + " смена", [h("div", { class: "mut" }, "Всю смену работают одни обжарщик и ассистент — для всех обжарок этой смены."), h("label", {}, "Обжарщик"), r1, h("label", {}, "Ассистент"), ...as.nodes],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const a = (as.value() || "").trim() || null;
       (ST.crew = ST.crew || {})[ckey(M, d, sh)] = { roaster: r1.value || null, asst: a }; if (a && !(ST.asstNames || []).includes(a)) ST.asstNames = [...(ST.asstNames || []), a];
       shiftKeys(M, d, sh).forEach(k => { const c = ST.plan[k]; if (!c.fact) { c.roaster = r1.value || null; c.asst = a; } }); close(); say("Люди смены сохранены"); } }, "Сохранить")]);
 }
 // Встреча 17.12 (заказчик): план — грубый ориентир «укладываемся ли, сколько смен нужно», крупными блоками по клиентам, а не по 57 батчам сортов.
 const blockOf = c => c.ws ? WS().find(x => x.id === c.ws).name.replace(/^(Сеть кофеен|ТД)\s*/, "") : "Розница";
+const CLCOL = () => look() === "new" ? ["#C3D08C", "#C9AE86", "#A9C6D3", "#DDAFA0", "#BFB4DB", "#E3CB86"] : ["#d9c4a3", "#8fb8a8", "#a7b6dc", "#d9a7a7", "#c3b3dc", "#b8cf8f"];
+const clCol = b => { const L = ["Розница", ...WS().map(c => blockOf({ ws: c.id }))], C = CLCOL(); return C[Math.max(0, L.indexOf(b)) % C.length]; };
 function clientBlocks(ks) { const G = {}; ks.forEach(k => { const c = ST.plan[k], b = blockOf(c); (G[b] = G[b] || { n: 0, done: 0, sorts: new Set() }); G[b].n += c.batches || 0; G[b].done += posDone(c); G[b].sorts.add(c.wsSort || c.prod); });
-  return Object.entries(G).sort((a, b) => b[1].n - a[1].n).map(([b, g]) => h("div", { class: "rc pb blk" + (b === "Розница" ? " ret" : ""), style: "--n:" + g.n }, h("b", {}, b + " · " + g.n + " б."), h("small", {}, [...g.sorts].join(", ") + (g.done ? " · сделано " + g.done : "")))); }
+  return Object.entries(G).sort((a, b) => b[1].n - a[1].n).map(([b, g]) => h("div", { class: "rc pb blk" + (b === "Розница" ? " ret" : ""), style: "--n:" + g.n + ";--cc:" + clCol(b) }, h("b", {}, b + " · " + g.n + " б."), h("small", {}, [...g.sorts].join(", ") + (g.done ? " · сделано " + g.done : "")))); }
 // 18.12 владелец: «расписание обжарок по клиентам» — неделя одной таблицей: клиент × день, сколько батчей стоит, итог и сколько ещё нужно
 function clientWeek(W, M) {
   const D = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(W, i)), SH = ["day", "night"], G = {}, cap = {}, wy = WS_YIELD / 100;
-  const names = ["Розница", ...WS().map(c => blockOf({ ws: c.id }))], COL = ["#d9c4a3", "#8fb8a8", "#a7b6dc", "#d9a7a7", "#c3b3dc", "#b8cf8f"];
+  const names = ["Розница", ...WS().map(c => blockOf({ ws: c.id }))], COL = CLCOL();
   D.forEach(d => SH.forEach(sh => { cap[d] = (cap[d] || 0) + (shCrew(M, d, sh).roaster ? BESKA_CAP[sh] : 0);
     shiftKeys(M, d, sh).forEach(k => { const c = ST.plan[k], b = blockOf(c), g = G[b] = G[b] || {}; g[d] = g[d] || { day: 0, night: 0 }; g[d][sh] += c.batches || 0; }); }));
   const more = b => b === "Розница" ? shiftsNeed(W).retB : (c => c ? wsRoastKeysL(c).reduce((a, s_) => a + Math.ceil(optNeedKg(c, wsRk(c, s_)) / wy / BATCH_KG), 0) : 0)(WS().find(c => blockOf({ ws: c.id }) === b));
@@ -4777,7 +4793,7 @@ function clientWeek(W, M) {
     h("div", { class: "cwg" }, h("span", {}), ...D.map(d => h("b", { class: "cwh" + (d === TODAY ? " t" : "") }, dayName(d).slice(0, 2), h("small", {}, d.slice(8)))), h("b", { class: "cwh" }, "Итого"), h("b", { class: "cwh" }, "Ещё нужно"),
       ...names.flatMap((b, i) => { const m = more(b); return [h("span", { class: "cwn" }, h("i", { style: "background:" + COL[i % COL.length] }), b), ...D.map(d => cell(b, d, i)), h("b", { class: "cwt" }, String(tot(b))), h("span", { class: "cwt" + (m ? " bad" : " ok") }, m ? String(m) : "✓")]; }),
       h("span", { class: "cwn mut" }, "Свободно"), ...D.map(d => h("small", { class: "cwf" + (cap[d] && dayTot(d) >= cap[d] ? " full" : ""), title: cap[d] ? "занято " + dayTot(d) + " из " + cap[d] + " б." : "обжарщик не назначен" }, cap[d] ? String(Math.max(0, cap[d] - dayTot(d))) : "—")), h("span", {}), h("span", {})),
-    h("div", { class: "mut" }, "Число — сколько батчей клиента стоит в этот день (мелко — день/ночь). «Ещё нужно» — сколько батчей не хватает до его заказов. «Свободно» — сколько батчей ещё влезет в смены, где назначен обжарщик; «—» — обжарщика нет. Поставить блок клиента — в дне ниже, «+ блок клиента»."));
+    h("div", { class: "mut" }, "Число — сколько батчей клиента стоит в этот день (мелко — день/ночь). «Ещё нужно» — сколько батчей не хватает до его заказов. «Свободно» — сколько батчей ещё влезет в смены, где назначен обжарщик; «—» — обжарщика нет. Поставить блок клиента — в расписании выше, «+ блок клиента»."));
 }
 function blockSheet(M, d, sh) {   // блок клиента: батчи раскладываются по сортам клиента по остатку его заказа — сорта директор не выбирает
   const free = BESKA_CAP[sh] - shiftBatches(M, d, sh) + softB(M, d, sh), cl = h("select", { "aria-label": "Клиент" }, WS().map(c => h("option", { value: c.id }, c.name))), nb = h("input", { type: "number", min: "1", max: String(free), value: String(Math.min(free, 15)), inputmode: "numeric" });
@@ -4820,12 +4836,12 @@ function shiftsDetail(W) {
   const ret = Object.entries(T).map(([n, v]) => [n, Math.ceil(Math.max(0, v - (ST.roasted[n] || 0) - plannedOut(n, y)) / y / BATCH_KG)]).filter(x => x[1] > 0);
   const why = r => r.placed >= r.nbAll ? "встанет всё" : r.greenShort ? "не хватает их зелёного: " + r.parts.map(([g]) => g + " — свободно " + fmtKg(Math.max(0, Math.round(tollFree(r.W, g)))) + (greenComing(r.W.name, g, addDays(TODAY, 7)) ? ", ждём " + fmtKg(greenComing(r.W.name, g, addDays(TODAY, 7))) : "")).join("; ") : "нет свободных смен с людьми";
   sheet("Чего не хватает на неделю", [
-    h("div", { class: "mut" }, "Батчи по 100 кг зелёного, сверх того, что уже стоит в графике. «Встанет» — сколько ⚙ План по потребности сможет поставить в свободные смены с людьми прямо сейчас."),
+    h("div", { class: "mut" }, "Батчи по 100 кг зелёного, сверх того, что уже стоит в графике. «Встанет» — сколько Составить план по заказам сможет поставить в свободные смены с людьми прямо сейчас."),
     h("div", { class: "ffl sdl" }, h("b", {}, "Клиент · сорт"), h("b", { class: "n" }, "Нужно"), h("b", { class: "n" }, "Встанет"), h("b", {}, "Почему не всё"),
       ...E.rows.flatMap(r => [h("span", {}, r.W.name + " · " + r.n), h("span", { class: "n" }, r.nbAll), h("span", { class: "n " + (r.placed < r.nbAll ? "bad" : "ok") }, r.placed), h("span", { class: "mut" }, why(r))]),
       ...ret.flatMap(([n, b]) => [h("span", {}, "Розница · " + n), h("span", { class: "n" }, b), h("span", { class: "n" }, "—"), h("span", { class: "mut" }, "ставит режим «Накануне отгрузки»")])),
     h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, h("button", { class: "b s", onclick: () => { document.querySelectorAll(".ov").forEach(x => x.remove()); greenInSheet(() => shiftsDetail(W)); } }, "Ожидаемые поставки зелёного (" + GIN().length + ")"),
-      h("button", { class: "b s g", onclick: () => { document.querySelectorAll(".ov").forEach(x => x.remove()); autoPlanSheet(); } }, "⚙ План по потребности"))],
+      h("button", { class: "b s g", onclick: () => { document.querySelectorAll(".ov").forEach(x => x.remove()); autoPlanSheet(); } }, "Составить план по заказам"))],
     close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
   const sh_ = [...document.querySelectorAll(".sheet")].pop(); if (sh_) sh_.style.maxWidth = "820px";
 }
@@ -5067,7 +5083,7 @@ function autoPlanSheet() {
           h("div", { class: "kc ok" }, h("b", {}, oPut + " б."), h("span", {}, "встанет в график ≈ " + kg(oPut) + " кг")),
           miss > 0 ? h("div", { class: "kc bad" }, h("b", {}, miss + " б."), h("span", {}, "не влезает ≈ " + kg(miss) + " кг")) : h("div", { class: "kc ok" }, h("b", {}, "✓"), h("span", {}, "влезает всё"))),
         h("div", { class: "reqbox" + (miss > 0 ? "" : " ok") }, h("b", {}, "Вывод"),
-          miss > 0 ? (q => h("div", {}, "Не хватает мощности Беска: нужно ещё ≈ " + Math.max(1, q.add + q.over) + " смен с обжарщиком (как в «Хватит ли смен»)." + (q.emptyList.length ? " Без обжарщика: " + q.emptyList.map(([d, sh]) => dayName(d).slice(0, 2) + " " + (sh === "day" ? "день" : "ночь")).join(", ") + " — назначьте, и опт встанет туда." : "") + (short.length ? " Не хватает их зелёного: " + short.join(", ") + "." : "")))(shiftsNeed(mondayOf(TODAY))) : h("div", {}, "Весь опт этой недели помещается в смены с людьми."),
+          miss > 0 ? (q => h("div", {}, "Не хватает мощности Беска: нужно ещё ≈ " + Math.max(1, q.add + q.over) + " смен с обжарщиком (подробно — «Почему» в карточке «Не хватает смен»)." + (q.emptyList.length ? " Без обжарщика: " + q.emptyList.map(([d, sh]) => dayName(d).slice(0, 2) + " " + (sh === "day" ? "день" : "ночь")).join(", ") + " — назначьте, и опт встанет туда." : "") + (short.length ? " Не хватает их зелёного: " + short.join(", ") + "." : "")))(shiftsNeed(mondayOf(TODAY))) : h("div", {}, "Весь опт этой недели помещается в смены с людьми."),
           (E.now[pk] || 0) > 0 ? h("div", {}, "Фасовка: без этого плана фасовщикам опта пришлось бы фасовать " + fmtNum(Math.round(E.now[pk])) + " кг за один день (" + when(pk) + ", накануне отгрузки). С планом — один сорт в день, работает один фасовщик опта" + (workN ? ": сейчас встаёт ≈ " + kg(oPut / workN) + " кг в день" + (miss > 0 ? ", а чтобы встал весь опт, нужно ≈ " + kg(oNeed / Math.max(1, workN)) + " кг в день" : "") : "") + ".") : null),
         h("div", { class: "ph3", style: "margin:4px 0 0" }, "Опт по дням"),
         h("div", { class: "ocard", style: "margin:0;padding:0;overflow:auto" }, h("table", { class: "rept", style: "font-size:12px;table-layout:auto" },
@@ -5079,14 +5095,14 @@ function autoPlanSheet() {
         h("div", { class: "ph3", style: "margin:6px 0 0" }, "Розница — как обычно")); }
     const optBox = oNeed ? h("div", { class: "reqbox fwbox" }, h("b", {}, "Опт (их зелёное): нужно " + oNeed + " б., встанет " + oPut + " б."),
       h("div", { class: "lt" }, E.rows.map(r => h("div", { class: "lr" }, h("span", { class: "ln" }, r.n + " · " + r.W.name), h("span", { class: "lq" }, r.placed + " из " + r.nbAll + " б.")))),
-      oPut < oNeed ? h("div", { class: "mut" }, "Не влезло " + (oNeed - oPut) + " б.: " + (E.rows.some(r => r.greenShort) ? "у части сортов не хватает их зелёного (" + E.rows.filter(r => r.greenShort).map(r => r.n).join(", ") + "), " : "") + "остальное — нет свободных батчей в сменах с людьми. Подробно — «Чего не хватает» в карточке «Хватит ли смен».") : null) : null;
+      oPut < oNeed ? h("div", { class: "mut" }, "Не влезло " + (oNeed - oPut) + " б.: " + (E.rows.some(r => r.greenShort) ? "у части сортов не хватает их зелёного (" + E.rows.filter(r => r.greenShort).map(r => r.n).join(", ") + "), " : "") + "остальное — нет свободных батчей в сменах с людьми. Подробно — «Почему» в карточке «Не хватает смен».") : null) : null;
     box.replaceChildren(seg, ...(wsDays ? [h("div", { class: "mut" }, m[2]), wsDays] : []), h("div", { class: "mut" }, (M === "ws" ? "" : m[2] + " ") + "От 100 кг зелёного — Беска (батч 100 кг), меньше и розница — Пробат (20 кг). Только смены, где назначены люди; тот же сорт в смене — продолжением."),
       P.items.length ? h("div", { class: "ocard", style: "margin:0;padding:0;overflow:auto" }, h("table", { class: "rept", style: "font-size:12px" }, h("thead", {}, h("tr", {}, ["Жарим", "Машина", "Сорт", "Батчи", "Зелёное → готовое", "К отгрузке"].map(t => h("th", {}, t)))),
         h("tbody", {}, P.items.map(x => h("tr", {}, h("td", {}, when(x.d)), h("td", {}, x.m + (x.m === "Беска" ? " · " + shiftName(x.shift) : "")),
           h("td", {}, h("i", { class: "dot", style: "background:" + pcol(x.prod) }), x.prod), h("td", { class: "r" }, x.n + " × " + x.kg + " кг"), h("td", { class: "r" }, x.n * x.kg + " → ≈ " + Math.round(x.n * x.kg * NORM_YIELD / 100) + " кг"), h("td", {}, when(x.for))))))) : h("div", { class: "reqbox" }, "Рознице дожаривать не нужно: склада и графика хватает."),
       ...(optBox ? [optBox] : []), P.over && P.over.length ? h("div", { class: "reqbox", style: "border-left:3px solid #c98a1e" }, h("b", {}, "Не влезло в Пробат (не больше " + probatCap() + " б. в день)"), h("div", {}, P.over.map(([n, v]) => n + " — " + v + " б. по " + PROBAT_KG + " кг").join(" · ")), h("div", { class: "mut" }, "Поставьте их в Беску вручную, назначьте людей в пустые смены или перенесите отгрузку.")) : null, P.buy.length ? h("div", { class: "reqbox", style: "border-left:3px solid #c0392b" }, h("b", {}, "Не хватает зелёного — заказать у поставщика"), h("div", {}, P.buy.map(([n, v]) => n + " ≈ " + fmtKg(v)).join(" · "))) : h("div", { class: "pill ok", style: "align-self:flex-start" }, "Зелёного на складе хватает")); };
   draw();
-  sheet("План обжарки по потребности заказов", [box],
+  sheet("План обжарки по заказам", [box],
     close => [h("button", { class: "b", onclick: close }, "Закрыть"), h("button", { class: "b g", onclick: () => { const t = put(); close(); say(t); } }, "Поставить в график")]);
   const sh = [...document.querySelectorAll(".sheet")].pop(); if (sh) sh.style.maxWidth = "820px";
 }
@@ -5107,7 +5123,7 @@ function weekPhone(W) {   // 22.12: итог недели полосами — �
 // черновик 23.12 (новый вид): сколько батчей осталось дожарить и куда они встанут — полосой вместо строки с числами
 function needBar(N) {
   const a = Math.min(N.needB, N.freeStaffed), b = Math.min(N.needB - a, N.emptyCap), c = N.needB - a - b;
-  const P = [["n1", a, "встанет в смены с людьми"], ["n2", b, "в пустые смены, нужны люди"], ["n3", c, "не помещается в неделю"]].filter(x => x[1] > 0);
+  const P = [["n1", a, "можно в смены с людьми"], ["n2", b, "можно в пустые смены, если назначить людей"], ["n3", c, "не помещается в неделю"]].filter(x => x[1] > 0);
   return h("div", { class: "nbar" }, h("div", { class: "nbt" }, h("b", {}, String(N.needB)), " " + plural(N.needB, "батч", "батча", "батчей") + " осталось дожарить"),
     h("div", { class: "nbl", "aria-hidden": "true" }, P.map(([k, v]) => h("i", { class: k, style: "flex:" + v + " 1 0" }))),
     h("div", { class: "nbk" }, P.map(([k, v, t]) => h("span", {}, h("i", { class: k }), h("b", {}, String(v)), " " + t))));
@@ -5262,7 +5278,7 @@ VIEWS.rlog = function (body) {
   body.append(h("div", { class: "flog" }, h("div", { class: "flr fh" }, ["Слот", "Сорт и кто", "Загружено", "Получено", "Ждали", "Выход", ""].map(t => h("span", {}, t))),
     facts.map(k => { const c = ST.plan[k], f = c.fact, y = yldOf(f), lw = y < NORM_YIELD - 2;
       return h("div", { class: "flr" + (lw ? " low" : "") },
-        h("span", { class: "fs" }, h("b", {}, cellTitle(k))),
+        h("span", { class: "fs" }, h("b", {}, look() === "new" ? cellTitle(k).replace(" · " + c.prod, "") : cellTitle(k))),
         h("span", { class: "fw" }, h("b", {}, c.label || c.prod, f.byPlan ? h("span", { class: "pill blue", style: "margin-left:6px" }, "по плану") : f.cropster ? h("span", { class: "pill ok", style: "margin-left:6px" }, "✓ Cropster") : null), h("small", {}, isPos(kparts(k).s) ? "обжарок " + posDone(c) + " из " + c.batches + " × " + fmtKg(c.batchKg) : [c.roaster ? sname(c.roaster) : "обжарщик не назначен", c.asst ? "асс. " + c.asst : null].filter(Boolean).join(", "))),
         h("span", { class: "n", "data-l": "Загружено" }, fmtKg(f.inKg)), h("span", { class: "n", "data-l": "Получено" }, h("b", {}, fmtKg(f.outKg))), h("span", { class: "n mut", "data-l": "Ждали" }, "≈ " + cellPlanKg(k) + " кг"),
         h("span", { class: "fy" }, h("span", { class: "ybar" }, h("i", { style: "width:" + Math.min(100, y) + "%" }), h("em", { style: "left:" + NORM_YIELD + "%" })), h("span", { class: "pill " + (lw ? "warn" : "ok") }, pct1(y) + " %")),
