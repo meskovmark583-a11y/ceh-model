@@ -1354,6 +1354,20 @@ body:not(.desk) #screen .clk{grid-template-columns:repeat(2,minmax(0,1fr));gap:1
 .desk #screen .repg{display:block;columns:3;column-gap:12px;margin-top:10px}.desk #screen .repg .repc{break-inside:avoid;margin-bottom:12px}
 #screen .repf{border-color:#E6EBDA}#screen .repc input[type=checkbox],#screen .ropt input{accent-color:var(--roast)}#screen .repc input[type=date]{border:1.5px solid #B4BD9C;padding:5px 8px;background:#fff}
 #screen .rept th{background:none;background-color:var(--card);color:var(--ink);border-bottom:2px solid var(--ink);font-weight:600}#screen .rept td{border-color:#E6EBDA}#screen .rept tbody tr:nth-child(even){background:#F4F7EB}#screen .rept tfoot td{background:#DCE3C9;border-top:2px solid var(--ink)}
+/* 23.12: карточка заказа */
+#screen .obarx{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}#screen .obarx .gap{flex:1}#screen .obarx .b{width:auto;flex:none;margin:0;min-height:38px;padding:7px 14px;font-size:14px}
+#screen .ohead{background:var(--card);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;padding:18px 20px 20px;align-items:start}
+#screen .ohead h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:34px;font-weight:700;line-height:1.08;margin:2px 0 10px}#screen .ohead small{font-size:13px;color:var(--dim)}
+#screen .ohp{display:flex;flex-wrap:wrap;gap:6px}#screen .ohp .pill{font-size:13.5px;padding:5px 11px;white-space:normal;align-self:auto!important}#screen .ohp .odtk{background:#E6EBDA;border-radius:5px;padding:5px 11px;font-size:13.5px;font-weight:600}
+#screen .owhen{text-align:right;display:flex;flex-direction:column}#screen .owhen b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:34px;font-weight:700;line-height:1.08}#screen .owhen.late b,#screen .owhen.late small:last-child{color:#B3261E}#screen .owhen.late small:last-child{font-weight:600}
+#screen .opath{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#screen .ops{background:#E6EBDA;color:var(--dim);padding:10px 14px 11px 30px;margin-left:-12px;min-height:58px;display:flex;flex-direction:column;justify-content:center;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%,15px 50%)}
+#screen .ops:first-child{margin-left:0;padding-left:16px;border-radius:8px 0 0 8px;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%)}#screen .ops:last-child{border-radius:0 8px 8px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,15px 50%)}
+#screen .ops b{font-size:15px;font-weight:600}#screen .ops small{font-size:12.5px;color:inherit}#screen .ops.ok{background:var(--bean);color:var(--ink)}#screen .ops.now{background:var(--roast);color:#F7F9EC}#screen .ops.now b{font-weight:700}
+.desk #screen .ocols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}#screen .ocols .stack{gap:8px}#screen .ocols .ph3{margin-top:10px}#screen .ocols .gway,#screen .ocols .odmore{background:var(--card);border-radius:10px;padding:4px 16px;margin:4px 0 0}#screen .ocols summary{color:var(--ink);font-weight:600;padding:9px 0;font-size:14.5px}#screen .ocols details[open]{padding-bottom:12px}#screen .ocols details .ocard{padding:8px 0;border-radius:0}
+#screen .ocols .odtot b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:22px;font-weight:700}
+body:not(.desk) #screen .ohead{grid-template-columns:minmax(0,1fr);padding:14px}body:not(.desk) #screen .owhen{text-align:left;grid-row:2}body:not(.desk) #screen .ohead h2,body:not(.desk) #screen .owhen b{font-size:27px}
+body:not(.desk) #screen .xd{display:none}body:not(.desk) #screen .opath{grid-template-columns:1.12fr 1fr 1.08fr .9fr}body:not(.desk) #screen .ops{padding:8px 0 8px 18px;margin-left:-12px;min-height:50px}body:not(.desk) #screen .ops:first-child{padding-left:8px;margin-left:0}body:not(.desk) #screen .ops b{font-size:11px;letter-spacing:-.02em}body:not(.desk) #screen .ops small{font-size:10.5px;line-height:1.15}body:not(.desk) #screen .obarx .gap{display:none}
 </style>
 </head>
 <body>
@@ -2292,6 +2306,26 @@ function printOrder(o) {
   window.addEventListener("afterprint", done); setTimeout(() => window.print(), 50);
 }
 function printBtn(o, cls) { return h("button", { class: cls || "b s", title: "Распечатать заказ на А4", onclick: e => { e.stopPropagation(); printOrder(o); } }, "🖨 Печать"); }
+// черновик 23.12 (новый вид, директор и менеджер): карточка заказа — сверху путь заказа и что ему мешает, ниже две колонки; кнопки те же, только собраны вместе
+function orderPath(body, o) {
+  const K = [...body.children], odh = K.find(e => e.classList.contains("odh")), top = K[0], pills = K.slice(2).filter(e => e.classList.contains("pill")), acts = K.filter(e => e.classList.contains("odedit"));
+  const H = o.hist || [], at = c => { const e = [...H].reverse().find(x => x[1] === c); return e ? e[0] : null; }, S = [...STAGES.map(x => [x.code, x.title]), ["done", "Готово"]], ci = o.stage === "new" ? -1 : S.findIndex(x => x[0] === o.stage);
+  const c = collectProg(o), dn = Math.round((new Date(o.ship) - new Date(TODAY)) / 864e5), late = o.stage !== "done" && dn < 0;
+  const path = h("div", { class: "opath" }, S.map(([code, t], i) => { const st = i < ci || o.stage === "done" ? "ok" : i === ci ? "now" : "", nx = S[i + 1] && at(S[i + 1][0]);
+    const sub = o.stage === "done" && code === "done" ? (o.done ? fmtD(o.done) : "") : st === "ok" ? (nx ? [h("span", { class: "xd" }, "готово "), fmtD(nx)] : "готово") : st === "now" ? (["label", "pack"].includes(code) && c.done > 0 ? (code === "label" ? "расклеено " : "собрано ") + Math.round(c.done / c.total * 100) + " %" : ["сейчас", at(code) ? h("span", { class: "xd" }, ", с " + fmtD(at(code))) : null]) : "";
+    return h("div", { class: "ops " + st }, h("b", {}, st === "ok" ? h("span", { class: "xd" }, "✓ ") : null, t), h("small", {}, sub)); }));
+  const P = o.stage === "pack" ? shiftPlan() : null, w = P && P.wait.find(x => x.o === o), N = [];
+  if (o.admit === "stop" && o.stage !== "done") N.push(["bad", "Допуск «Не грузим»: цех не собирает и не отгружает"]); else if (o.admit === "noship" && o.stage !== "done") N.push(["warn", "Допуск «Сборка без отгрузки»: соберут, но грузчику не отдадут"]);
+  if (w) N.push(["bad", "Не хватает зерна: " + w.miss.map(([n, v]) => { const k = Object.keys(ST.plan).filter(x => ST.plan[x].prod === n && kparts(x).d >= TODAY && leftKg(x) > 0).sort((a, b) => kparts(a).d.localeCompare(kparts(b).d))[0], d = k && kparts(k).d; return n + " " + fmtKg(v) + (d ? " — обжарка " + (d === TODAY ? "сегодня" : dayName(d).slice(0, 2) + " " + fmtD(d)) : " — в графике обжарки нет"); }).join("; ")]);
+  if (!N.length && !o.problem && !o.edFix) N.push(o.stage === "new" ? ["", "Ещё не передан в цех"] : o.stage === "done" ? ["ok", "Заказ отгружен"] : o.stage === "ship" ? ["ok", "Собран, ждёт погрузки"] : P && P.ok.some(x => x.o === o) ? ["ok", "Зерна хватает, можно собирать"] : ["ok", "Ничего не мешает"]);
+  const when = h("div", { class: "owhen" + (late ? " late" : "") }, h("small", {}, "Отгрузка"), h("b", {}, dayName(o.ship).slice(0, 2) + " " + fmtD(o.ship)), h("small", {}, [o.stage === "done" ? "" : late ? "просрочен на " + -dn + " " + plural(-dn, "день", "дня", "дней") : dn === 0 ? "сегодня" : dn === 1 ? "завтра" : "через " + dn + " " + plural(dn, "день", "дня", "дней"), o.ship0 ? "было " + fmtD(o.ship0) : ""].filter(Boolean).join(" · ")));
+  const head = h("div", { class: "ohead fullw" }, h("div", { class: "ohl" }, h("small", {}, "Заказ № " + o.doc), h("h2", {}, o.customer), h("div", { class: "ohp" }, pills, N.map(([k, t]) => h("div", { class: "pill " + k }, t)), [...odh.querySelectorAll(".odtk,.odchips .pill")])), when, path);
+  const L = h("div", { class: "stack" }), R = h("div", { class: "stack" }), right = /^(Куда и как|Требования клиента|Заметка цеха|Комментарий|Изменение документов)/; let to = L;
+  const bar = h("div", { class: "obarx fullw" }, ...[...top.children], h("span", { class: "gap" }), ...[...acts].reverse());
+  K.slice(1).forEach(e => { if (e === odh || pills.includes(e) || acts.includes(e)) return; if (e.classList.contains("ph3")) to = right.test(e.textContent) ? R : L; else if (e.matches("details")) to = L; else if (e.classList.contains("reqbox")) to = L; to.append(e); });
+  L.append(...[...L.children].filter(e => e.matches("details")));
+  top.remove(); odh.remove(); body.append(bar, head, h("div", { class: "ocols fullw" }, L, R));
+}
 const VIEWS_DETAIL = function (body) {
   // владелец 19.12: карточка заказа «слишком важная» — главное сверху и крупно, второстепенное — в «Подробнее»
   const o = ST.orders.find(x => x.id === ST.detail), st = stageOn(o, TODAY), tot = planKg(o);
@@ -2338,6 +2372,7 @@ const VIEWS_DETAIL = function (body) {
   if (isMgr()) { const g = grainWay(o); if (g) body.append(g); }
   { const L = AUD().filter(e => (e.ref || []).includes(o.id) && (isMgr() || !/Допуск|Разрешить погрузку/.test(e.text))); if (L.length) body.append(h("div", { class: "ph3" }, "История действий"), h("div", { class: "ocard" }, audRows(L.slice(0, 30), true))); }   // 19.12: кто, когда, что правил
   if (isMgr() && o.stage === "done") body.append(h("div", { class: "ph3" }, "Изменение документов"), h("div", { class: "ocard" }, o.docs ? h("div", { class: "row sp" }, h("span", {}, "Документы изменены в 1С · " + fmtD(o.docs)), h("button", { class: "b s", onclick: () => { o.docs = null; say("Отметка снята"); } }, "Снять")) : h("div", {}, h("div", { class: "mut" }, "После отгрузки менеджер вносит в 1С фактическое (недовоз, замены) и отмечает здесь."), h("button", { class: "b", style: "margin-top:8px", onclick: () => { o.docs = TODAY; say("Документы по заказу № " + o.doc + " отмечены"); } }, "Документы изменены в 1С"))));
+  if (look() === "new" && isMgr()) orderPath(body, o);
 };
 
 /* ============================================================ блокировка карточки при правке (как в 1С: один редактор на заказ) */
