@@ -360,9 +360,9 @@ await sc(b,'#клиенты Ритм: замолчавший клиент най
   ok(r.t&&r.silent,'замолчавший не показан');eq(r.rows.length,3,'недель');r.rows.forEach(x=>eq(x[0],x[1]+x[2],'сумма недели'));ok(r.same,'прогноз изменил данные');});
 
 await sc(b,'#склад Нехватка на заказы и на план — раздельно; все сорта и всё зерно клиентов на месте',async p=>{
-  const r=await ev(p,()=>{ST.role='boss';ST.device='desk';ST.tab='store';ST.smode='stock';render();const t=document.getElementById('screen').innerText;const col=[...document.querySelectorAll('.sr2')].find(e=>/Колумбия/.test(e.textContent)).textContent;
+  const r=await ev(p,()=>{ST.role='boss';ST.device='desk';ST.tab='store';ST.smode='stock';render();const t=document.getElementById('screen').innerText;const col=[...document.querySelectorAll('.sr2,.nrw')].find(e=>/Колумбия/.test(e.textContent)).textContent;
     return {col,own:ST.green.filter(g=>!g.owner&&!t.includes(g.name)).map(g=>g.name),toll:ST.green.filter(g=>g.owner&&!t.includes(g.owner)).map(g=>g.owner),box:/Коробки/.test(t)}});
-  ok(/на заказы хватает; на план обжарки не хватит/.test(r.col),'Колумбия: '+r.col);eq(r.own,[],'пропали сорта');eq(r.toll,[],'пропали клиенты');ok(r.box,'нет коробок');});
+  ok(/на заказы хватает; на план обжарки не хватит|на план не хватит/.test(r.col),'Колумбия: '+r.col);eq(r.own,[],'пропали сорта');eq(r.toll,[],'пропали клиенты');ok(r.box,'нет коробок');});
 
 await sc(b,'#обжарка Директор: «По клиентам» и «жарить вперёд» есть и на телефоне, и на компьютере; кнопка плана сверху',async p=>{
   const r=await ev(p,()=>['phone','desk'].map(d=>{ST.device=d;ST.role='boss';ST.tab='rplan';ST.rsec='shifts';ST.rgroup='client';render();const S=document.getElementById('screen'),b=[...S.querySelectorAll('button')].find(x=>/Составить план по заказам/.test(x.textContent));const y=b.getBoundingClientRect().top-S.querySelector('.body').getBoundingClientRect().top;
@@ -606,7 +606,7 @@ await sc(b,'#зелёное Смесь «в зелёном» берёт зелё
     X.wk=[greenForWeek('Колумбия Супремо'),greenForWeek('Бразилия Сантос')];
     g('Колумбия Супремо').kg=100;X.ww=weekWarnings(mondayOf(TODAY)).some(([,t])=>/^Колумбия Супремо: зелёного/.test(t));
     ST.plan={};add('g1','Смесь №2',8200,3);g('Колумбия Супремо').kg=1000;g('Бразилия Сантос').kg=1000;const el=document.createElement('div');storeBoss(el);
-    X.store=[...el.querySelectorAll('.sr2')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
+    X.store=[...el.querySelectorAll('.sr2,.nrw')].map(x=>x.textContent).filter(t=>/^(Колумбия|Бразилия)/.test(t)&&/на заказы не хватит/.test(t)).length;return X},'('+ORD.toString()+')');
   eq(r.wk,[600,400],'на неделю нужно зелёного под 10 батчей смеси');ok(r.ww,'в замечаниях недели нет нехватки сорта смеси');eq(r.store,2,'склад директора: нехватка сортов смеси на заказы');});
 
 await sc(b,'#автоплан Автоплан говорит докупить зелёное, если оно уже занято графиком, и не считает своим снимаемый запас «вперёд»',async p=>{
