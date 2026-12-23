@@ -1420,6 +1420,37 @@ body:not(.desk) #screen .smvr{grid-template-columns:42px minmax(0,1fr) auto;gap:
 #screen .flow span{flex:1;border-radius:0;background:#E9EDDD;color:var(--dim);padding:7px 6px 7px 19px;margin-left:-8px;font-size:12.5px;font-weight:600;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}#screen .flow span:first-child{margin-left:0;padding-left:11px;border-radius:6px 0 0 6px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}#screen .flow span:last-child{border-radius:0 6px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%)}#screen .flow span.ok{background:var(--bean);color:var(--ink)}#screen .flow span.cur{background:var(--roast);color:#F7F9EC}
 .desk #screen .flow span{flex:1 1 auto;white-space:nowrap;font-size:12px;padding-right:4px;padding-left:17px}.desk #screen .flow span:first-child{padding-left:10px}
 body:not(.desk) #screen .flow span{font-size:11px;padding:6px 2px 6px 15px}body:not(.desk) #screen .flow span:first-child{padding-left:8px}
+/* 24.12: всплывающие окна */
+#screen .sheet{background:var(--card);padding:18px 20px 0;gap:10px;color:var(--ink)}.desk #screen .sheet{border-radius:14px;max-width:600px;padding:22px 26px 0;box-shadow:0 24px 60px -12px rgba(33,20,14,.5)}body:not(.desk) #screen .sheet{border-radius:16px 16px 0 0}#screen .ov{background:rgba(33,20,14,.55)}
+#screen .sheet>h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:25px;font-weight:700;line-height:1.12;letter-spacing:0;color:var(--ink);margin:0 0 2px;text-wrap:balance}
+#screen .sheet>.acts:last-child{bottom:0;background:var(--card);box-shadow:none;border-top:1px solid #DDE3CC;margin:6px -20px 0;padding:12px 20px 16px;gap:8px;z-index:2}.desk #screen .sheet>.acts:last-child{margin:8px -26px 0;padding:14px 26px 18px;justify-content:flex-end;flex-wrap:wrap}.desk #screen .sheet>.acts:last-child .b{flex:0 0 auto;width:auto;padding:10px 20px}
+#screen .sheet>.acts:not(:last-child){position:static;box-shadow:none;background:none;padding:0;margin:0;gap:8px}
+#screen .b.p{background:var(--roast);border-color:var(--roast);color:#F7F9EC}#screen .b.p:hover{background:#54331F}
+#screen .sheet input,#screen .sheet select,#screen .sheet textarea{border:1.5px solid #C3CBAF;background:#fff}#screen .sheet input:focus,#screen .sheet select:focus,#screen .sheet textarea:focus{border-color:var(--roast);outline:2px solid #C3D08C;outline-offset:0}
+#screen input[type=checkbox],#screen input[type=radio]{accent-color:var(--roast)}#screen .sheet input[type=checkbox],#screen .sheet input[type=radio]{width:20px;height:20px;min-height:0;padding:0;flex:none;margin:0}
+#screen .sheet label{color:#454C39;font-weight:500}#screen .sheet .mut{color:var(--dim)}
+#screen .sheet .clk{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))!important;background:#EEF2E2;padding:12px 0;gap:12px 0}#screen .sheet .clk>div{padding:0 14px;box-shadow:inset 1px 0 0 #D5DDBF!important}#screen .sheet .clk b{font-size:22px}#screen .sheet .clk{overflow:hidden}#screen .sheet .clk>div{margin-left:-1px}
+#screen .wshh,#screen .sheet table th{background:#EEF2E2;color:#454C39;font-weight:600}#screen .wshl{gap:0;font-size:14.5px}#screen .wshl>*{padding:7px 10px;border-top:1px solid #E6EBDA;align-self:stretch}#screen .wshl>.wshh{padding:7px 10px;border-top:0;font-size:12.5px}#screen .swb{background:#EEF2E2;border-radius:10px}
+#screen .why summary{color:var(--roast);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#B4BD9C}#screen .why[open]{background:#EEF2E2;padding:8px 12px}
+#screen .sdpat button{border:1.5px solid #B4BD9C;border-radius:7px;background:none;color:var(--ink);padding:7px 14px;font-size:14px}#screen .sdpat button.on{background:var(--roast);border-color:var(--roast);color:#F7F9EC}
+#screen .sheet .seg2.sm{display:inline-flex;flex-wrap:nowrap;width:auto}#screen .sheet .seg2.sm button{flex:0 0 auto;white-space:nowrap;padding:5px 11px;font-size:13px}#screen .sheet .wsr:has(.seg2){grid-template-columns:minmax(0,1fr) auto;border-top:1px solid #E6EBDA;padding-top:10px}body:not(.desk) #screen .sheet .wsr:has(.seg2){grid-template-columns:1fr;gap:6px}body:not(.desk) #screen .sheet .wsr .seg2.sm{display:flex}body:not(.desk) #screen .sheet .wsr .seg2.sm button{flex:1 1 auto;padding:7px 6px}
+#screen .sheet .rc-grid{grid-template-columns:1fr;gap:0}#screen .sheet .rc-rows{grid-template-columns:minmax(0,1fr) 46px 74px 82px;gap:5px 10px}#screen .sheet .rc-th{line-height:1.2;align-self:end}
+.desk #screen .sheet.wide{max-width:920px}.desk #screen .sheet.wide .rc-grid{grid-template-columns:1fr 1fr;gap:0 28px}
+#screen .sheet .link{color:var(--roast)}
+.desk #screen .edsh{max-width:760px;display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 16px;align-items:center}.desk #screen .edsh>h2,.desk #screen .edsh>.reqbox,.desk #screen .edsh>.why,.desk #screen .edsh>.sheetmsg,.desk #screen .edsh>.acts{grid-column:1/-1}.desk #screen .edsh>label.row,.desk #screen .edsh>input[placeholder^="Адрес"]{grid-column:2}.desk #screen .edsh>label:has(+.stack),.desk #screen .edsh>label:has(+textarea){align-self:start;padding-top:12px}
+.desk #screen .bxset{max-width:720px;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-items:end}.desk #screen .bxset>:not(label){grid-column:1/-1}
+@media (prefers-reduced-motion:no-preference){@keyframes ovin{from{opacity:0}}@keyframes shin{from{opacity:0;transform:translateY(14px)}}#screen .ov{animation:ovin .14s ease-out}#screen .ov>.sheet{animation:shin .2s cubic-bezier(.2,.8,.3,1)}}
+.desk #screen .edsh>.mut{grid-column:1/-1}#screen .sheet .clk{flex:none}
+#screen .sheet .rc-th{white-space:normal;text-wrap:balance}#screen .sheet .rc-bar{margin:4px 0}#screen .sheet .rcp.wsrc{border:0;border-top:1px solid #E1E7D1;border-radius:0;background:none;padding:12px 0}
+#screen .sheet .seg2{align-self:flex-start}#screen .sheet .row>select{flex:1 1 auto;width:auto;min-width:0}#screen .sheet .row>input[type=number]{flex:0 0 84px;width:84px}
+#screen .pkr{border:0!important;border-top:1px solid #E6EBDA!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:10px 6px!important}#screen .pkr.on{background:#EEF2E2!important}#screen .pkr i{border-color:#8E9A72;border-radius:5px}#screen .pkr.on i{background:var(--roast)!important;border-color:var(--roast)!important;color:#fff}
+#screen .sheet .reqbox{background-color:#EEF2E2;color:var(--ink)}#screen .wsret{border-radius:7px}#screen .wsret.ok{background:#DCE7B8;color:#3D4F12}#screen .wsret.bad{background:#F6D5CE;color:#96201A}
+#screen .srtadd{background:#EEF2E2;border-radius:10px}#screen .srtadd select{border:1.5px solid #C3CBAF}#screen .srtr{border:0;border-top:1px solid #E1E7D1;border-radius:0;background:none;padding:10px 2px}#screen .srtr.free{background:none}#screen .srtl{gap:4px}#screen .srtw{color:#7A5200!important}#screen .srtok{color:#4F6416!important}#screen .blr:hover{background:#F2F5E8}#screen .srtadd .b.g{align-self:flex-start;width:auto;padding:10px 20px}
+.desk #screen .sheet.wide>.stack:has(>.erow){display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}.desk #screen .sheet.wide>.stack>.b.s{align-self:center;justify-self:start;width:auto}
+.desk #screen .sheet:has(>.srtl){max-width:760px}
+#screen .opt{border-radius:7px;border-color:#B4BD9C}#screen .opt.on{border-color:var(--roast);background:#DDE6BC;font-weight:600}
+#screen .sheet .wshl{flex:none;max-height:none;overflow:visible}#screen .sheet .wshh{z-index:1}#screen .sheet .pill:not(.ok):not(.bad):not(.warn){background:var(--track);color:var(--ink)}
+body:not(.desk) #screen .sheet .seg2{flex-wrap:wrap}body:not(.desk) #screen .sheet .wshl>*{padding:7px 6px}body:not(.desk) #screen .sheet>.acts:last-child{flex-wrap:wrap}body:not(.desk) #screen .sheet>.acts:last-child .b{flex:1 1 auto;white-space:nowrap}body:not(.desk) #screen .sheet .seg2 button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1437,6 +1468,7 @@ body:not(.desk) #screen .flow span{font-size:11px;padding:6px 2px 6px 15px}body:
 "use strict";
 // аудит 18.12: пустые значения (null, undefined, false) никогда не выводятся как текст — закрывает всю породу ошибок «null» на экране
 ["append", "prepend", "replaceChildren"].forEach(m => { const f = Element.prototype[m]; Element.prototype[m] = function (...a) { return f.apply(this, a.filter(x => x != null && x !== false)); }; });
+const noIcon = t => ST && ST.look === "new" ? t.replace(/^(?:\u{1F3F7}|\u{1F5A8}|\u{1F4F1}|\u{1F4E6}|\u{1F4AC}|\u24D8|\u270E)\uFE0F?\s+(?=\S)/u, "") : t;   // новый вид: без картинок-значков перед словами
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -1446,7 +1478,7 @@ function h(tag, attrs, ...kids) {
     else if (["value", "checked", "disabled", "selected"].includes(k)) el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; el.append(kid instanceof Node ? kid : document.createTextNode(String(kid))); }
+  for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; el.append(kid instanceof Node ? kid : document.createTextNode(noIcon(String(kid)))); }
   return el;
 }
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -1842,11 +1874,13 @@ function orderCard(o, opts) {
 }
 
 /* ============================================================ окна */
+const wideSheet = (...a) => { const ov = sheet(...a); ov.firstElementChild.classList.add("wide"); return ov; };
 function sheet(title, nodes, actions) {
   const ov = h("div", { class: "ov", onclick: e => { if (e.target === ov) ov.remove(); } }, h("div", { class: "sheet" }, h("h2", {}, title), ...nodes.filter(x => x != null), h("div", { class: "acts" }, ...actions(() => ov.remove()).filter(x => x != null))));
   document.getElementById("screen").append(ov);
   return ov;
 }
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; const L = document.querySelectorAll("#screen .ov"), ov = L[L.length - 1]; if (ov) ov.click(); });   // Esc — то же, что нажать мимо окна
 function markDone(o, extraF) {
   const code = o.stage;
   const shift = code === "pack" ? { pcs: parseFloat((extraF || {}).pcs) || 0, boxes: parseFloat((extraF || {}).boxes) || 0, kg: collectedKg(o) } : null;
@@ -1958,7 +1992,7 @@ function editSheet(o) {
         const other = [before.ship !== o.ship ? "отгрузка " + fmtD(before.ship) + " → " + fmtD(o.ship) : "", before.customer !== o.customer ? "клиент: " + o.customer : "", before.addr !== o.addr ? "адрес: " + o.addr : "", before.deliv !== o.deliv ? "доставка: " + (o.deliv || "—") : "", before.cz !== o.cz ? "Честный знак: " + (o.cz ? "да" : "нет") : "", JSON.stringify(before.reqs) !== JSON.stringify(o.reqs) ? "требования клиента" : ""].filter(Boolean);
         audit("order.edit", "Правка заказа № " + o.doc.slice(-4) + ": " + ([...dl, ...other].join("; ") || "без изменений"), [o.id]); }
       unlock(o, tk); close(); if (o.edFix && changed && ST.role === "boss") { render(); edFixSheet(o); } else say(o.edFix && changed ? "Заказ исправлен. Он уже собран: куда зерно и что с зарплатой, решит директор" : "Заказ исправлен"); } }, "Сохранить")]);
-  guardSheet(o, tk, ovE);
+  ovE.firstElementChild.classList.add("edsh"); guardSheet(o, tk, ovE);
 }
 // что остаётся за заказом после отката последней сдачи: собранное частями (null — частями собрано всё)
 function partsKept(o) {
@@ -2545,7 +2579,7 @@ function rawListSheet(back) {
     h("select", { class: "sel", "aria-label": "Единица", onchange: e => { r.unit = e.target.value; } }, ["кг", "шт", "л"].map(u => h("option", { value: u, selected: r.unit === u }, u))),
     h("button", { class: "b s", "aria-label": "Убрать из списка", onclick: () => { draft.splice(i, 1); draw(); } }, "✕"))), h("button", { class: "b s", onclick: () => { draft.push({ name: "", unit: "кг" }); draw(); } }, "+ Добавить сорт"));
   draw();
-  sheet("Сорта сырья", [h("div", { class: "mut" }, "Список ведёт директор. По нему считается сырьё по заказам (по первому слову названия товара, например «Бразилия Сантос») и выбирается, что жарить в графике обжарки."), box],
+  wideSheet("Сорта сырья", [h("div", { class: "mut" }, "Список ведёт директор. По нему считается сырьё по заказам (по первому слову названия товара, например «Бразилия Сантос») и выбирается, что жарить в графике обжарки."), box],
     close => [h("button", { class: "b", onclick: () => { close(); if (back) back(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       const names = draft.map(r => r.name.toLowerCase()).filter(Boolean);
       if (new Set(names).size !== names.length) { warn("Названия в списке не должны повторяться"); return; }
@@ -3319,7 +3353,7 @@ function boxPlanSheet(k) { const b = BX().kinds[k], P = boxPlan(k), avg = Math.r
   sheet("Коробки · " + b.name + " · прогноз", [h("div", { class: "clk" }, [["Есть сейчас", fmtNum(b.left) + " шт"], ["Хватит до", P.out ? dayName(P.out) + " " + fmtD(P.out) : "дальше 2 месяцев"], ["Нужно за 7 дней", fmtNum(P.week) + " шт"], ["Мелкие в среднем", avg + " шт в день"]].map(([a, v]) => h("div", {}, h("small", {}, a), h("b", {}, v)))),
     h("div", { class: "mut" }, "День = мелкие заказы по среднему за прошлые 10 рабочих дней + опт по его заказам на отгрузки этого дня. Неготовый опт с прошедшей отгрузкой — на сегодня."),
     h("div", { class: "wshl bxpl" }, h("span", { class: "wshh" }, "День"), h("span", { class: "wshh n" }, "опт"), h("span", { class: "wshh n" }, "мелкие"), h("span", { class: "wshh n" }, "останется"),
-      P.D.slice(0, 14).map(x => [h("span", { class: x.d === TODAY ? "" : "mut" }, dayName(x.d) + " " + fmtD(x.d)), h("b", { class: "n" }, x.kn ? fmtNum(x.kn) : "—"), h("span", { class: "n mut" }, x.usual ? fmtNum(x.usual) : "—"), h("b", { class: "n" + (x.left < 0 ? " wsdue" : "") }, fmtNum(x.left))]).flat())],
+      P.D.slice(0, 14).map(x => [h("span", { class: x.d === TODAY ? "" : "mut" }, dayName(x.d) + " " + fmtD(x.d)), h("b", { class: "n" }, x.kn ? fmtNum(x.kn) : "—"), h("span", { class: "n mut" }, x.usual ? fmtNum(x.usual) : "—"), h("b", { class: "n" + (x.left < 0 ? " wsdue" : "") }, (x.left < 0 ? "−" : "") + fmtNum(Math.abs(x.left)))]).flat())],
     close => [h("button", { class: "b", onclick: close }, "Закрыть")]); }
 function boxState(k) { const B = BX(), b = B.kinds[k], need = boxNeedOpen()[k], days = boxDays(k), low = days <= B.warnDays, short = need > b.left;
   const order = Math.max(0, Math.ceil(boxRate(k) * (B.warnDays + B.lead) * 2 - b.left / 1));   // подсказка: на две «недели запаса»
@@ -3350,7 +3384,7 @@ function boxSetSheet() { const B = BX(), ins = {};
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => { const s = parseFloat(ins.small.value), l = parseFloat(ins.large.value), ld = parseInt(ins.lead.value, 10), w = parseInt(ins.w.value, 10);
       if (!(s > 0 && s <= 50 && l > 0 && l <= 50)) return warn("Кг в коробке — от 0,5 до 50"); if (!(ld >= 1 && ld <= 60 && w >= 1 && w <= 60)) return warn("Дни — от 1 до 60");
       if (w < ld) return warn("Предупреждать нужно не позже, чем за срок доставки (" + ld + " дн.)");
-      B.kinds.small.cap = s; B.kinds.large.cap = l; B.lead = ld; B.warnDays = w; B.byClient = BC; close(); render(); } }, "Сохранить")]); }
+      B.kinds.small.cap = s; B.kinds.large.cap = l; B.lead = ld; B.warnDays = w; B.byClient = BC; close(); render(); } }, "Сохранить")]).firstElementChild.classList.add("bxset"); }
 function boxLogSheet() { const B = BX();
   sheet("Коробки · история", [h("div", { class: "wshl" }, h("span", { class: "wshh" }, "Дата"), h("span", { class: "wshh" }, "Что было"), h("span", { class: "wshh n" }, "шт"), h("span", { class: "wshh n" }, "какие"),
     B.log.slice(0, 80).map(x => [h("span", { class: "mut" }, fmtD(x.d)), h("span", {}, x.t), h("b", { class: "n " + (x.v > 0 ? "wsplus" : "wsminus") }, (x.v > 0 ? "+" : "−") + fmtNum(Math.abs(x.v))), h("span", { class: "n mut" }, B.kinds[x.kind].name)]).flat())],
@@ -3440,7 +3474,7 @@ function wsRcCard(c, l) {
     canRecipe() ? h("button", { class: "b s", style: "align-self:flex-start", onclick: () => { document.querySelector("#screen .ov")?.remove(); wsRcEdit(c, l); } }, "✎ Изменить рецептуру") : null);
 }
 function wsRecipesSheet(c) {
-  sheet("Рецептуры товаров · " + c.name, [h("div", { class: "mut" }, "Зерно клиента (давальческое). Позиций: " + c.lines.length + "."), h("div", { class: "rc-grid" }, c.lines.map(l => wsRcCard(c, l)))],
+  wideSheet("Рецептуры товаров · " + c.name, [h("div", { class: "mut" }, "Зерно клиента (давальческое). Позиций: " + c.lines.length + "."), h("div", { class: "rc-grid" }, c.lines.map(l => wsRcCard(c, l)))],
     close => [...(canRecipe() ? [h("button", { class: "b g", onclick: () => addWsLine(c) }, "+ Новая позиция")] : []), h("button", { class: "b", onclick: close }, "Закрыть")]);
 }
 // кабинет оптового клиента: директор — из «Клиентов» (на весь экран), фасовщик — во вкладке «Опт»
@@ -4344,7 +4378,7 @@ function helperSheet(d, redraw) { const L = leadOn(d), H = helpersAll(); let pic
   const week = L ? schedDays(42).filter(x => mondayOf(x) === mondayOf(d) && x >= TODAY && schedWorks(L.id, x)) : [];
   const draw = () => box.replaceChildren(h("div", { class: "sdpat" }, [...H.map(x => [x.id, x.name.split(" ")[0]]), ["", "Без помощника"]].map(([id, t]) => h("button", { class: pick === id ? "on" : "", onclick: () => { pick = id; draw(); } }, t))),
     h("div", { class: "mut" }, pick ? "Выработка смены делится 50/50: " + (L ? L.name.split(" ")[0] : "старший") + " и " + sname(pick).split(" ")[0] + "." : "Один в смене: вся выработка — старшему."));
-  draw(); sheet(dayName(d) + " " + fmtD(d) + " · помощник" + (L ? " у " + L.name.split(" ")[0] : ""), [box], close => [h("button", { class: "b", onclick: close }, "Отмена"),
+  draw(); sheet("Помощник · " + dayName(d) + " " + fmtD(d), [L ? h("div", { class: "mut" }, "Старший смены: " + L.name.split(" ")[0] + ".") : null, box], close => [h("button", { class: "b", onclick: close }, "Отмена"),
     week.length > 1 ? h("button", { class: "b", onclick: () => { week.forEach(x => setHelper(x, pick)); close(); (redraw || render)(); say("Помощник на все смены недели: " + week.length); } }, "На все смены недели (" + week.length + ")") : null,
     h("button", { class: "b g", onclick: () => { setHelper(d, pick); close(); (redraw || render)(); } }, "На этот день")]); }
 // кто что может править
