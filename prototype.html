@@ -1225,6 +1225,23 @@ body:not(.desk) #screen .brand b{font-size:20px}body:not(.desk) #screen .bean.lo
 .desk #screen .dprs .dpr:not(:nth-of-type(1)){gap:5px}.desk #screen .dprs .dpr:not(:nth-of-type(1)) .dv{font-size:28px}
 .desk #screen .dpr.nb>span:empty{display:none}
 body:not(.desk) #screen .bean.day{width:84px;height:84px;margin:0 auto 8px}
+/* 23.12: неделя отгрузок и смена */
+#screen .wka{padding:14px 16px 12px}
+#screen .wkg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#screen .wkd{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;border-radius:8px;text-align:center;min-width:0}
+#screen .wkd:hover{background:#EEF2E2}#screen .wkd:focus-visible{outline:2px solid var(--ink)}
+#screen .wkd.t{background:#EEF2DC}
+#screen .wkb{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:96px;width:100%;gap:2px;border-bottom:2px solid var(--ink);margin-bottom:4px}
+#screen .wkb small{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:16px;font-weight:700;color:var(--ink);line-height:1.1}
+#screen .wkb i{display:block;width:min(44px,72%);border-radius:3px 3px 0 0}#screen .wkb i+i[style]{border-radius:0}
+#screen .wka i.o{background:var(--roast)}#screen .wka i.z{background:#A7B96A}
+#screen .wkd>b{font-size:12.5px;font-weight:600;white-space:nowrap}#screen .wkd>small{font-size:11.5px;color:var(--dim);white-space:nowrap}
+#screen .wkl{display:flex;gap:16px;font-size:12px;color:var(--dim);margin-top:8px}#screen .wkl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+body:not(.desk) #screen .wka{padding:10px 8px}body:not(.desk) #screen .wkg{gap:1px}body:not(.desk) #screen .wkb small{font-size:13px}body:not(.desk) #screen .wkd>b{font-size:11px;white-space:normal;line-height:1.15}body:not(.desk) #screen .wkd>small{font-size:10px;white-space:normal;line-height:1.15}
+#screen .shft{all:unset;box-sizing:border-box;cursor:pointer;width:100%;background:var(--card);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+#screen .shft:hover{background:#F4F7EA}#screen .shft:focus-visible{outline:2px solid var(--ink)}
+#screen .shft span{display:flex;flex-direction:column;min-width:0}#screen .shft small{font-size:12px;color:var(--dim)}#screen .shft b{font-size:14.5px;font-weight:600}#screen .shft b.no{color:var(--red)}
+body:not(.desk) #screen .shft{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -3753,14 +3770,15 @@ const VIEWS = {
     }
   },
   sum(body) {   // 22.12: сводка — сначала решения с кнопкой, потом ход дня; справки свёрнуты
-    const A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), fin = ST.orders.filter(o => o.stage === "done" && o.done === TODAY), D = decisions(), LIM = ST.device === "desk" ? 8 : 5;
+    const A = ST.orders.filter(o => !["new", "done"].includes(o.stage)), fin = ST.orders.filter(o => o.stage === "done" && o.done === TODAY), D = decisions(), LIM = ST.device === "desk" ? (look() === "new" ? 6 : 8) : 5;
     const go = (filter, bF) => () => { ST.tab = "list"; ST.detail = null; ST.q = ""; ST.filter = filter; ST.bF = bF || ""; ST.lmode = "board"; render(); };
     const td = A.filter(o => o.ship <= TODAY), lateN = A.filter(o => o.ship < TODAY).length;
-    body.append(h("div", { class: "ph2 fullw" }, dayName(TODAY) + ", " + fmtD(TODAY)));
+    if (look() !== "new" || ST.device !== "desk") body.append(h("div", { class: "ph2 fullw" }, dayName(TODAY) + ", " + fmtD(TODAY)));
     if (ST.device === "desk") { const g = h("div", { class: "sum2 fullw" }, h("div", {}), h("div", {})); body.append(g); body = g.children[0]; ST._sumR = g.children[1]; } else ST._sumR = body;
     body.append(h("div", { class: "fullw" }, v2h("Решить сегодня", D.length, D.length ? "hot" : ""), D.length ? h("div", { class: "dcl" }, (ST.dAll ? D : D.slice(0, LIM)).map(x => h("div", { class: "dc s" + x.sev },
       h("button", { class: "dct", onclick: x.open || x.act }, ...dcParts(x.t), h("small", {}, x.s)), h("button", { class: "b s" + (/^(Открыть|Показать|Склад)$/.test(x.b) ? "" : " g"), onclick: x.act }, x.b))),
       D.length > LIM ? h("button", { class: "link", onclick: () => { ST.dAll = !ST.dAll; render(); } }, ST.dAll ? "Свернуть" : "Ещё " + (D.length - LIM) + " ›") : null) : h("div", { class: "pill ok" }, "Всё спокойно, решать нечего")));
+    if (look() === "new") body.append(weekAhead());
     body = ST._sumR; delete ST._sumR;
     // владелец 23.12: «Обжарено» из «Хода дня» убрано — факт обжарки загружают вечером, днём цифра обманывала; вместо него — сколько кг ещё собрать на сегодня
     const toPack = td.filter(o => o.stage !== "ship").reduce((a, o) => a + Math.max(0, (planKg(o) || 0) - (o.parts || []).reduce((x, p) => x + (p.kg || 0), 0)), 0);
@@ -3772,6 +3790,7 @@ const VIEWS = {
       return h("button", { style: "background:" + SC[st.code], onclick: () => { ST.bS = st.code; go("work")(); } }, h("span", {}, st.title), h("b", {}, String(l.length)), h("small", {}, lt ? h("u", {}, "просроч. " + lt) : "сегодня " + l.filter(o => o.ship === TODAY).length)); })),
       h("div", { class: "row", style: "gap:14px;margin-top:6px;flex-wrap:wrap" }, h("button", { class: "link", onclick: go("new") }, "Новые " + ST.orders.filter(o => o.stage === "new").length + " ›"), lateN ? h("button", { class: "link", onclick: go("work", "late") }, "Просрочено " + lateN + " ›") : null, h("button", { class: "link", onclick: go("done") }, "Готово сегодня " + shipped + " ›"))));
     const o1 = h("div", { class: "fullw" }); wsSummary(o1); o1.querySelector(".blk").replaceWith(v2h("Опт")); body.append(o1);
+    if (look() === "new") body.append(onShift());
     const G = ST.grain;
     body.append(h("div", { class: "lnks" }, h("button", { class: "link", onclick: () => { ST.tab = "rplan"; ST.rmode = "plan"; ST.rsec = "cover"; ST.rweek = 0; render(); } }, "Хватит ли кофе по сортам ›"), h("button", { class: "link", onclick: () => { ST.tab = "rep"; ST.repTab = "main"; render(); } }, "Показатели ›"),
       h("span", { class: "mut" }, G.length ? "Остаток зерна записан " + fmtD(G[0].day) : "Остаток зерна за смену ещё не записан")));
@@ -4292,7 +4311,7 @@ function render() {
   const roleT = (ROLES.find(r => r[0] === role) || [])[1];
   const top = slim ? h("div", { class: "app-top slim" }, h("button", { class: "mbtn", "aria-label": "Меню", "aria-expanded": String(!!ST.menu), onclick: () => { ST.menu = !ST.menu; render(); } }, h("i"), h("i"), h("i"), (n => n ? h("span", { class: "mdot" }) : null)(tabs.filter(t => !HOT.includes(t[0])).reduce((a, t) => a + badgeN(t[0]), 0))),
       look() === "new" && (!cur || HOT.includes(cur[0])) ? brand() : h("span", {}, roleT, cur && !HOT.includes(cur[0]) ? h("small", { class: "mcur" }, " · " + cur[2]) : null), h("span", { class: "who" }, "Выйти"))
-    : h("div", { class: "app-top" }, look() === "new" ? brand() : null, h("span", { class: "rl" }, roleT), h("span", { class: "who" }, "Выйти"));
+    : h("div", { class: "app-top" }, look() === "new" ? brand() : null, h("span", { class: "rl" }, roleT + (look() === "new" && ST.role === "boss" ? " · " + dayName(TODAY) + ", " + fmtD(TODAY) : "")), h("span", { class: "who" }, "Выйти"));
   const drawer = slim && ST.menu ? h("div", { class: "mdrawer", onclick: e => { if (e.target.classList.contains("mdrawer")) { ST.menu = false; render(); } } },
     h("nav", { class: "mpanel", "aria-label": "Все разделы" }, h("div", { class: "mhead" }, h("b", {}, roleT), h("button", { class: "mx", "aria-label": "Закрыть меню", onclick: () => { ST.menu = false; render(); } }, "✕")),
       h("small", { class: "mcap" }, "Разделы"), tabs.map(t => h("button", { class: "mitem" + (ST.tab === t[0] ? " on" : ""), onclick: () => goTab(t[0]) }, tabIcon(t[0], t[1]), h("span", {}, t[2]), HOT.includes(t[0]) ? h("small", { class: "mhot" }, "внизу") : null, (n => n ? h("span", { class: "badge" }, n) : null)(badgeN(t[0])))),
@@ -4316,6 +4335,22 @@ function bean(pct, cls) {   // pct — доля готового, 0…1
   return e;
 }
 const brand = () => h("div", { class: "brand" }, bean(1, "logo"), h("b", {}, hello()));
+// черновик 23.12 (новый вид): неделя отгрузок вперёд и кто сегодня в смене — на сводке директора
+function weekAhead() {
+  const D = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(TODAY, i)), W = zoneWs();
+  const X = D.map(d => { const L = ST.orders.filter(o => o.stage !== "done" && o.ship === d), P = W.filter(x => x.p.d === d); return { d, L, P, kg: L.reduce((a, o) => a + (planKg(o) || 0), 0), ws: P.reduce((a, x) => a + x.p.need, 0) }; });
+  const mx = Math.max(1, ...X.map(x => x.kg + x.ws)), px = v => v ? Math.max(4, Math.round(v / mx * 74)) : 0;
+  const open = x => sheet("Отгрузки · " + dayName(x.d) + " " + fmtD(x.d), [...x.P.map(w => h("div", { class: "row sp" }, h("span", {}, "Опт · " + w.c.name), h("b", {}, fmtKg(Math.round(w.p.need))))), ...x.L.map(o => h("div", { class: "row sp" }, h("span", {}, "№ " + o.doc.slice(-4) + " · " + o.customer), h("b", {}, planKg(o) != null ? fmtKg(planKg(o)) : "—"))), x.L.length + x.P.length ? null : h("div", { class: "mut" }, "Отгрузок нет")].filter(Boolean), close => [h("button", { class: "b", onclick: close }, "Закрыть")]);
+  return h("div", { class: "fullw" }, v2h("Отгрузки на неделю"), h("div", { class: "ocard wka" }, h("div", { class: "wkg" }, X.map(x => h("button", { class: "wkd" + (x.d === TODAY ? " t" : ""), onclick: () => open(x) },
+    h("span", { class: "wkb" }, h("small", {}, x.kg + x.ws ? fmtNum(Math.round(x.kg + x.ws)) : ""), h("i", { class: "o", style: "height:" + px(x.ws) + "px" }), h("i", { class: "z", style: "height:" + px(x.kg) + "px" })),
+    h("b", {}, x.d === TODAY && ST.device === "desk" ? "Сегодня" : dayName(x.d).slice(0, 2) + " " + fmtD(x.d)), h("small", {}, x.L.length || x.P.length ? [x.L.length ? x.L.length + " зак." : "", x.P.length ? "опт" : ""].filter(Boolean).join(" + ") : "нет")))),
+    h("div", { class: "wkl" }, h("span", {}, h("i", { class: "z" }), "заказы, кг"), h("span", {}, h("i", { class: "o" }), "опт, кг"))));
+}
+function onShift() {
+  const f = n => String(n).split(" ")[0], nm = id => (staffById(id) || { name: id }).name, on = q => ST.staff.filter(x => hasRole(x, q) && schedWorks(x.id, TODAY)).map(x => x.name), L = leadOn(TODAY), H = helperOf(TODAY);
+  const R = [...SHIFTS.map(([sh, t]) => { const c = shCrew("Беска", TODAY, sh); return ["Обжарка, " + t.toLowerCase(), [c.roaster ? nm(c.roaster) : null, c.asst]]; }), ["Фасовка", [L && L.name, H && H.name]], ["Расклейка", crewOf("labeler").map(nm)], ["Погрузка", crewOf("loader").map(nm)], ["Склад", on("keeper")]];
+  return h("div", { class: "fullw" }, v2h("Сегодня в смене"), h("button", { class: "ocard shft", onclick: () => { ST.tab = "staff"; ST.detail = null; ST.empl = null; render(); } }, R.map(([t, P]) => { const N = P.filter(Boolean).map(f); return h("span", {}, h("small", {}, t), N.length ? h("b", {}, N.join(", ")) : h("b", { class: "no" }, "никого")); })));
+}
 // владелец 22.12: в прототипе два вида рядом — «Старый» и «Новый»; кнопки и данные одни и те же, меняется только оформление
 function look() { return ST.look || "old"; }
 function setLook(k) { ST.look = k === "new" ? "new" : "old"; const o = document.getElementById("look-old"), n = document.getElementById("look-new"); o.media = ST.look === "old" ? "all" : "not all"; n.media = ST.look === "new" ? "all" : "not all"; }
