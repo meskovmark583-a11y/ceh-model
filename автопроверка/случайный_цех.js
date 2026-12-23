@@ -9,7 +9,7 @@ function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t
 // правила «нажать всё» — те же, не копия
 const src=fs.readFileSync(path.join(__dirname,'нажать_всё.js'),'utf8'),grab=(a,b)=>{const i=src.indexOf('const '+a+'='),j=src.indexOf(b,i);if(i<0||j<0)throw new Error('нажать_всё.js изменился: нет '+a);return src.slice(i+('const '+a+'=').length,j).trim().replace(/;$/,'')};
 const LSNAP=grab('LSNAP','\n// аудит 19.12: журнал'),CHECK=grab('CHECK','\n(async()');
-const MORE=()=>{const bad=[],eq=(a,b)=>Math.abs((a||0)-(b||0))<0.06,sum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
+const MORE=()=>{const bad=typeof selfCheck==='function'?selfCheck().map(x=>'самопроверка: '+x.t+' | '+x.s):[],eq=(a,b)=>Math.abs((a||0)-(b||0))<0.06,sum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
   for(const o of ST.orders){const seed=!o.packLast;
     if(!seed&&!o.edFix&&o.used&&['ship','done'].includes(o.stage)){const n=needFull(o,true);for(const k of new Set([...Object.keys(n),...Object.keys(o.used)]))if(!eq(n[k],o.used[k]))bad.push(o.doc+': списано '+k+' '+(o.used[k]||0)+' кг, а сырьё заказа '+(n[k]||0))}
     if(o.stage==='pack'&&o.lines0&&sum(o.used)>sum(needFull(o))+0.06&&!o.need)bad.push(o.doc+': частями списано больше, чем нужно всему заказу');
