@@ -1241,6 +1241,27 @@ body:not(.desk) #screen .wka{padding:10px 8px}body:not(.desk) #screen .wkg{gap:1
 #screen .shft:hover{background:#F4F7EA}#screen .shft:focus-visible{outline:2px solid var(--ink)}
 #screen .shft span{display:flex;flex-direction:column;min-width:0}#screen .shft small{font-size:12px;color:var(--dim)}#screen .shft b{font-size:14.5px;font-weight:600}#screen .shft b.no{color:var(--red)}
 body:not(.desk) #screen .shft{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 23.12: «Обжарка» — полоса нехватки смен, итог дня под своим днём, «Хватит ли кофе» вдвое ниже */
+#screen .rtop{align-items:center}#screen .rtop .chips,#screen .rtop>*{margin-top:0;margin-bottom:0}
+#screen .rvd{gap:10px 22px;padding:16px 18px}
+#screen .rvd .row.sp>b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:24px;font-weight:700;line-height:1.1}
+#screen .nbar{display:flex;flex-direction:column;gap:7px;min-width:0}
+#screen .nbt{font-size:13.5px;color:var(--dim)}#screen .nbt b{color:var(--ink);font-weight:700}
+#screen .nbl{display:flex;gap:2px;height:16px;border-radius:4px;overflow:hidden}
+#screen .nbar i.n1{background:var(--roast)}#screen .nbar i.n2{background:var(--gold)}#screen .nbar i.n3{background:repeating-linear-gradient(135deg,var(--red) 0 5px,#E58A83 5px 9px)}
+#screen .nbk{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px;color:#454C39}#screen .nbk i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}#screen .nbk b{color:var(--ink);font-weight:700}
+.desk #screen .rvd .b.g{align-self:center}
+.desk #screen table.rp th:first-child{width:96px;box-sizing:border-box}
+.desk #screen .fchart{padding:14px 0 16px}.desk #screen .fchart>.mut,.desk #screen .fchart>.fleg{margin-left:16px;margin-right:16px}
+.desk #screen .fchart .fbars{gap:0;height:228px;padding:0;margin-left:96px}
+.desk #screen .fchart .fcol{padding:0 5px;box-sizing:border-box}
+.desk #screen .cvwrap td{padding-top:6px;padding-bottom:6px}
+.desk #screen .cvwrap .cvc{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 7px;padding:0;min-height:36px;align-content:center}
+.desk #screen .cvwrap .cvc .cvbal{flex:0 0 100%;text-align:right;font-size:11.5px;align-self:auto;width:auto}
+.desk #screen .cvwrap .cvc .cvarr{align-self:auto;padding:0}
+.desk #screen .cvwrap .cvc .cvp{flex:0 0 100%;text-align:right}
+#screen .cvwrap .cvarr+.cv0{display:none}#screen .cvwrap .cv0,#screen .cvwrap td.mutc{color:transparent}
+.desk #screen .cvwrap tfoot td.bad{background:none!important;color:var(--ink)}.desk #screen .cvwrap tfoot td.bad b{color:var(--ink)!important}.desk #screen .cvwrap tfoot td.bad .cvp{color:var(--red)!important}
 </style>
 </head>
 <body>
@@ -5024,13 +5045,21 @@ function weekPhone(W) {   // 22.12: итог недели полосами — �
   return h("div", { class: "stack" }, h("div", { class: "ocard" }, h("b", {}, "По дням, кг готового"), h("div", { class: "vb" }, D.map(([t, d]) => h("div", { class: d === TODAY ? "on" : "" }, h("b", {}, day[d] ? fmtNum(Math.round(day[d])) : "—"), h("i", { style: "height:" + Math.round((day[d] || 0) / md * 90) + "px" }), h("small", {}, t.slice(0, 2)))))),
     h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "По сортам за неделю"), h("b", {}, fmtNum(Math.round(S_.reduce((a, x) => a + x[1], 0))) + " кг")), S_.map(([n, v]) => h("div", { class: "hb" }, h("span", {}, n), h("i", {}, h("em", { style: "width:" + Math.max(1, v / ms * 100) + "%;background:" + pcol(n) })), h("b", {}, fmtNum(Math.round(v)))))));
 }
+// черновик 23.12 (новый вид): сколько батчей осталось дожарить и куда они встанут — полосой вместо строки с числами
+function needBar(N) {
+  const a = Math.min(N.needB, N.freeStaffed), b = Math.min(N.needB - a, N.emptyCap), c = N.needB - a - b;
+  const P = [["n1", a, "встанет в смены с людьми"], ["n2", b, "в пустые смены, нужны люди"], ["n3", c, "не помещается в неделю"]].filter(x => x[1] > 0);
+  return h("div", { class: "nbar" }, h("div", { class: "nbt" }, h("b", {}, String(N.needB)), " " + plural(N.needB, "батч", "батча", "батчей") + " осталось дожарить"),
+    h("div", { class: "nbl", "aria-hidden": "true" }, P.map(([k, v]) => h("i", { class: k, style: "flex:" + v + " 1 0" }))),
+    h("div", { class: "nbk" }, P.map(([k, v, t]) => h("span", {}, h("i", { class: k }), h("b", {}, String(v)), " " + t))));
+}
 function rplanBoss(body) {
   const desk = ST.device === "desk", W = weekStart(), days = weekDays(W), M = mach(ST.rmach) ? ST.rmach : ST.machines[0].name; fillReserve();
   if (desk) body.append(h("div", { class: "rtop fullw" }, chipRow([["plan", "График"], ["log", "Журнал факта"]], ST.rmode, k => { ST.rmode = k; }), weekNav(W)));
   else body.append(oneRow(chipRow([["plan", "График"], ["log", "Журнал факта"]], ST.rmode, k => { ST.rmode = k; })), weekNav(W));
   if (W >= mondayOf(TODAY)) { const N = shiftsNeed(W), ok = N.miss === 0, wr = weekWarnings(W);
     body.append(h("div", { class: "ocard rvd" + (ok ? "" : " bad") }, h("div", { class: "row sp" }, h("b", {}, ok ? "✓ Смен на неделю хватает" : "Не хватает " + (N.add + N.over) + " " + plural(N.add + N.over, "смены", "смен", "смен")), h("button", { class: "link", onclick: () => shiftsDetail(W) }, "Почему ›")),
-      h("small", { class: "mut" }, "Дожарить " + N.needB + " батчей, свободно с людьми " + N.freeStaffed + (N.emptyCap ? ", в пустых сменах " + N.emptyCap : "")), h("button", { class: "b g", onclick: autoPlanSheet }, "Составить план по заказам"),
+      look() === "new" && N.needB ? needBar(N) : h("small", { class: "mut" }, "Дожарить " + N.needB + " батчей, свободно с людьми " + N.freeStaffed + (N.emptyCap ? ", в пустых сменах " + N.emptyCap : "")), h("button", { class: "b g", onclick: autoPlanSheet }, "Составить план по заказам"),
       wr.length ? h("details", {}, h("summary", { class: "mut" }, "Замечания: " + wr.length), h("ul", { class: "lines" }, wr.map(([k, t]) => h("li", {}, k ? cellTitle(k) + ": " + t : t)))) : null)); }
   // владелец 22.12: без переключателей — смены, «Хватит ли кофе» и итог недели одной страницей, листается
   const more = () => { body.append(h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W), h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone()); };
