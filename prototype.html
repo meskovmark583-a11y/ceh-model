@@ -1202,6 +1202,29 @@ body:not(.desk) #screen .stg3 button:first-child{padding-left:11px}
 body:not(.desk) #screen .stg3 u{white-space:nowrap;font-size:10.5px;padding:1px 4px}
 body:not(.desk) #screen .stg3 b{font-size:32px}
 #screen .st4 b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:18px;font-weight:700}
+/* 23.12: эмблема и приветствие; «Ход дня» — зерно темнеет снизу вверх, сколько заказов дня собрано */
+#screen .bean{display:block;flex:none}#screen .bean svg{display:block;width:100%;height:100%;overflow:visible}
+#screen .bean .raw{fill:#A7B283}#screen .bean .hot{fill:#5A3422}#screen .bean .shade{fill:#1B0E08;opacity:.2}
+#screen .bean .half{fill:#1B0E08;opacity:.1}#screen .bean .rim{fill:none;stroke:#fff;stroke-width:9;opacity:.16;transform:translateX(-1.5px)}#screen .bean .cut{fill:none;stroke:#24130B;stroke-width:5;opacity:.72}
+#screen .bean .glow{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;opacity:.38}
+#screen .bean.logo{width:36px;height:36px}
+#screen .bean.logo .hot{fill:#C3D08C}#screen .bean.logo .cut{stroke:var(--frame);stroke-width:8;opacity:1}#screen .bean.logo .rim,#screen .bean.logo .glow{display:none}#screen .bean.logo .shade{opacity:.16}
+#screen .brand{display:flex;align-items:center;gap:11px;min-width:0}
+#screen .brand b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:23px;font-weight:700;color:#F2F4E8;line-height:1.1}
+#screen .app-top .rl{font-family:Onest,system-ui,sans-serif!important;font-size:13px!important;font-weight:500!important;color:#B9B7A4!important;margin-left:4px}
+#screen .app-top .who{white-space:nowrap}
+body:not(.desk) #screen .brand b{font-size:20px}body:not(.desk) #screen .bean.logo{width:26px;height:26px}
+.desk #screen .dprs{grid-template-columns:118px minmax(0,1.15fr) minmax(0,1fr);gap:14px 20px;align-items:center;padding:18px 20px}
+.desk #screen .bean.day{grid-column:1;grid-row:1/3;width:118px;height:118px}
+.desk #screen .dprs .dpr:nth-of-type(1){grid-column:2;grid-row:1/3}
+.desk #screen .dprs .dpr:nth-of-type(2){grid-column:3;grid-row:1}.desk #screen .dprs .dpr:nth-of-type(3){grid-column:3;grid-row:2}
+.desk #screen .dprs .dpr:nth-of-type(1) i{display:none}
+.desk #screen .dprs .dpr:nth-of-type(1) b{white-space:normal;font-size:19px}
+.desk #screen .dprs .dpr:nth-of-type(1) .dv{font-size:64px;line-height:.9;margin-right:4px}
+.desk #screen .dprs .dpr:nth-of-type(1)>span{order:-2;font-weight:600;font-size:14px}
+.desk #screen .dprs .dpr:not(:nth-of-type(1)){gap:5px}.desk #screen .dprs .dpr:not(:nth-of-type(1)) .dv{font-size:28px}
+.desk #screen .dpr.nb>span:empty{display:none}
+body:not(.desk) #screen .bean.day{width:84px;height:84px;margin:0 auto 8px}
 </style>
 </head>
 <body>
@@ -3739,10 +3762,11 @@ const VIEWS = {
       h("button", { class: "dct", onclick: x.open || x.act }, ...dcParts(x.t), h("small", {}, x.s)), h("button", { class: "b s" + (/^(Открыть|Показать|Склад)$/.test(x.b) ? "" : " g"), onclick: x.act }, x.b))),
       D.length > LIM ? h("button", { class: "link", onclick: () => { ST.dAll = !ST.dAll; render(); } }, ST.dAll ? "Свернуть" : "Ещё " + (D.length - LIM) + " ›") : null) : h("div", { class: "pill ok" }, "Всё спокойно, решать нечего")));
     body = ST._sumR; delete ST._sumR;
-    const W = mondayOf(TODAY), rk = weekCells(W).filter(k => kparts(k).d === TODAY), rp = rk.reduce((a, k) => a + (ST.plan[k].batches || 0) * (ST.plan[k].batchKg || 0), 0), rf = rk.reduce((a, k) => a + (ST.plan[k].fact ? ST.plan[k].fact.inKg : 0), 0);
+    // владелец 23.12: «Обжарено» из «Хода дня» убрано — факт обжарки загружают вечером, днём цифра обманывала; вместо него — сколько кг ещё собрать на сегодня
+    const toPack = td.filter(o => o.stage !== "ship").reduce((a, o) => a + Math.max(0, (planKg(o) || 0) - (o.parts || []).reduce((x, p) => x + (p.kg || 0), 0)), 0);
     const shipped = fin.length, pk = ST.orders.filter(o => o.ship <= TODAY && ["ship"].includes(o.stage)).length + shipped, all = td.length + shipped;
     const bar = (t, v, m, u) => h("div", { class: "dpr" }, h("span", {}, t), h("i", { class: u === "зак." && m > 1 && m <= 20 ? "sg" : null, style: "--sg:" + m }, h("em", { style: "width:" + Math.min(100, m ? v / m * 100 : 0) + "%" })), h("b", {}, h("span", { class: "dv" }, fmtNum(Math.round(v))), " из " + fmtNum(Math.round(m)) + (u ? " " + u : "")));
-    body.append(h("div", { class: "fullw" }, v2h("Ход дня"), h("div", { class: "ocard dprs" }, bar("Собрано на сегодня", pk, all, "зак."), bar("Отгружено", shipped, all, "зак."), bar("Обжарено", rf, rp, "кг"))));
+    body.append(h("div", { class: "fullw" }, v2h("Ход дня"), h("div", { class: "ocard dprs" }, look() === "new" ? bean(all ? pk / all : 0, "day") : null, bar("Собрано на сегодня", pk, all, "зак."), bar("Отгружено", shipped, all, "зак."), h("div", { class: "dpr nb" }, h("span", {}, "Осталось собрать"), h("span", {}), h("b", {}, h("span", { class: "dv" }, fmtNum(Math.round(toPack))), " кг")))));
     const SC = { label: "#ECE4F7", pack: "#D6EEE4", ship: "#F5E6C8" };
     body.append(h("div", { class: "fullw" }, v2h("Заказы в цеху", A.length), h("div", { class: "stg3" }, STAGES.map(st => { const l = A.filter(o => o.stage === st.code), lt = l.filter(o => o.ship < TODAY).length;
       return h("button", { style: "background:" + SC[st.code], onclick: () => { ST.bS = st.code; go("work")(); } }, h("span", {}, st.title), h("b", {}, String(l.length)), h("small", {}, lt ? h("u", {}, "просроч. " + lt) : "сегодня " + l.filter(o => o.ship === TODAY).length)); })),
@@ -4267,8 +4291,8 @@ function render() {
   const slim = role === "boss" && ST.device !== "desk", HOT = ["sum", "list", "rplan", "store"], cur = tabs.find(t => t[0] === ST.tab);
   const roleT = (ROLES.find(r => r[0] === role) || [])[1];
   const top = slim ? h("div", { class: "app-top slim" }, h("button", { class: "mbtn", "aria-label": "Меню", "aria-expanded": String(!!ST.menu), onclick: () => { ST.menu = !ST.menu; render(); } }, h("i"), h("i"), h("i"), (n => n ? h("span", { class: "mdot" }) : null)(tabs.filter(t => !HOT.includes(t[0])).reduce((a, t) => a + badgeN(t[0]), 0))),
-      h("span", {}, roleT, cur && !HOT.includes(cur[0]) ? h("small", { class: "mcur" }, " · " + cur[2]) : null), h("span", { class: "who" }, "Выйти"))
-    : h("div", { class: "app-top" }, h("span", {}, roleT), h("span", { class: "who" }, "Выйти"));
+      look() === "new" && (!cur || HOT.includes(cur[0])) ? brand() : h("span", {}, roleT, cur && !HOT.includes(cur[0]) ? h("small", { class: "mcur" }, " · " + cur[2]) : null), h("span", { class: "who" }, "Выйти"))
+    : h("div", { class: "app-top" }, look() === "new" ? brand() : null, h("span", { class: "rl" }, roleT), h("span", { class: "who" }, "Выйти"));
   const drawer = slim && ST.menu ? h("div", { class: "mdrawer", onclick: e => { if (e.target.classList.contains("mdrawer")) { ST.menu = false; render(); } } },
     h("nav", { class: "mpanel", "aria-label": "Все разделы" }, h("div", { class: "mhead" }, h("b", {}, roleT), h("button", { class: "mx", "aria-label": "Закрыть меню", onclick: () => { ST.menu = false; render(); } }, "✕")),
       h("small", { class: "mcap" }, "Разделы"), tabs.map(t => h("button", { class: "mitem" + (ST.tab === t[0] ? " on" : ""), onclick: () => goTab(t[0]) }, tabIcon(t[0], t[1]), h("span", {}, t[2]), HOT.includes(t[0]) ? h("small", { class: "mhot" }, "внизу") : null, (n => n ? h("span", { class: "badge" }, n) : null)(badgeN(t[0])))),
@@ -4283,6 +4307,15 @@ function render() {
   draw404();
   renderPult();
 }
+// владелец 23.12: приветствие по времени суток и зёрнышко-эмблема (новый вид); то же зерно на сводке темнеет, пока собирают заказы дня
+function hello() { const t = new Date().getHours(), p = (ST.staff || []).find(x => x.roles.includes(ST.role)); return (t < 5 || t >= 23 ? "Доброй ночи" : t < 12 ? "Доброе утро" : t < 18 ? "Добрый день" : "Добрый вечер") + (p ? ", " + p.name.split(" ")[0] : ""); }
+function bean(pct, cls) {   // pct — доля готового, 0…1
+  const y = 97 - 94 * Math.max(0, Math.min(1, pct)), id = "bn-" + cls, B = "M51 2C71 3 82 25 82 51C82 78 69 98 49 98C29 98 18 76 18 50C18 23 31 1 51 2Z", S = "M53 1C43 14 43 30 49 45C56 62 57 82 46 99";
+  const e = h("span", { class: "bean " + cls, "aria-hidden": "true" });
+  e.innerHTML = `<svg viewBox="0 0 100 100"><defs><clipPath id="${id}"><path d="${B}"/></clipPath></defs><g transform="rotate(28 50 50)"><g clip-path="url(#${id})"><rect width="100" height="100" class="raw"/><rect width="100" height="100" y="0" class="hot" transform="rotate(-28 50 50) translate(0 ${y})"/><path d="${S}L100 100L100 0Z" class="half"/><path d="M82 51C82 78 69 98 49 98C40 98 33 94 28 87C52 92 72 76 82 51Z" class="shade"/><path d="M27 34C29 24 33 17 38 13" class="glow"/><path d="${S}" class="rim"/><path d="${S}" class="cut"/></g></g></svg>`;
+  return e;
+}
+const brand = () => h("div", { class: "brand" }, bean(1, "logo"), h("b", {}, hello()));
 // владелец 22.12: в прототипе два вида рядом — «Старый» и «Новый»; кнопки и данные одни и те же, меняется только оформление
 function look() { return ST.look || "old"; }
 function setLook(k) { ST.look = k === "new" ? "new" : "old"; const o = document.getElementById("look-old"), n = document.getElementById("look-new"); o.media = ST.look === "old" ? "all" : "not all"; n.media = ST.look === "new" ? "all" : "not all"; }
