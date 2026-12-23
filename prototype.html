@@ -1467,7 +1467,7 @@ body:not(.desk) #screen .sheet .seg2{flex-wrap:wrap}body:not(.desk) #screen .she
 .sro{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #screen .fhd{display:flex;flex-direction:row;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px;position:relative;grid-column:1/-1}#screen .fhd .chips{margin:0!important}#screen .fhd .gap{flex:1}#screen .fhd .b{width:auto;flex:none;margin:0;padding:8px 16px}#screen .fhd .daynav{margin:0}
 .desk #screen .daynav{max-width:none;width:auto;justify-content:flex-start}.desk #screen .daynav .cur{flex:0 0 auto;min-width:210px}.desk #screen .rtop .daynav{flex:0 0 auto}
-.desk #screen .cl-wrap>.cl-prof{position:sticky;top:0}#screen .wsitem{background:#EEF2E2!important}#screen .cl-head .pill.bad{margin-left:auto}
+.desk #screen .cl-wrap>.cl-prof.stk{position:sticky;top:0}#screen .wsitem{background:#EEF2E2!important}#screen .cl-head .pill.bad{margin-left:auto}
 #screen .wsmixt{display:inline;color:var(--dim)}#screen .wsmixt+.wsmixt::before{content:" · "}#screen .wsmixt.pay{color:#7A5200}#screen .wsn>span{line-height:1.3}#screen .wsn>span>.wsmixt:first-of-type::before{content:"\A";white-space:pre}
 #screen .wspr .wspl2 b:not(.wsdue){color:var(--ink)}#screen .wspr.late .wspl2 b.wsdue{color:#A8241D}.desk #screen .wscc small{font-size:11px;opacity:.8}.desk #screen .cl-head .b.s{padding:8px 14px}
 #screen table.rp .rc.p6,#screen table.rp td>.stack>.rc{min-height:0}
@@ -1481,6 +1481,10 @@ body:not(.desk) #screen .sheet .seg2{flex-wrap:wrap}body:not(.desk) #screen .she
 #screen .nony{display:flex;flex-direction:row;gap:18px;align-items:center;padding:22px 24px;max-width:680px}#screen .nony .bean svg{width:52px;height:52px}#screen .nony b{display:block;font-size:16px}#screen .nony small{display:block;color:var(--dim);font-size:13.5px;line-height:1.45;margin-top:3px}
 .desk #screen .fcw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}.desk #screen .fcw .fcr{border:0;padding:2px 0 6px}.desk #screen .fcw .fcl{grid-column:1/-1}
 body:not(.desk) #screen .brand b{font-size:17px;white-space:nowrap}
+/* 24.12: открытые подробности */
+#screen .clhl{background:var(--card);border-radius:10px;padding:4px 16px}#screen .clhl>div{border-color:#E6EBDA;grid-template-columns:58px 70px auto;justify-content:start;padding:5px 0}#screen .clhl .pill{padding:2px 8px;font-size:12px}.desk #screen .clhl{display:block;columns:3;column-gap:32px;column-rule:1px solid #E6EBDA}.desk #screen .clhl>div{break-inside:avoid}
+#screen th.rn{text-align:right}
+@media (max-width:1300px){.desk #screen .boxr{grid-template-columns:auto minmax(30px,1fr) auto auto;column-gap:8px}.desk #screen .scg{grid-template-columns:136px repeat(var(--nd),minmax(0,1fr));min-width:0;gap:2px}.desk #screen .scn small{white-space:normal}}
 </style>
 </head>
 <body>
@@ -1499,7 +1503,7 @@ body:not(.desk) #screen .brand b{font-size:17px;white-space:nowrap}
 // аудит 18.12: пустые значения (null, undefined, false) никогда не выводятся как текст — закрывает всю породу ошибок «null» на экране
 ["append", "prepend", "replaceChildren"].forEach(m => { const f = Element.prototype[m]; Element.prototype[m] = function (...a) { return f.apply(this, a.filter(x => x != null && x !== false)); }; });
 // новый вид: подписи без картинок-значков, «1 день / 2 дня» вместо «дн.», число не отрывается от «кг»
-const NICE = [[/(ост\. |\+|≈ )(\d{4,6})(?=$| кг| шт)/g, (m, a, n) => a + grpN(+n)], [/(^|[^\d№-])(\d{4,6}) (?=(?:кг|шт|пачек|пач\.|пак\.|наклеек|₽)(?:$|[\s.,;:)·]))/g, (m, a, n) => a + grpN(+n) + "\u00A0"], [/\u{1F3F7}\uFE0F? нет/u, "этикеток нет"], [/\u{1F3F7}\uFE0F? (\d+)$/u, "этикеток: $1 файл"], [/^(?:\u{1F3F7}|\u{1F5A8}|\u{1F4F1}|\u{1F4E6}|\u{1F4AC}|\u24D8|\u270E|\u21E9|\u2B07|\u2B06)\uFE0F?\s+(?=\S)/u, ""], [/(^|[^\d,.])(\d+) дн\.(?=$|[\s,;:)·])/g, (m, a, n) => a + n + "\u00A0" + (n % 100 > 10 && n % 100 < 20 ? "дней" : n % 10 === 1 ? "день" : n % 10 > 1 && n % 10 < 5 ? "дня" : "дней")],
+const NICE = [[/^(Коробок [а-я]+) (\d+) \(\2 (бол|мал)\.\)/, (m, a, n, k) => a + " " + n + ", все " + (k === "бол" ? "большие" : "маленькие")], [/(ост\. |\+|≈ )(\d{4,6})(?=$| кг| шт)/g, (m, a, n) => a + grpN(+n)], [/(^|[^\d№-])(\d{4,6}) (?=(?:кг|шт|пачек|пач\.|пак\.|наклеек|₽)(?:$|[\s.,;:)·]))/g, (m, a, n) => a + grpN(+n) + "\u00A0"], [/\u{1F3F7}\uFE0F? нет/u, "этикеток нет"], [/\u{1F3F7}\uFE0F? (\d+)$/u, "этикеток: $1 файл"], [/^(?:\u{1F3F7}|\u{1F5A8}|\u{1F4F1}|\u{1F4E6}|\u{1F4AC}|\u24D8|\u270E|\u21E9|\u2B07|\u2B06)\uFE0F?\s+(?=\S)/u, ""], [/(^|[^\d,.])(\d+) дн\.(?=$|[\s,;:)·])/g, (m, a, n) => a + n + "\u00A0" + (n % 100 > 10 && n % 100 < 20 ? "дней" : n % 10 === 1 ? "день" : n % 10 > 1 && n % 10 < 5 ? "дня" : "дней")],
   [/(\d) (кг|шт|зак\.|пак\.|пач\.|б\.|г|гр|%|₽)(?=$|[\s.,;:)·])/g, "$1\u00A0$2"], [/(\d+) бол\./g, (m, n) => n + (n % 10 === 1 && n % 100 !== 11 ? " большая" : " больших")], [/(\d+) мал\./g, (m, n) => n + (n % 10 === 1 && n % 100 !== 11 ? " маленькая" : " маленьких")], [/кг к сегодня/g, "кг на сегодня"], [/не хватает (?=[А-ЯЁ])/g, "не хватает: "], [/^Сорвутся (?=№ \d+\.)/, "Сорвётся "]];
 const noIcon = t => ST && ST.look === "new" ? typeof t === "number" ? Math.abs(t) >= 1000 ? grpN(t) : String(t) : NICE.reduce((s, [a, b]) => s.replace(a, b), String(t)) : String(t);
 function h(tag, attrs, ...kids) {
@@ -3573,7 +3577,7 @@ function wsSummary(body) {
           G.short.length ? h("span", { class: "pill bad" }, "мало зерна: " + G.short.map(g => g.s.split(" ")[0]).join(", ")) : null)); })));
 }
 // 22.12: ритм клиента — как часто заказывает, когда ждать, вовремя ли отгружаем; из той же истории, что в карточке
-function cStat(c) { const H = [...clientPast(c), ...c.orders.map(o => ({ ship: o.ship, kg: Math.round(planKg(o) || 0), late: o.ship < TODAY && o.stage !== "done" }))].sort((a, b) => a.ship.localeCompare(b.ship)), A = H.filter(x => x.ship >= addDays(TODAY, -84));
+function cStat(c) { const H = [...clientPast(c), ...c.orders.map(o => ({ ship: o.ship, kg: Math.round(planKg(o) || 0), late: o.ship < TODAY && o.stage !== "done" }))].sort((a, b) => a.ship.localeCompare(b.ship)), A = H.filter(x => x.ship >= addDays(mondayOf(TODAY), -77));   // 24.12: те же 12 недель, что в карточке клиента — иначе «вовремя» в списке и в карточке расходились (71 % и 69 %)
   const gap = A.length > 1 ? Math.round((new Date(A[A.length - 1].ship) - new Date(A[0].ship)) / 864e5 / (A.length - 1)) : null, last = A.length ? A[A.length - 1].ship : null, next = gap ? addDays(last, gap) : null;
   return { gap, last, next, kg: A.length ? Math.round(A.reduce((a, x) => a + x.kg, 0) / A.length) : 0, ot: A.length ? Math.round(A.filter(x => !x.late).length / A.length * 100) : null, silent: !!(next && next < addDays(TODAY, -2)), over: next ? Math.round((new Date(TODAY) - new Date(next)) / 864e5) : 0, H }; }
 function clientsAll() { const all = {}; ST.orders.forEach(o => { const c = all[o.customer] = all[o.customer] || { name: o.customer, orders: [], items: new Set() }; c.orders.push(o); o.lines.forEach(l => c.items.add(l[0])); });
@@ -3874,7 +3878,7 @@ function repView(body) {
   box.append(h("div", { class: "row sp", style: "margin-top:6px" }, h("b", {}, "Результат: " + T.rows.length + " " + (R.g ? "групп" : "строк")), h("button", { class: "b g", style: "flex:none;padding:6px 22px", disabled: !T.rows.length, onclick: () => repDownload(R, T) }, "⇩ Скачать Excel")));
   const nums = T.cols.filter(c => T.rows.some(r => typeof r[c] === "number") && !/Выход|Позиций/.test(c));
   box.append(T.rows.length ? h("div", { class: "ocard", style: "overflow:auto;max-height:520px;padding:0" }, h("table", { class: "rept" },
-    h("thead", {}, h("tr", {}, T.cols.map(c => h("th", {}, c)))), h("tbody", {}, T.rows.slice(0, 300).map(r => h("tr", {}, T.cols.map(c => h("td", { class: typeof r[c] === "number" ? "r" : "" }, r[c] == null ? "" : /^\d{4}-\d\d-\d\d$/.test(String(r[c])) ? fmtD(r[c]) : typeof r[c] === "number" ? String(r[c]).replace(".", ",") : String(r[c])))))),
+    h("thead", {}, h("tr", {}, T.cols.map(c => h("th", { class: T.rows.length && typeof T.rows[0][c] === "number" ? "rn" : null }, c)))), h("tbody", {}, T.rows.slice(0, 300).map(r => h("tr", {}, T.cols.map(c => h("td", { class: typeof r[c] === "number" ? "r" : "" }, r[c] == null ? "" : /^\d{4}-\d\d-\d\d$/.test(String(r[c])) ? fmtD(r[c]) : typeof r[c] === "number" ? look() === "new" ? fmtNum(r[c]) : String(r[c]).replace(".", ",") : String(r[c])))))),
     nums.length ? h("tfoot", {}, h("tr", {}, T.cols.map((c, i) => h("td", { class: "r" }, i === 0 ? "Итого" : nums.includes(c) ? look() === "new" ? fmtNum(r2(T.rows.reduce((t, r) => t + (+r[c] || 0), 0))) : String(r2(T.rows.reduce((t, r) => t + (+r[c] || 0), 0))).replace(".", ",") : "")))) : null)) : h("div", { class: "empty" }, "По этим условиям ничего нет — ослабьте отбор или период."));
 }
 
@@ -4583,7 +4587,7 @@ function VIEWS_EMPL(body) {
   if (!tasks.length) body.append(h("div", { class: "mut" }, x.roles.every(r => ["manager", "boss"].includes(r)) ? "У менеджера и директора заданий по этапам нет." : "Пока заданий нет."));
   tasks.forEach(t => body.append(h("div", { class: "ocard" }, h("div", { class: "row sp" }, h("b", {}, "№ " + t.o.doc), h("span", { class: "mut" }, fmtD(t.date))), h("div", { class: "mut" }, t.o.customer + " · " + stageTitle(t.code) + (t.kind === "part" ? " · частично" : "") + (t.qty ? " · " + t.qty : "")))));
   if (hasRole(x, "roaster")) { const W = mondayOf(TODAY), mine = weekCells(W).filter(k => ST.plan[k].roaster === x.id).sort((p, q) => kparts(p).d.localeCompare(kparts(q).d) || cellOrder(p) - cellOrder(q));
-    body.append(h("div", { class: "ph3" }, "Обжарка на этой неделе"), mine.length ? h("div", { class: "ocard" }, mine.map(k => h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, cellTitle(k)), h("span", { class: "mut", style: "white-space:nowrap" }, ST.plan[k].prod + (ST.plan[k].asst ? " · с " + ST.plan[k].asst : ""))))) : h("div", { class: "mut" }, "В графике этой недели не стоит")); }
+    body.append(h("div", { class: "ph3" }, "Обжарка на этой неделе"), mine.length ? h("div", { class: "ocard" }, mine.map(k => h("div", { class: "row sp", style: "gap:10px;flex-wrap:nowrap" }, h("span", {}, cellTitle(k)), h("span", { class: "mut", style: "white-space:nowrap" }, look() === "new" ? (ST.plan[k].asst ? "ассистент " + ST.plan[k].asst : "без ассистента") : ST.plan[k].prod + (ST.plan[k].asst ? " · с " + ST.plan[k].asst : ""))))) : h("div", { class: "mut" }, "В графике этой недели не стоит")); }
   if (["boss", "manager"].includes(ST.role)) body.append(h("div", { class: "ph3" }, "Действия сотрудника"), h("div", { class: "ocard" }, audRows(AUD().filter(e => e.sid === ST.empl).slice(0, 30), false)));   // 19.12
   if (look() === "new" && ST.device === "desk") { const K = [...body.children], i = K.findIndex(e => e.textContent === "Последние задания"), g = h("div", { class: "emp2 fullw" }, h("div", { class: "stack" }), h("div", { class: "stack" })); g.children[0].append(...K.slice(2, i)); g.children[1].append(...K.slice(i)); const tl = h("div", { class: "tskl" }), C = [...g.children[1].children].slice(1, 1 + tasks.length); if (C.length) { C[0].before(tl); tl.append(...C); } body.append(g); }
 }
@@ -4653,6 +4657,7 @@ function render() {
     ...(ST.toast ? [h("div", { class: "toast", role: "status" }, ST.toast)] : []));
   document.body.classList.toggle("desk", ST.device === "desk");
   if (keep) { const nb = scr.querySelector(".body"); if (nb) nb.scrollTop = keep.b; window.scrollTo(0, keep.w); }
+  { const cp = scr.querySelector(".cl-wrap>.cl-prof"); if (cp) cp.classList.toggle("stk", cp.offsetHeight <= body.clientHeight); }   // карточка клиента стоит на месте, пока листают список, — только если помещается целиком
   scr.classList.toggle("fresh", !keep);   // новый экран открылся — полосы и столбики вырастают один раз
   const big = ST.view.big; document.documentElement.style.setProperty("--btn-h", big === "huge" ? "64px" : big === "big" ? "54px" : "46px"); document.documentElement.style.setProperty("--fs", big === "huge" ? "18px" : big === "big" ? "16px" : "15px");
   draw404();
