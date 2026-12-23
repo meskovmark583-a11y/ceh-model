@@ -1382,6 +1382,23 @@ body:not(.desk) #screen .wscab .wswks .wswk{padding:8px 9px}body:not(.desk) #scr
 #screen .wsgrh>b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:22px;font-weight:700}#screen .wsplus{color:#4F6416}#screen .wsminus{color:#7A5200}
 #screen .wscc{border-radius:6px;background:#E9EDDD}#screen .wscc.we,#screen .wscc.f{background:#F1F4E8}#screen .wscc.t{outline-color:var(--ink)}#screen .wsct small{color:#7A5200}#screen .wsct small.ok{color:#4F6416}
 .desk #screen .wscab .ocols{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:22px}#screen .wscab .ocols .stack{gap:12px}body:not(.desk) #screen .wscab .ocols{display:flex;flex-direction:column;gap:12px}#screen .wsgn{text-align:left;justify-content:flex-start}#screen .wsl .dot{flex:none}.desk #screen .wsgt:not(.all){grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))}#screen .wscab .ocols .ph3{margin:6px 0 0}
+/* 23.12: Заказы → График и Таблица */
+#screen .otm .chips{margin:2px 0 12px}
+#screen .t6{border:0;border-radius:10px;background:var(--card)}#screen .r6.h6{background:none;border-bottom:2px solid var(--ink);color:var(--ink);font-size:13px}
+.desk #screen .r6{grid-template-columns:92px minmax(0,1.25fr) minmax(330px,1fr) minmax(200px,.85fr);gap:14px;padding:6px 16px;min-height:50px;border-top-color:#E6EBDA}#screen .r6:hover{background:#F2F5E8}#screen .r6.late{background:none}
+.desk #screen .r6:not(.late)>:first-child{display:none}.desk #screen .r6:not(.late)>:nth-child(2){grid-column:1/3}
+#screen .g6{background:#DCE3C9;border:0;padding:6px 16px;align-items:center}#screen .g6 b,#screen .g6.today b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:19px;font-weight:700;color:var(--ink)}#screen .g6 span{font-size:13px;color:#454C39}#screen .g6.today{background:var(--bean)}#screen .g6.late{background:var(--red)}#screen .g6.late b,#screen .g6.late span{color:#fff}
+#screen .d6{background:none;align-items:flex-start;padding:0}#screen .d6 b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif!important;font-size:21px;font-weight:700;line-height:1.1}#screen .d6.late b,#screen .d6.late span{color:#A8241D}#screen .d6 span{font-size:12px}
+#screen .o6a .cus{color:var(--ink)!important;font-weight:600}#screen .o6a>b{font-weight:500;color:var(--dim)}#screen .o6b{color:var(--dim)}#screen .o6 .sc{border-radius:5px}#screen .o6 .sc.none{background:#F6D5CE;color:#96201A;padding:3px 7px}#screen .o6 .sc.late{display:none}
+#screen .p6{gap:0}#screen .r6.h6 .p6 span{padding-left:16px}#screen .r6.h6 .p6 span:first-child{padding-left:10px}
+#screen .stp6{min-height:36px;justify-content:center;background:#E9EDDD;color:#8A9179;padding:3px 6px 3px 20px;margin-left:-8px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);font-size:12.5px;gap:0}#screen .stp6:first-child{margin-left:0;padding-left:10px;border-radius:6px 0 0 6px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}#screen .stp6:last-child{border-radius:0 6px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%)}
+#screen .stp6 i,#screen .stp6::before{display:none!important}#screen .stp6 small{color:inherit;opacity:.85;line-height:1.1}#screen .stp6.ok{background:var(--bean);color:var(--ink)}#screen .stp6.work,#screen .stp6.wait{background:var(--roast);color:#F7F9EC}#screen .stp6.bad{background:var(--red);color:#fff}
+body:not(.desk) #screen .stp6{font-size:11.5px;padding-right:0;padding-left:16px;letter-spacing:-.01em}body:not(.desk) #screen .stp6:first-child{padding-left:8px}body:not(.desk) #screen .stp6>span{white-space:normal;line-height:1.1}
+#screen .rneed .rnt{white-space:normal;font-size:12.5px;line-height:1.3;color:#454C39;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}#screen .ned{border:1.5px solid #B4BD9C;background:none;color:var(--ink);border-radius:6px}#screen .ned.on{background:#F5E3A9;border-color:var(--gold)}
+#screen table.gr.wide{font-size:13.5px}#screen table.gr.wide th{color:var(--ink);border-bottom:2px solid var(--ink);padding:10px 8px;font-size:13px}#screen table.gr.wide td{border-bottom:1px solid #E6EBDA;padding:7px 8px}#screen table.gr.wide tr>:first-child{padding-left:16px}#screen table.gr.wide tr>:last-child{padding-right:16px}#screen table.gr.wide tbody tr:hover td{background:#F2F5E8}
+#screen table.gr.wide tr.late td{background:none;color:var(--ink)}#screen table.gr.wide tr.late td:first-child{box-shadow:inset 6px 0 0 var(--red)}#screen table.gr.wide tr.late .tsh{color:#A8241D;font-weight:700}#screen table.gr.wide .link{white-space:nowrap}
+#screen .tst{display:inline-block;border-radius:5px;padding:3px 9px;font-size:12.5px;font-weight:600;background:#E6EBDA}#screen .tst.s-label{background:var(--bean)}#screen .tst.s-pack{background:var(--light)}#screen .tst.s-ship{background:var(--roast);color:#F7F9EC}
+#screen .nsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 28px;margin-top:8px}#screen .nsum span{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-bottom:1px solid #E6EBDA;padding:4px 0}#screen .nsum b{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2571,10 +2588,10 @@ function tableView(body) {
   body.append(h("div", { class: "twrap" }, h("table", { class: "gr wide" },
     h("thead", {}, h("tr", {}, ["Создан", "Отгрузка", "Номер", "Состав", "Сырьё, кг", "Клиент", "Этап"].map(x => h("th", {}, x)))),
     h("tbody", {}, rows.map(o => h("tr", { class: o.ship < TODAY ? "late" : null },
-      td(fmtD(o.created)), td(fmtD(o.ship) + (o.ship < TODAY ? " !" : "")), td(h("button", { class: "link", style: "padding:0", onclick: () => { ST.detail = o.id; render(); } }, o.doc)),
-      td(o.sostav || "—"), td((needText(o, 3) || "—") + (needOf(o).src === "manual" ? " ✎" : "")), td(o.customer), td(stageTitle(o.stage))))))));
+      td(fmtD(o.created)), td(fmtD(o.ship) + (o.ship < TODAY ? " !" : ""), "tsh"), td(h("button", { class: "link", style: "padding:0", onclick: () => { ST.detail = o.id; render(); } }, o.doc)),
+      td(o.sostav || "—"), td((needText(o, 3) || "—") + (needOf(o).src === "manual" ? " ✎" : "")), td(o.customer), td(h("span", { class: "tst s-" + o.stage }, stageTitle(o.stage)))))))));
   const T = needTotals(rows);
-  body.append(h("div", { class: "ocard", style: "margin-top:10px" }, h("b", {}, "Итого сырья по этим строкам"), T.length ? h("div", {}, T.map(([n, v, u]) => n + " " + fmtNum(v) + " " + u).join(" · ")) : h("div", { class: "mut" }, "нет")));
+  body.append(h("div", { class: "ocard", style: "margin-top:10px" }, h("b", {}, "Итого сырья по этим строкам"), T.length ? look() === "new" ? h("div", { class: "nsum" }, T.map(([n, v, u]) => h("span", {}, n, h("b", {}, fmtNum(v) + " " + u)))) : h("div", {}, T.map(([n, v, u]) => n + " " + fmtNum(v) + " " + u).join(" · ")) : h("div", { class: "mut" }, "нет")));
 }
 // Директор, 10.12: «Цех» и «Заказы» — одна вкладка. Сверху поиск и что показать; «В цеху» — доска по этапам на день.
 const isProb = o => !["new", "done"].includes(o.stage) && problemsOf(o).length > 0;
@@ -2734,7 +2751,7 @@ function ganttTop(body, W0, days, all) {
 function stDot(o, code) { const [k, t] = stCell(o, code); return h("i", { class: "sd " + k, title: stageTitle(code) + ": " + t }); }
 const VD = 7, vStart = () => addDays(TODAY, -2 + (ST.vOff || 0));     // варианты: окно неделя (вчера-позавчера … +4 дня)
 function needCell(o) { const n = needOf(o);
-  return h("span", { class: "rneed" }, h("span", { class: "rnt", title: needText(o, 9) || "" }, needText(o, 2) || "—"), ST.role === "boss" ? h("button", { class: "ned" + (n.src === "manual" ? " on" : ""), title: n.src === "manual" ? "Уточнено вручную — изменить" : "Дописать / уточнить сырьё", onclick: e => { e.stopPropagation(); needSheet(o); } }, "✎") : null); }
+  return h("span", { class: "rneed" }, h("span", { class: "rnt", title: needText(o, 9) || "" }, needText(o, look() === "new" ? 4 : 2) || "—"), ST.role === "boss" ? h("button", { class: "ned" + (n.src === "manual" ? " on" : ""), title: n.src === "manual" ? "Уточнено вручную — изменить" : "Дописать / уточнить сырьё", onclick: e => { e.stopPropagation(); needSheet(o); } }, "✎") : null); }
 function vTop(body, days, all) {
   const SORT = ST.gSort || "asc", sh = n => () => { ST.vOff = (ST.vOff || 0) + n; render(); };
   body.append(h("div", { class: "gtop" },
@@ -3839,7 +3856,7 @@ const VIEWS = {
     const MODE = isMgr() ? (ST.lmode === "table" ? "table" : ST.lmode === "gantt" ? "gantt" : "board") : "tiles", modes = () => chipRow([["board", "По этапам"], ["gantt", "График"], ["table", "Таблица"]], MODE, k => { ST.lmode = k; });
     const TITLE = ST.role === "boss" ? "Заказы" : "Лист цеха", bossBar = () => { if (ST.role === "boss") ordersBar(body); };
     if (MODE !== "tiles") { body.append(h("div", { class: "ph2" }, TITLE)); bossBar(); const SORT = ST.gSort || "asc";
-      const mid = h("div", { class: "otm" }); ST._barMid = MODE === "gantt" ? mid : null;
+      const mid = h("div", { class: "otm" }); ST._barMid = MODE === "gantt" ? mid : null; if (isBoss() && look() === "new" && MODE === "gantt") body.append(mid);
       ST.gSort = "asc"; if (!isBoss()) body.append(h("div", { class: "otop" }, modes(), mid, h("span", { class: "mut", style: "font-size:12px" }, "по сроку, при одном сроке — кто раньше создан")));
       ST._sortInBar = MODE === "gantt"; if (MODE === "board") boardView(body); else if (MODE === "gantt") ganttView(body); else tableView(body); ST._sortInBar = false; ST._barMid = null; return; }
     if (ST.role === "boss") { body.append(h("div", { class: "ph2" }, TITLE)); bossBar(); }

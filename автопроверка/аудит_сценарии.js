@@ -38,6 +38,11 @@ await sc(b,'#невышел23 Зарплата 5/2: «не вышел» в ед�
     const row=()=>[...document.querySelectorAll('#screen .payr')].find(e=>/Зуева/.test(e.textContent)),day=()=>document.querySelector('.sheet .pd');X.before=row().querySelector('.pays').textContent;row().click();X.n=document.querySelectorAll('.sheet .pd').length;day().click();X.off=/не вышел/.test(day().textContent);X.row=!!row();day().click();X.after=row().querySelector('.pays').textContent;return X});
   eq(r.n,1,'рабочих дней в периоде');ok(r.off&&r.row,'после «не вышел» окно или строка пропали');eq(r.after,r.before,'сумма после снятия отметки');},1400);
 
+await sc(b,'#график23 Новый вид, «График» директора: отборы по этапам и «Просрочено» видны и работают, снять отбор можно',async p=>{
+  const r=await ev(p,()=>{setLook('new');ST.role='boss';ST.tab='list';ST.detail=null;ST.filter='work';ST.lmode='gantt';ST.gF='';render();const C=()=>[...document.querySelectorAll('#screen .otm .chip')],n=()=>document.querySelectorAll('#screen .t6 .r6:not(.h6)').length,X={all:n(),chips:C().length};
+    C().find(x=>/^Просрочено/.test(x.textContent)).click();X.late=n();X.lateAll=[...document.querySelectorAll('#screen .t6 .r6:not(.h6)')].every(x=>x.classList.contains('late'));C()[0].click();X.back=n();return X});
+  eq(r.chips,5,'отборов');ok(r.late>0&&r.late<r.all&&r.lateAll,'отбор «Просрочено» не сработал: '+JSON.stringify(r));eq(r.back,r.all,'после снятия отбора')},1400);
+
 await sc(b,'#перенос22 Проблемный заказ: кнопка переноса одна; без галочки проблема остаётся, с галочкой закрывается',async p=>{
   await ev(p,()=>{ST.role='manager';ST.tab='prob';render()});
   const n=await ev(p,()=>[...document.querySelectorAll('#screen .ocard')].map(c=>[...c.querySelectorAll('button')].filter(x=>/^Перен/.test(x.textContent)).length));ok(n.every(x=>x<=1),'две кнопки переноса в карточке: '+n);
