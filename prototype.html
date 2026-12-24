@@ -1485,6 +1485,9 @@ body:not(.desk) #screen .brand b{font-size:17px;white-space:nowrap}
 #screen .clhl{background:var(--card);border-radius:10px;padding:4px 16px}#screen .clhl>div{border-color:#E6EBDA;grid-template-columns:58px 70px auto;justify-content:start;padding:5px 0}#screen .clhl .pill{padding:2px 8px;font-size:12px}.desk #screen .clhl{display:block;columns:3;column-gap:32px;column-rule:1px solid #E6EBDA}.desk #screen .clhl>div{break-inside:avoid}
 #screen th.rn{text-align:right}
 @media (max-width:1300px){.desk #screen .boxr{grid-template-columns:auto minmax(30px,1fr) auto auto;column-gap:8px}.desk #screen .scg{grid-template-columns:136px repeat(var(--nd),minmax(0,1fr));min-width:0;gap:2px}.desk #screen .scn small{white-space:normal}}
+/* 24.12: догнать опт, заявка поставщику, люди как на прошлой неделе */
+#screen .ctch{grid-template-columns:auto 1fr auto auto}#screen .ctch>span:first-child,#screen .ctch>*{white-space:nowrap}#screen .ctch3{grid-template-columns:auto 1fr 1fr}#screen .ordh{align-items:center}#screen .ordh .b{width:auto;flex:none}#screen .crwp{width:auto;flex:none;margin-left:auto}.desk #screen .rbar .ropt{flex:1}
+#screen .supr{display:grid;grid-template-columns:minmax(0,1fr) 110px 24px;gap:10px;align-items:center;border-top:1px solid #E6EBDA;padding-top:9px}#screen .supr label{display:flex;gap:11px;align-items:center;cursor:pointer}#screen .supr b,#screen .supr small{display:block}#screen .supr b{color:var(--ink);font-size:14.5px}#screen .supr small{color:var(--dim);font-size:12.5px;font-weight:400}
 </style>
 </head>
 <body>
@@ -3518,10 +3521,25 @@ function wsRecipesSheet(c) {
 }
 // кабинет оптового клиента: директор — из «Клиентов» (на весь экран), фасовщик — во вкладке «Опт»
 // черновик 23.12 (новый вид, директор и менеджер): кабинет опта — сверху что горит, недели одной лентой, ниже две колонки; блоки и кнопки те же, только переставлены
+// 24.12 владелец «да»: сколько фасовать в день, чтобы успеть к каждой отгрузке вместе с долгом. Рабочие дни — с сегодняшнего до дня перед отгрузкой (Пн–Пт)
+function wsCatch(c) {
+  const wd = d => { let n = 0; for (let x = TODAY; x < d; x = addDays(x, 1)) if (wdOf(x) < 5) n++; return Math.max(1, n); }, avg = wsAvg(c); let sum = 0, done = null;
+  const P = wsPicks(c).filter(p => !p.ok), late = Math.round(P.filter(p => p.d < TODAY).reduce((a, p) => a + p.need - p.ready, 0)); sum = late;
+  const R = P.filter(p => p.d >= TODAY).map(p => { sum += Math.round(p.need - p.ready); const n = wd(p.d); return { d: p.d, sum, n, day: Math.ceil(sum / n / 10) * 10 }; });
+  R.forEach((x, i) => { if (!done && avg && x.sum <= avg * x.n) done = x.d; });   // первая отгрузка, к которой обычным темпом успеваем вместе с долгом
+  const top = R.reduce((a, x) => !a || x.day > a.day ? x : a, null); return { late, avg, R, top, done };
+}
+function wsCatchSheet(c) { const K = wsCatch(c);
+  sheet("Как догнать · " + c.name, [h("div", { class: "clk" }, [["Долг", fmtKg(K.late)], ["Обычно за день", fmtKg(K.avg)], ["Нужно в день", K.top ? fmtKg(K.top.day) : "—"]].map(([a, v]) => h("div", {}, h("small", {}, a), h("b", {}, v)))),
+    h("div", { class: "wshl ctch" }, ["К отгрузке", "собрать с долгом", "дней", "в день"].map((t, i) => h("span", { class: "wshh" + (i ? " n" : "") }, t)), K.R.map(x => [h("span", {}, dayName(x.d).slice(0, 2) + " " + fmtD(x.d)), h("span", { class: "n" }, fmtKg(x.sum)), h("span", { class: "n" }, String(x.n)), h("b", { class: "n" + (x.day > K.avg ? " wsdue" : "") }, fmtKg(x.day))])),
+    h("div", { class: "reqbox" }, K.done ? "Обычным темпом догоните к отгрузке " + dayName(K.done).slice(0, 2) + " " + fmtD(K.done) + ", до неё отгрузки будут опаздывать." : "Обычным темпом к этим отгрузкам не догнать: нужны дополнительные смены или перенос с клиентом."),
+    h("div", { class: "mut" }, "Рабочие дни — Пн–Пт с сегодняшнего, до дня перед отгрузкой. Обычный темп — среднее за прошлые 10 рабочих дней.")],
+    close => [h("button", { class: "b", onclick: close }, "Закрыть")]); }
 function wsBoard(el, c) {
   const q = x => el.querySelector(":scope>" + x), hd = [...el.querySelectorAll(":scope>.ph3")], L = h("div", { class: "stack" }), R = h("div", { class: "stack" }), wk = q(".wswks"), duo = q(".wsduo"), G = wsGrain(c), P = wsPicks(c).filter(p => !p.ok && p.d < TODAY), nx = wsPicks(c).find(p => p.d >= TODAY);
   const miss = Math.round(P.reduce((a, p) => a + p.need - p.ready, 0)), avg = wsAvg(c), sm = avg ? Math.ceil(miss / avg) : 0, tile = (k, a, b, d, go) => h(go ? "button" : "div", { class: "ord s" + k + (go ? "" : " st"), onclick: go || null }, h("span", {}, a), h("b", {}, b), h("small", {}, d));
   const T = [P.length ? tile(0, "Просрочено: " + P.length + " " + plural(P.length, "отгрузка", "отгрузки", "отгрузок"), "−" + fmtKg(miss), sm ? "это ≈ " + sm + " " + plural(sm, "смена", "смены", "смен") + " по " + fmtNum(avg) + " кг" : "") : null,
+    ...(() => { const K = wsCatch(c); return K.top && K.top.day > K.avg ? [tile(1, (K.late ? "Чтобы догнать" : "Чтобы успеть") + ", в день", fmtKg(K.top.day), "к " + dayName(K.top.d).slice(0, 2) + " " + fmtD(K.top.d) + ", обычно " + fmtKg(K.avg), () => wsCatchSheet(c))] : []; })(),
     nx ? tile(nx.ok ? 2 : 1, "Следующая: " + dayName(nx.d).slice(0, 2) + " " + fmtD(nx.d), fmtKg(Math.round(nx.need)), nx.ok ? "собрано, готово к отгрузке" : "собрано " + fmtNum(Math.round(nx.ready)) + " кг") : null,
     ...G.short.map(g => tile(1, g.s + ", их зелёное", "−" + fmtKg(g.short), "не хватит на открытые заказы", () => wsHist(c, "green", g.s)))].filter(Boolean);
   // владелец 23.12: на виду три последние недели (долг, текущая, следующая); более старая — только если не собрана или открыта; остальные под ссылкой
@@ -5430,6 +5448,21 @@ function needBar(N) {
     h("div", { class: "nbl", "aria-hidden": "true" }, P.map(([k, v]) => h("i", { class: k, style: "flex:" + v + " 1 0" }))),
     h("div", { class: "nbk" }, P.map(([k, v, t]) => h("span", {}, h("i", { class: k }), h("b", {}, String(v)), " " + t))));
 }
+// 24.12 владелец «да»: люди обжарки как на прошлой неделе — только в пустые смены, занятые не трогаем. Не ставим, если человек в тот же день уже в другой смене или вышел бы в день сразу после ночи
+function crewPrev(W) {
+  const put = [], skip = [], N = {}, at = (d, sh) => N[d + sh] || shCrew("Беска", d, sh), has = (d, sh, id) => at(d, sh).roaster === id, hasA = (d, sh, a) => at(d, sh).asst === a, R = roasters().map(x => x.id);
+  weekDays(W, false).forEach(([, d]) => SHIFTS.forEach(([sh]) => { if (d < TODAY) return; const cur = shCrew("Беска", d, sh), old = shCrew("Беска", addDays(d, -7), sh); if (cur.roaster || cur.asst || !old.roaster) return;
+    const near = sh === "day" ? [[d, "night"], [addDays(d, -1), "night"]] : [[d, "day"], [addDays(d, 1), "day"]];
+    if (!R.includes(old.roaster) || near.some(([x, s]) => has(x, s, old.roaster))) return void skip.push({ d, sh, n: sname(old.roaster) });
+    const asst = old.asst && !near.some(([x, s]) => hasA(x, s, old.asst)) ? old.asst : null; N[d + sh] = { roaster: old.roaster, asst }; put.push({ d, sh, roaster: old.roaster, asst, lost: old.asst && !asst ? old.asst : null }); }));
+  return { put, skip };
+}
+function crewPrevSheet(W) { const { put, skip } = crewPrev(W), nm = x => dayName(x.d).slice(0, 2) + " " + fmtD(x.d) + ", " + (x.sh === "night" ? "ночь" : "день");
+  sheet("Люди как на прошлой неделе", [h("div", { class: "mut" }, "Заполним только пустые смены. Где люди уже стоят, ничего не поменяется."),
+    h("div", { class: "wshl ctch3" }, ["Смена", "Обжарщик", "Ассистент"].map(t => h("span", { class: "wshh" }, t)), put.map(x => [h("span", {}, nm(x)), h("b", {}, sname(x.roaster)), h("span", {}, x.asst || (x.lost ? "— (" + x.lost + " в соседней смене)" : "—"))])),
+    skip.length ? h("div", { class: "reqbox" }, "Не ставим, человек уже занят рядом: " + skip.map(x => nm(x) + " — " + x.n).join("; ") + ".") : null],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const C = ST.crew = ST.crew || {}; put.forEach(x => { C[ckey("Беска", x.d, x.sh)] = { roaster: x.roaster, asst: x.asst }; shiftKeys("Беска", x.d, x.sh).forEach(k => { const q = ST.plan[k]; if (!q.fact) { q.roaster = x.roaster; q.asst = x.asst; } }); });
+      close(); say("Люди поставлены: " + put.length + " " + plural(put.length, "смена", "смены", "смен")); } }, "Поставить: " + put.length + " " + plural(put.length, "смена", "смены", "смен"))]); }
 function rplanBoss(body) {
   const desk = ST.device === "desk", W = weekStart(), days = weekDays(W), M = mach(ST.rmach) ? ST.rmach : ST.machines[0].name; fillReserve();
   if (desk) body.append(h("div", { class: "rtop fullw" }, chipRow([["plan", "График"], ["log", "Журнал факта"]], ST.rmode, k => { ST.rmode = k; }), weekNav(W)));
@@ -5440,7 +5473,7 @@ function rplanBoss(body) {
       wr.length ? h("details", {}, h("summary", { class: "mut" }, "Замечания: " + wr.length), h("ul", { class: "lines" }, wr.map(([k, t]) => h("li", {}, k ? cellTitle(k) + ": " + t : t)))) : null)); }
   // владелец 22.12: без переключателей — смены, «Хватит ли кофе» и итог недели одной страницей, листается
   const more = () => { body.append(h("div", { class: "ph3" }, "Итог недели"), desk ? forecastBars(W) : weekPhone(W), h("div", { class: "ph3" }, "Хватит ли кофе"), desk ? coverTable() : coverPhone()); };
-  const opts = () => h("div", { class: "row ropt" }, isBatch(M) ? null : segRow([["", "По сортам"], ["client", "По клиентам"]], ST.rgroup || "", k => { ST.rgroup = k; }), isBatch(M) ? null : h("label", { class: "mut" }, h("input", { type: "checkbox", checked: !ST.reserveOff, onchange: e => { ST.reserveOff = !e.target.checked; render(); } }), " жарить вперёд в свободные батчи"));
+  const opts = () => h("div", { class: "row ropt" }, isBatch(M) ? null : segRow([["", "По сортам"], ["client", "По клиентам"]], ST.rgroup || "", k => { ST.rgroup = k; }), isBatch(M) ? null : h("label", { class: "mut" }, h("input", { type: "checkbox", checked: !ST.reserveOff, onchange: e => { ST.reserveOff = !e.target.checked; render(); } }), " жарить вперёд в свободные батчи"), look() === "new" && !isBatch(M) && isBoss() && crewPrev(W).put.length ? h("button", { class: "b s crwp", onclick: () => crewPrevSheet(W) }, "Люди как на прошлой неделе") : null);
   if (desk) { body.append(h("div", { class: "rbar" }, segRow(ST.machines.map(m => [m.name, m.name]), M, k => { ST.rmach = k; }), opts()));
     const th = h("thead", {}, h("tr", {}, h("th", {}, isBatch(M) ? "" : "Смена"), days.map(([t, d], i) => h("th", { class: d === TODAY ? "t" : null }, t + " " + fmtD(d) + (d === TODAY ? " · сегодня" : ""), i === days.length - 1 ? sunBtn(W) : null))));
     body.append(h("div", { class: "twrap" }, h("table", { class: "rp" + (days.length > 6 ? " d7" : "") }, th, h("tbody", {}, isBatch(M) ? h("tr", {}, h("th", {}, "Позиции"), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, posCol(M, d)))) : SHIFTS.map(([sh, t, tm], i) => h("tr", { class: i ? "shb" : null }, h("th", {}, t, h("small", {}, tm), h("small", {}, "до " + BESKA_CAP[sh] + " батчей")), days.map(([, d]) => h("td", { class: d === TODAY ? "t" : null }, shiftCol(M, d, sh)))))))));
@@ -5760,10 +5793,23 @@ VIEWS.zone = function (body) {
   if (WW.length) body.append(h("details", { class: "zwait fullw", open: ST.zwOpen ? true : null, ontoggle: e => { ST.zwOpen = e.target.open; } }, h("summary", {}, "Опт ещё собирают: " + WW.length + " · " + fmtKg(Math.round(WW.reduce((a, x) => a + x.p.need, 0))) + (WW.some(x => x.p.d < TODAY) ? ", из них просрочено " + WW.filter(x => x.p.d < TODAY).length : "")), h("div", { class: "ocard" }, WW.sort((a, b) => a.p.d.localeCompare(b.p.d)).map(x => { const r = zoneWsRow(x); r.querySelector(".zd small").textContent = fmtD(x.p.d) + " · " + x.c.name; return r; }))));
 };
 // черновик 23.12 (новый вид): «Пора заказать» — зерно и коробки, которых не хватит; строки сортов: полоса — запас против нужного, чёрточка — сколько нужно
+// 24.12 владелец «да»: заявка поставщику — готовый текст из «Пора заказать»; количество можно поправить. Сама никуда не уходит: директор копирует и отправляет
+function supplySheet(L, BA) {
+  const up = (v, k) => Math.ceil(v / k) * k;
+  const G = { green: L.filter(x => x.short > 0 || x.ps > 0).map(x => ({ on: true, n: x.g.name, u: "кг", q: up(x.short > 0 ? x.short : x.ps, 10), w: "не хватит " + fmtKg(x.short > 0 ? x.short : x.ps) })), box: BA.map(x => ({ on: true, n: "Коробка " + x.b.name.toLowerCase() + ", " + x.b.cap + " кг", u: "шт", q: Math.max(50, x.order, up(Math.max(0, x.need - x.b.left), 50)), w: "осталось " + fmtNum(x.b.left) + " шт" })) };
+  let k = G.green.length ? "green" : "box"; const box = h("div", { class: "stack" }), out = h("textarea", { rows: "5", "aria-label": "Текст заявки" });
+  const text = () => { const A = G[k].filter(x => x.on && x.q > 0); out.value = A.length ? "Добрый день! Просим поставить:\n" + A.map(x => "— " + x.n + ": " + fmtNum(x.q) + " " + x.u).join("\n") + "\nСообщите, пожалуйста, срок и цену." : ""; };
+  const draw = () => { box.replaceChildren(...[G.green.length && G.box.length ? h("div", { class: "seg2" }, [["green", "Зелёное зерно"], ["box", "Коробки"]].map(([v, t]) => h("button", { class: k === v ? "on" : "", onclick: () => { k = v; draw(); } }, t))) : null,
+    ...G[k].map(x => h("div", { class: "supr" }, h("label", {}, h("input", { type: "checkbox", checked: x.on, onchange: e => { x.on = e.target.checked; text(); } }), h("span", {}, h("b", {}, x.n), h("small", {}, x.w))), h("input", { class: "inl", type: "number", min: "0", step: x.u === "кг" ? "10" : "50", inputmode: "numeric", value: String(x.q), "aria-label": "Сколько: " + x.n, oninput: e => { x.q = parseFloat(e.target.value) || 0; text(); } }), h("small", {}, x.u)))].filter(Boolean)); text(); };
+  draw();
+  sheet("Заявка поставщику", [box, h("label", {}, "Текст заявки — можно поправить"), out],
+    close => [h("button", { class: "b", onclick: close }, "Закрыть"), h("button", { class: "b g", onclick: () => { if (!out.value.trim()) return warn("Отметьте, что заказать"); const ok_ = () => say("Заявка скопирована — вставьте её в сообщение поставщику"), no = () => { out.focus(); out.select(); warn("Не удалось скопировать: текст выделен, скопируйте его сами"); };
+      try { const pr = navigator.clipboard && navigator.clipboard.writeText(out.value); if (pr && pr.then) pr.then(() => { close(); ok_(); }, no); else no(); } catch (e) { no(); } } }, "Скопировать текст")]);
+}
 function orderStrip(L, BA) {
   const T = [...BA.map(x => ({ s: x.days <= 1 || x.short ? 0 : 1, t: "Коробка " + x.b.name.toLowerCase(), v: x.low ? "на " + x.days + " " + plural(x.days, "день", "дня", "дней") : "−" + fmtNum(x.need - x.b.left) + " шт", d: "осталось " + fmtNum(x.b.left) + " шт", go: () => boxPlanSheet(x.k) })),
     ...L.filter(x => x.short > 0 || x.ps > 0).map(x => ({ s: x.short > 0 ? 0 : 1, t: x.g.name, v: "−" + fmtKg(x.short > 0 ? x.short : x.ps), d: x.short > 0 ? "не хватит на заказы" : "не хватит на план обжарки", go: () => { ST.sortOpen = { kind: "green", name: gkey(x.g) }; render(); } }))].sort((a, b) => a.s - b.s);
-  return h("div", { class: "fullw ordw" }, v2h("Пора заказать", T.length, T.length ? "hot" : ""), T.length ? h("div", { class: "ords" }, T.map(x => h("button", { class: "ord s" + x.s, onclick: x.go }, h("span", {}, x.t), h("b", {}, x.v), h("small", {}, x.d)))) : h("div", { class: "pill ok" }, "Зерна и коробок хватает"));
+  return h("div", { class: "fullw ordw" }, h("div", { class: "row sp ordh" }, v2h("Пора заказать", T.length, T.length ? "hot" : ""), T.length ? h("button", { class: "b s", onclick: () => supplySheet(L, BA) }, "Заявка поставщику") : null), T.length ? h("div", { class: "ords" }, T.map(x => h("button", { class: "ord s" + x.s, onclick: x.go }, h("span", {}, x.t), h("b", {}, x.v), h("small", {}, x.d)))) : h("div", { class: "pill ok" }, "Зерна и коробок хватает"));
 }
 function needRow(n, sub, kg, need, cls, key, kind) {
   const m = Math.max(kg, need, 1);

@@ -700,6 +700,24 @@ await sc(b,'#сверка24 «Вовремя» у клиента одинако�
   const r=await ev(p,()=>{ST.role='boss';ST.tab='clients';ST.clPer='12w';const C=clientsAll();return Object.values(C).filter(c=>{const t=[...clientHistory(c).querySelectorAll('.clk div')].find(d=>/^Вовремя/.test(d.textContent)).querySelector('b').textContent.replace(/\D/g,''),z=cStat(c).ot;return z!=null&&String(z)!==t}).map(c=>c.name)});
   eq(r,[],'расходятся')});
 
+await sc(b,'#догнать24 Опт «как догнать»: долг и отгрузки по срокам, рабочие дни до дня перед отгрузкой; собрали всё — подсказки нет',async p=>{
+  const r=await ev(p,()=>{const c=WS()[0],K=wsCatch(c),miss=wsPicks(c).filter(x=>!x.ok).reduce((a,x)=>a+x.need-x.ready,0),X={late:K.late,sum:Math.abs(K.R[K.R.length-1].sum-miss)<3,n:K.R.slice(0,2).map(x=>x.n),day:K.R.slice(0,2).map(x=>x.day),top:K.top.day===Math.max(...K.R.map(x=>x.day))};
+    c.weeks.forEach(o=>c.lines.forEach(l=>{const v=o.plan[l.id]-wsDoneW(c,o,l);if(v>0)c.log.push({d:TODAY,wk:o.wk,line:l.id,kg:v,id:'t'})}));X.end=wsPicks(c).every(x=>x.ok)&&wsCatch(c).top===null&&wsCatch(c).late===0;return X});
+  eq(r,{late:4800,sum:true,n:[2,4],day:[5400,4200],top:true,end:true},'расчёт')});
+
+await sc(b,'#заявка24 Заявка поставщику: текст из «Пора заказать», количество и галочка меняют текст; склад и коробки не меняются',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.tab='store';ST.smode='stock';render();const st=()=>JSON.stringify([ST.green,ST.boxes]),s0=st(),X={};[...document.querySelectorAll('#screen button')].find(x=>x.textContent==='Заявка поставщику').click();
+    const sh=document.querySelector('.sheet'),T=()=>sh.querySelector('textarea').value.replace(/\s/g,' '),i=sh.querySelector('.supr input[type=number]'),n=sh.querySelector('.supr b').textContent;X.has=T().includes(n);i.value='1200';i.dispatchEvent(new Event('input'));X.q=T().includes(n+': 1 200 кг');const c=sh.querySelector('.supr input[type=checkbox]');c.click();X.off=!T().includes(n);
+    sh.querySelectorAll('.seg2 button')[1].click();X.box=/Коробка .* шт/.test(T())&&!T().includes(n);X.same=st()===s0;return X});
+  eq(r,{has:true,q:true,off:true,box:true,same:true},'заявка')});
+
+await sc(b,'#люди24 «Люди как на прошлой неделе»: только пустые смены; ночь и день подряд одному человеку не ставим; занятую смену не трогаем; прошедшие дни не меняются',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.tab='rplan';ST.rweek=1;const W=addDays(mondayOf(TODAY),7),R=roasters(),X={},k=(d,s)=>ckey('Беска',addDays(W,d),s);ST.crew[k(0,'day')]={roaster:R[1].id,asst:'Свой'};
+    render();const P=crewPrev(W);X.night=!P.put.some(x=>x.d===W&&x.sh==='night'&&x.roaster===R[1].id);crewPrevSheet(W);[...document.querySelectorAll('.sheet button')].pop().click();X.keep=ST.crew[k(0,'day')].asst==='Свой';X.put=P.put.length>0&&P.put.every(x=>shCrew('Беска',x.d,x.sh).roaster===x.roaster);
+    X.row=[0,1,2,3,4,5].every(i=>{const g=(d,s)=>shCrew('Беска',addDays(W,d),s);return ['roaster','asst'].every(f=>!g(i,'day')[f]||(g(i,'day')[f]!==g(i,'night')[f]&&g(i,'day')[f]!==g(i-1,'night')[f]))});X.again=crewPrev(W).put.length;
+    X.past=crewPrev(mondayOf(TODAY)).put.every(x=>x.d>=TODAY);return X});
+  eq({...r,again:0},{night:true,keep:true,put:true,row:true,again:0,past:true},'люди');ok(r.again===0,'после постановки остались пустые: '+r.again)});
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};
