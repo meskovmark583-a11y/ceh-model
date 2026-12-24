@@ -1482,7 +1482,7 @@ body:not(.desk) #screen .sheet .seg2{flex-wrap:wrap}body:not(.desk) #screen .she
 #screen table.rp .stack>.rc:not(.empty){height:auto;min-height:0;padding-bottom:8px}#screen .ropt label{display:inline-flex;align-items:center;gap:7px}
 #screen .nony{display:flex;flex-direction:row;gap:18px;align-items:center;padding:22px 24px;max-width:680px}#screen .nony .bean svg{width:52px;height:52px}#screen .nony b{display:block;font-size:16px}#screen .nony small{display:block;color:var(--dim);font-size:13.5px;line-height:1.45;margin-top:3px}
 .desk #screen .fcw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}.desk #screen .fcw .fcr{border:0;padding:2px 0 6px}.desk #screen .fcw .fcl{grid-column:1/-1}
-body:not(.desk) #screen .brand b{font-size:17px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body:not(.desk) #screen .app-top.slim{gap:9px}body:not(.desk) #screen .app-top.slim .brand{flex:1 1 0;gap:8px}body:not(.desk) #screen .app-top.slim .who{flex:none}
+body:not(.desk) #screen .brand b{font-size:17px;min-width:0;overflow-wrap:anywhere}
 /* 24.12: открытые подробности */
 #screen .clhl{background:var(--card);border-radius:10px;padding:4px 16px}#screen .clhl>div{border-color:#E6EBDA;grid-template-columns:58px 70px auto;justify-content:start;padding:5px 0}#screen .clhl .pill{padding:2px 8px;font-size:12px}.desk #screen .clhl{display:block;columns:3;column-gap:32px;column-rule:1px solid #E6EBDA}.desk #screen .clhl>div{break-inside:avoid}
 #screen th.rn{text-align:right}
@@ -3410,7 +3410,7 @@ function buySheet(kind, name, both) {
   const tells = () => { Z.rows.forEach(r => { const [t, bad] = r.l.tell(r.on ? r.v : 0, Z.eta); r.out.textContent = t; r.out.className = "buyo" + (bad ? " bad" : ""); r.chips.forEach(([c, v]) => { const on = r.on && v === r.v; c.className = "chip" + (on ? " on" : ""); c.setAttribute("aria-pressed", String(on)); }); if (r.chk) r.chk.checked = r.on; });
     if (Z.own == null) txt.value = picked().length ? buyText(Z.kd, picked(), Z.eta) : ""; else txt.value = Z.own; };
   const date = h("input", { type: "date", class: "inl", min: TODAY, "aria-label": "Когда привезти", onchange: () => { if (date.value) { Z.eta = date.value; tells(); } } });
-  const row = r => { r.out = h("small", { class: "buyo" }); r.inp = h("input", { class: "inl", type: "number", min: "0", step: "1", inputmode: "numeric", value: r.v ? String(r.v) : "", placeholder: "0", "aria-label": r.l.n + ", сколько", oninput: () => { r.v = Math.max(0, Math.round(num(r.inp.value) || 0)); r.on = r.v > 0; tells(); } });
+  const row = r => { r.out = h("small", { class: "buyo" }); r.inp = h("input", { class: "inl", type: "number", min: "0", step: Z.kd === "green" ? "100" : "50", inputmode: "numeric", value: r.v ? String(r.v) : "", placeholder: "0", "aria-label": r.l.n + ", сколько", oninput: () => { r.v = Math.max(0, Math.round(num(r.inp.value) || 0)); r.on = r.v > 0; tells(); } });
     r.chips = r.l.opts.map(([t, v]) => [h("button", { class: "chip", onclick: () => { r.v = v; r.on = true; r.inp.value = v; tells(); } }, t + " " + fmtNum(v)), v]); r.chk = Z.rows.length > 1 ? h("input", { type: "checkbox", onchange: e => { r.on = e.target.checked; tells(); } }) : null;
     return h("div", { class: "buyr supr" }, h("div", { class: "row sp" }, h("label", { class: "buyn" }, r.chk, h("b", {}, r.l.n)), h("small", { class: "mut" }, r.l.sub)), h("div", { class: "buyq" }, r.inp, h("span", {}, buyUnit(Z.kd).trim()), h("div", { class: "chips" }, r.chips.map(x => x[0]))), r.out); };
   const send = () => { to.value = SUP()[Z.sup].to; to.style.display = Z.way === "copy" ? "none" : ""; snd.replaceChildren(
@@ -3614,9 +3614,9 @@ function wsRecipesSheet(c) {
 }
 // кабинет оптового клиента: директор — из «Клиентов» (на весь экран), фасовщик — во вкладке «Опт»
 // черновик 23.12 (новый вид, директор и менеджер): кабинет опта — сверху что горит, недели одной лентой, ниже две колонки; блоки и кнопки те же, только переставлены
-// 24.12 владелец «да»: сколько фасовать в день, чтобы успеть к каждой отгрузке вместе с долгом. Рабочие дни — с сегодняшнего до дня перед отгрузкой (Пн–Пт)
+// 24.12 владелец «да»: сколько фасовать в день, чтобы успеть к каждой отгрузке вместе с долгом. Уточнил 24.12: фасуют с понедельника по воскресенье, день отгрузки тоже считается
 function wsCatch(c) {
-  const wd = d => { let n = 0; for (let x = TODAY; x < d; x = addDays(x, 1)) if (wdOf(x) < 5) n++; return Math.max(1, n); }, avg = wsAvg(c); let sum = 0, done = null;
+  const wd = d => { let n = 0; for (let x = TODAY; x <= d; x = addDays(x, 1)) n++; return Math.max(1, n); }, avg = wsAvg(c); let sum = 0, done = null;
   const P = wsPicks(c).filter(p => !p.ok), late = Math.round(P.filter(p => p.d < TODAY).reduce((a, p) => a + p.need - p.ready, 0)); sum = late;
   const R = P.filter(p => p.d >= TODAY).map(p => { sum += Math.round(p.need - p.ready); const n = wd(p.d); return { d: p.d, sum, n, day: Math.ceil(sum / n / 10) * 10 }; });
   R.forEach((x, i) => { if (!done && avg && x.sum <= avg * x.n) done = x.d; });   // первая отгрузка, к которой обычным темпом успеваем вместе с долгом
@@ -3626,7 +3626,7 @@ function wsCatchSheet(c) { const K = wsCatch(c);
   sheet("Как догнать · " + c.name, [h("div", { class: "clk" }, [["Долг", fmtKg(K.late)], ["Обычно за день", fmtKg(K.avg)], ["Нужно в день", K.top ? fmtKg(K.top.day) : "—"]].map(([a, v]) => h("div", {}, h("small", {}, a), h("b", {}, v)))),
     h("div", { class: "wshl ctch" }, ["К отгрузке", "собрать с долгом", "дней", "в день"].map((t, i) => h("span", { class: "wshh" + (i ? " n" : "") }, t)), K.R.map(x => [h("span", {}, dayName(x.d).slice(0, 2) + " " + fmtD(x.d)), h("span", { class: "n" }, fmtKg(x.sum)), h("span", { class: "n" }, String(x.n)), h("b", { class: "n" + (x.day > K.avg ? " wsdue" : "") }, fmtKg(x.day))])),
     h("div", { class: "reqbox" }, K.done ? "Обычным темпом догоните к отгрузке " + dayName(K.done).slice(0, 2) + " " + fmtD(K.done) + ", до неё отгрузки будут опаздывать." : "Обычным темпом к этим отгрузкам не догнать: нужны дополнительные смены или перенос с клиентом."),
-    h("div", { class: "mut" }, "Рабочие дни — Пн–Пт с сегодняшнего, до дня перед отгрузкой. Обычный темп — среднее за прошлые 10 рабочих дней.")],
+    h("div", { class: "mut" }, "Дни — с сегодняшнего по день отгрузки, вместе с выходными. Если в воскресенье не фасуете, в остальные дни нужно больше. Обычный темп — среднее за прошлые 10 рабочих дней.")],
     close => [h("button", { class: "b", onclick: close }, "Закрыть")]); }
 function wsBoard(el, c) {
   const q = x => el.querySelector(":scope>" + x), hd = [...el.querySelectorAll(":scope>.ph3")], L = h("div", { class: "stack" }), R = h("div", { class: "stack" }), wk = q(".wswks"), duo = q(".wsduo"), G = wsGrain(c), P = wsPicks(c).filter(p => !p.ok && p.d < TODAY), nx = wsPicks(c).find(p => p.d >= TODAY);
