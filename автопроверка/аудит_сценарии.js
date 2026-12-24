@@ -700,16 +700,20 @@ await sc(b,'#сверка24 «Вовремя» у клиента одинако�
   const r=await ev(p,()=>{ST.role='boss';ST.tab='clients';ST.clPer='12w';const C=clientsAll();return Object.values(C).filter(c=>{const t=[...clientHistory(c).querySelectorAll('.clk div')].find(d=>/^Вовремя/.test(d.textContent)).querySelector('b').textContent.replace(/\D/g,''),z=cStat(c).ot;return z!=null&&String(z)!==t}).map(c=>c.name)});
   eq(r,[],'расходятся')});
 
-await sc(b,'#догнать24 Опт «как догнать»: долг и отгрузки по срокам, рабочие дни до дня перед отгрузкой; собрали всё — подсказки нет',async p=>{
+await sc(b,'#привет24 Приветствие утром, днём, вечером и ночью помещается на узком телефоне',async p=>{
+  await p.setViewportSize({width:320,height:700});const r=await ev(p,()=>{ST.role='boss';ST.device='phone';ST.look='new';const g=Date.prototype.getHours,bad=[];[8,14,20,2].forEach(h=>{Date.prototype.getHours=()=>h;['sum','list','rplan','store'].forEach(t=>{ST.tab=t;render();const s=document.getElementById('screen');if(s.scrollWidth>s.clientWidth+1)bad.push(h+' '+t)})});Date.prototype.getHours=g;return bad});
+  eq(r,[],'не помещается')});
+
+await sc(b,'#догнать24 Опт «как догнать»: долг и отгрузки по срокам, дни Пн–Вс вместе с днём отгрузки; собрали всё — подсказки нет',async p=>{
   const r=await ev(p,()=>{const c=WS()[0],K=wsCatch(c),miss=wsPicks(c).filter(x=>!x.ok).reduce((a,x)=>a+x.need-x.ready,0),X={late:K.late,sum:Math.abs(K.R[K.R.length-1].sum-miss)<3,n:K.R.slice(0,2).map(x=>x.n),day:K.R.slice(0,2).map(x=>x.day),top:K.top.day===Math.max(...K.R.map(x=>x.day))};
     c.weeks.forEach(o=>c.lines.forEach(l=>{const v=o.plan[l.id]-wsDoneW(c,o,l);if(v>0)c.log.push({d:TODAY,wk:o.wk,line:l.id,kg:v,id:'t'})}));X.end=wsPicks(c).every(x=>x.ok)&&wsCatch(c).top===null&&wsCatch(c).late===0;return X});
-  eq(r,{late:4800,sum:true,n:[2,4],day:[5400,4200],top:true,end:true},'расчёт')});
+  eq(r,{late:4800,sum:true,n:[3,5],day:[3600,3360],top:true,end:true},'расчёт')});
 
 await sc(b,'#заявка24 Заявка поставщику: текст из «Пора заказать», количество и галочка меняют текст; склад и коробки не меняются',async p=>{
   const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.tab='store';ST.smode='stock';render();const st=()=>JSON.stringify([ST.green,ST.boxes]),s0=st(),X={};[...document.querySelectorAll('#screen button')].find(x=>x.textContent==='Заявка поставщику').click();
-    const sh=document.querySelector('.sheet'),T=()=>sh.querySelector('textarea').value.replace(/\s/g,' '),i=sh.querySelector('.supr input[type=number]'),n=sh.querySelector('.supr b').textContent;X.has=T().includes(n);i.value='1200';i.dispatchEvent(new Event('input'));X.q=T().includes(n+': 1 200 кг');const c=sh.querySelector('.supr input[type=checkbox]');c.click();X.off=!T().includes(n);
+    const sh=document.querySelector('.sheet'),T=()=>sh.querySelector('textarea').value.replace(/\s/g,' '),i=sh.querySelector('.supr input[type=number]'),n=sh.querySelector('.supr b').textContent;X.has=T().includes(n);X.r100=[...sh.querySelectorAll('.supr input[type=number]')].every(x=>+x.value%100===0);i.value='1200';i.dispatchEvent(new Event('input'));X.q=T().includes(n+': 1 200 кг');const c=sh.querySelector('.supr input[type=checkbox]');c.click();X.off=!T().includes(n);
     sh.querySelectorAll('.seg2 button')[1].click();X.box=/Коробка .* шт/.test(T())&&!T().includes(n);X.same=st()===s0;return X});
-  eq(r,{has:true,q:true,off:true,box:true,same:true},'заявка')});
+  eq(r,{has:true,r100:true,q:true,off:true,box:true,same:true},'заявка')});
 
 await sc(b,'#люди24 «Люди как на прошлой неделе»: только пустые смены; ночь и день подряд одному человеку не ставим; занятую смену не трогаем; прошедшие дни не меняются',async p=>{
   const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.tab='rplan';ST.rweek=1;const W=addDays(mondayOf(TODAY),7),R=roasters(),X={},k=(d,s)=>ckey('Беска',addDays(W,d),s);ST.crew[k(0,'day')]={roaster:R[1].id,asst:'Свой'};
