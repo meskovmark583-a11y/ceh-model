@@ -704,6 +704,14 @@ await sc(b,'#привет24 Приветствие утром, днём, веч�
   await p.setViewportSize({width:320,height:700});const r=await ev(p,()=>{ST.role='boss';ST.device='phone';ST.look='new';const g=Date.prototype.getHours,bad=[];[8,14,20,2].forEach(h=>{Date.prototype.getHours=()=>h;['sum','list','rplan','store'].forEach(t=>{ST.tab=t;render();const s=document.getElementById('screen');if(s.scrollWidth>s.clientWidth+1)bad.push(h+' '+t)})});Date.prototype.getHours=g;return bad});
   eq(r,[],'не помещается')});
 
+await sc(b,'#неделя24 «Хватит ли кофе» за следующую неделю: будет к её началу = остаток конца этой недели, дни недели свои, обжарка и заказы считаются один раз; прошлая неделя — без таблицы',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';const W=mondayOf(TODAY),N=addDays(W,7),X={},n='Бразилия Сантос',f=(w,x)=>coverByDay(w).find(r=>r.name===x);const now=JSON.stringify(coverByDay()),o=ST.orders.find(x=>['label','pack'].includes(x.stage)&&needLeft(x)[n]>0),kg=needLeft(o)[n],end=f(null,n).cells.slice(-1)[0].bal;
+    X.same=JSON.stringify(coverByDay(W))===now;X.start=f(N,n).stock===end;X.days=f(N,n).cells.map(c=>c.d).join()===[0,1,2,3,4,5].map(i=>addDays(N,i)).join();
+    const s0=o.ship;o.ship=addDays(N,2);const a=f(N,n);X.need=a.cells.map(c=>c.day).join()===[0,0,Math.round(kg),0,0,0].join();X.st=Math.abs(a.stock-end-kg)<=1;X.bal=Math.abs(a.cells[5].bal-end)<=1;o.ship=addDays(N,-1);X.sun=Math.abs(f(N,n).cells[0].bal-end)<=1;o.ship=s0;
+    const k=ckey('Беска',addDays(N,1),'p7');ST.plan[k]={prod:n,batches:2,batchKg:100,shift:'day'};const b2=f(N,n);X.arr=b2.cells[1].arr>0&&b2.cells.filter(c=>c.arr).length===1&&Math.abs(b2.cells[5].bal-end-b2.cells[1].arr)<=1;delete ST.plan[k];
+    ST.tab='rplan';ST.rmode='plan';const has=w=>{ST.rweek=w;render();return /Хватит ли кофе/i.test(document.getElementById('screen').innerText)};X.tab=[has(-1),has(0),has(1)];return X});
+  eq(r,{same:true,start:true,days:true,need:true,st:true,bal:true,sun:true,arr:true,tab:[false,true,true]},'неделя')});
+
 await sc(b,'#догнать24 Опт «как догнать»: долг и отгрузки по срокам, дни Пн–Вс вместе с днём отгрузки; собрали всё — подсказки нет',async p=>{
   const r=await ev(p,()=>{const c=WS()[0],K=wsCatch(c),miss=wsPicks(c).filter(x=>!x.ok).reduce((a,x)=>a+x.need-x.ready,0),X={late:K.late,sum:Math.abs(K.R[K.R.length-1].sum-miss)<3,n:K.R.slice(0,2).map(x=>x.n),day:K.R.slice(0,2).map(x=>x.day),top:K.top.day===Math.max(...K.R.map(x=>x.day))};
     c.weeks.forEach(o=>c.lines.forEach(l=>{const v=o.plan[l.id]-wsDoneW(c,o,l);if(v>0)c.log.push({d:TODAY,wk:o.wk,line:l.id,kg:v,id:'t'})}));X.end=wsPicks(c).every(x=>x.ok)&&wsCatch(c).top===null&&wsCatch(c).late===0;return X});
