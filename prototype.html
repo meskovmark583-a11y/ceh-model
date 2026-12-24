@@ -33,9 +33,11 @@ header.top{margin-bottom:14px}
 header.top h1{font-size:24px}
 .hint{font-size:13px;color:var(--mut)}
 .layout{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.phone{width:100%}.pult{order:-1}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.phone{width:100%}
+  /* владелец 24.12: с телефона сразу экран, а не пульт; к выбору роли — ссылка сверху */
+  header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap}header.top h1{font-size:17px;margin:0}header.top .hint{display:none}header.top .topult{display:inline-flex;align-items:center;min-height:44px}}
 /* пульт */
-.pult{display:flex;flex-direction:column;gap:12px}
+.pult{display:flex;flex-direction:column;gap:12px}.topult{display:none;color:inherit;font-weight:600;font-size:14px;white-space:nowrap}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .box h3{font-size:16px}
 .roles{display:flex;flex-wrap:wrap;gap:6px}
@@ -797,7 +799,7 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sunb{all:unset;box-sizing:border-box;cursor:pointer;float:right;font:600 12px/1 var(--font-body);color:#6F4232;border:1px dashed currentColor;border-radius:6px;padding:4px 7px;opacity:.8}.sunb:hover,.sunb:focus-visible{opacity:1;background:#fff}.sunb:focus-visible{outline:2px solid currentColor}
 .dsel .sunb{float:none;align-self:stretch;display:grid;place-items:center;padding:0 5px;flex:0 0 auto}
 </style>
-<style id="look-old">
+<style id="look-old" media="not all">
 /* ===== 22.12-в: оформление «эспрессо» (выбор владельца), расписание и диаграммы ===== */
 
 #screen{background:#F3F5F5;color:#14181A}
@@ -956,7 +958,7 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* узкий экран компьютера: названия переносятся — блоки чуть выше, чтобы текст не резался */
 @media (min-width:760px) and (max-width:1279px){#screen table.rp .rc.pb{height:60px!important;min-height:60px}#screen table.rp .shw{height:46px}#screen table.rp .rc.pb small{padding-right:0;white-space:normal}}
 </style>
-<style id="look-new" media="not all">
+<style id="look-new">
 /* ===== 22.12-в: оформление «Обжарка». Смысл цвета: сырое — зеленоватое, обжаренное — тёмное; красный только для беды ===== */
 #screen{--ink:#21140E;--roast:#3B2318;--frame:#24160F;--sheet:#E3E8DA;--card:#FBFCF7;--rule:#D2D9C5;--bean:#C3D08C;--track:#DCE2C6;--gold:#E3BF62;--dim:#5F6655;--red:#CE2F27;
   --acc:var(--roast);--mut:var(--dim);--line:var(--rule);--panel:var(--card);background:var(--frame);color:var(--ink)}
@@ -1494,6 +1496,7 @@ body:not(.desk) #screen .brand b{font-size:17px;white-space:nowrap}
 <div class="wrap">
   <header class="top">
     <h1>Прототип интерфейса цеха</h1>
+    <a class="topult" href="#pult">Роль и вид ↓</a>
     <div class="hint">Кликабельный макет на выдуманных данных. Роль выбирается внизу страницы, в блоке «Чей экран смотрим». Пройдите один заказ от менеджера до отгрузки, а неудобное передайте тому, кто прислал ссылку.</div>
   </header>
   <div class="layout">
@@ -1738,7 +1741,7 @@ const RV = key => ((ST.view.roles || {})[ST.role] || ALLON)[key];
 
 /* ============================================================ состояние */
 const CATALOG0 = Object.fromEntries(Object.values(P).map(n => [n, null]));
-let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], shifts: [], notes: [], view: clone(DEFAULT_VIEW), role: "packer", tab: "tasks", day: TODAY, toast: "", staff: STAFF0(), crews: {}, pinTries: 0, locks: {}, raw: RAW0() };
+let ST = { catalog: clone(CATALOG0), device: window.innerWidth >= 1100 ? "desk" : "phone", orders: seed(), questions: [], grain: [], shifts: [], notes: [], view: clone(DEFAULT_VIEW), role: "boss", tab: "sum", day: TODAY, toast: "", staff: STAFF0(), crews: {}, pinTries: 0, locks: {}, raw: RAW0() };
 let doc = null, mode = "pending", dirty = false, saveTimer = null, saving = false;
 
 const roleName = r => (ROLES.find(x => x[0] === r) || [])[1] || r;
@@ -4714,16 +4717,17 @@ function onShift() {
   return h("div", { class: "fullw" }, v2h("Сегодня в смене"), h("button", { class: "ocard shft", onclick: () => { ST.tab = "staff"; ST.detail = null; ST.empl = null; render(); } }, R.map(([t, P]) => { const N = P.filter(Boolean).map(f); return h("span", {}, h("small", {}, t), N.length ? h("b", {}, N.join(", ")) : h("b", { class: "no" }, "никого")); })));
 }
 // владелец 22.12: в прототипе два вида рядом — «Старый» и «Новый»; кнопки и данные одни и те же, меняется только оформление
-function look() { return ST.look || "old"; }
-function setLook(k) { ST.look = k === "new" ? "new" : "old"; const o = document.getElementById("look-old"), n = document.getElementById("look-new"); o.media = ST.look === "old" ? "all" : "not all"; n.media = ST.look === "new" ? "all" : "not all"; }
-function initLook() { let k = null; try { k = localStorage.getItem("tcs-look"); } catch (e) { /* без хранилища — старый вид */ } setLook(k); }
+// владелец 24.12: по ссылке сразу новый вид и экран директора; старый — кнопкой «Старый» в пульте, выбор запоминается (ключ новый: прежний выбор «Старый» не мешает)
+function look() { return ST.look || "new"; }
+function setLook(k) { ST.look = k === "old" ? "old" : "new"; const o = document.getElementById("look-old"), n = document.getElementById("look-new"); o.media = ST.look === "old" ? "all" : "not all"; n.media = ST.look === "new" ? "all" : "not all"; }
+function initLook() { let k = null; try { k = localStorage.getItem("tcs-look2"); } catch (e) { /* без хранилища — новый вид */ } setLook(k); }
 function renderPult() {
   const p = document.getElementById("pult");
   const roles = h("div", { class: "roles" }, ROLES.filter(([k]) => k !== "assistant").map(([k, t]) => h("button", { "aria-pressed": String(ST.role === k), onclick: () => { ST.role = k; ST.open = null; ST.detail = null; ST.empl = null; ST.tab = tabsFor(k)[0][0]; render(); } }, t)));
   const toggle = (key, text) => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: RV(key), onchange: e => { (ST.view.roles[ST.role] = ST.view.roles[ST.role] || { ...ALLON })[key] = e.target.checked; touch(); render(); } }), text);
   const size = h("div", { class: "seg" }, [["normal", "Обычные"], ["big", "Крупные"], ["huge", "Для перчаток"]].map(([k, t]) => h("button", { "aria-pressed": String(ST.view.big === k), onclick: () => { ST.view.big = k; touch(); render(); } }, t)));
   p.replaceChildren(
-    h("div", { class: "box" }, h("h3", {}, "Где смотрим"), h("div", { class: "hint" }, "На широком экране компьютера включается сам. Переключить можно здесь."), h("div", { class: "seg" }, [["phone", "Телефон"], ["desk", "Компьютер"]].map(([k, t]) => h("button", { "aria-pressed": String((ST.device || "phone") === k), onclick: () => { ST.device = k; render(); } }, t))), h("h3", {}, "Какой вид"), h("div", { class: "seg" }, [["old", "Старый"], ["new", "Новый"]].map(([k, t]) => h("button", { "aria-pressed": String(look() === k), onclick: () => { setLook(k); try { localStorage.setItem("tcs-look", k); } catch (e) { /* запомнить негде */ } render(); } }, t))), h("h3", {}, "Чей экран смотрим"), roles, h("div", { class: "hint" }, "Сегодня в макете " + fmtD(TODAY) + ".2026. Заказы и имена выдуманные.")),
+    h("div", { class: "box" }, h("h3", {}, "Где смотрим"), h("div", { class: "hint" }, "На широком экране компьютера включается сам. Переключить можно здесь."), h("div", { class: "seg" }, [["phone", "Телефон"], ["desk", "Компьютер"]].map(([k, t]) => h("button", { "aria-pressed": String((ST.device || "phone") === k), onclick: () => { ST.device = k; render(); } }, t))), h("h3", {}, "Какой вид"), h("div", { class: "seg" }, [["old", "Старый"], ["new", "Новый"]].map(([k, t]) => h("button", { "aria-pressed": String(look() === k), onclick: () => { setLook(k); try { localStorage.setItem("tcs-look2", k); } catch (e) { /* запомнить негде */ } render(); } }, t))), h("h3", {}, "Чей экран смотрим"), roles, h("div", { class: "hint" }, "Сегодня в макете " + fmtD(TODAY) + ".2026. Заказы и имена выдуманные.")),
     h("div", { class: "box" }, h("h3", {}, "Что показывать на карточке: " + roleName(ST.role)), h("div", { class: "hint" }, "Настройка отдельная для каждой роли."), toggle("admit", "Допуск «Грузим / Не грузим»"), toggle("cz", "Честный знак"), toggle("base", "База (Луна / Троица)"), toggle("fields", "Коробки и пачки"), toggle("reqs", "Требования клиента"), toggle("deliv", "Способ доставки и адрес"), toggle("created", "Дата создания"),
       h("h3", {}, "Размер кнопок"), size),
     h("div", { class: "box" }, h("button", { class: "btn", onclick: () => pinSheet() }, "Показать вход по ПИН-коду"), h("button", { class: "btn", onclick: () => { ST.orders = seed(); Object.assign(ST, ROASTSEED()); ST.ws = null; ST.boxes = null; ST.earn = null; ST.paid = null; ST.pay = null; ST.sched = null; ST.crews = {}; ST.staff = STAFF0(); ST.crews = {}; ST.pinTries = 0; ST.locks = {}; ST.raw = RAW0(); seedUsed(); ST.empl = null; ST.questions = []; ST.grain = []; ST.day = TODAY; ST.last1c = null; docSeq = 111; render(); } }, "Начать день заново (демо-заказы)")));
