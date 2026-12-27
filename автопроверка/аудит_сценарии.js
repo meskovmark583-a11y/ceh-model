@@ -788,5 +788,9 @@ await sc(b,'#заметка27 Заметка при сдаче сборки ви
     ST.role='manager';ST.detail=o.id;render();const t=document.getElementById('screen').innerText;X.card=[/Сборка: коробка мятая/.test(t),/Отгрузка: 3 паллеты/.test(t)];const q=ST.orders.find(x=>x.stage==='ship'&&x!==o&&!x.note);ST.role='loader';shipSheet(q);B(/^Подтвердить/).click();X.none=[q.stage,q.note||null];return X});
   eq(r,{st:'ship',see:true,card:[true,true],none:['done',null]},'заметки')});
 
+await sc(b,'#оплатакг27 «Оплата труда на 1 кг» равна итогу «Зарплаты» за ту же неделю, делённому на нафасованное',async p=>{
+  const r=await ev(p,()=>{const w=addDays(mondayOf(TODAY),-7),e=addDays(w,6);ST.role='boss';ST.look='new';ST.tab='rep';ST.repTab='main';render();const kg=EARN().filter(x=>x.kind==='pack'&&x.d>=w&&x.d<=e).reduce((a,x)=>a+x.qty,0),all=payRows(w,e).reduce((a,x)=>a+x.total,0),c=[...document.querySelectorAll('.kpc')].find(x=>/Оплата труда/.test(x.textContent));return [parseFloat(c.querySelector('.kpn').textContent.replace(',','.')),Math.round(all/Math.round(kg)*10)/10]});
+  eq(r,[26.8,26.8],'₽ на кг')},1366);
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
