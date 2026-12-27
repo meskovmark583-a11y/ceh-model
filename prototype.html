@@ -1968,13 +1968,13 @@ function doneSheet(o) {
   const st = STAGES.find(s => s.code === o.stage);
   const nxt = stageIdx(st.code) + 1 < STAGES.length ? STAGES[stageIdx(st.code) + 1].title : "Готово";
   if (st.code === "ship") return shipSheet(o);
-  const docsChk = h("input", { type: "checkbox", checked: !!o.docs, style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
+  const docsChk = h("input", { type: "checkbox", checked: !!o.packDocs, style: "width:20px;height:20px;min-height:0;padding:0;flex:none" });
   const ins = st.fields.map(f => ({ f, el: h("input", { type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "0", value: (o.f[st.code] || {})[f.code] || "" }) }));
   sheet("№ " + o.doc + " · " + st.title, [effects(st.code === "pack" ? "pack" : "label", o), ...(st.code === "pack" || st.code === "label" ? [crewChips(st.code === "pack" ? "packer" : "labeler")] : []), h("div", { class: "mut" }, o.customer + " · " + o.lines.map(lineText).join("; ")), h("div", { class: "reqbox" }, "После подтверждения заказ уйдёт на этап «" + nxt + "». Проверьте цифры."), ...ins.flatMap(x => [h("label", {}, x.f.title), x.el]), ...(st.code === "pack" ? [h("label", { class: "row" }, docsChk, " Отгрузочные документы сделаны")] : []), h("label", {}, "Заметка (необязательно)"), h("textarea", { placeholder: "Если что-то не так — напишите" })],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b", onclick: () => { close(); partialSheet(o); } }, "Частично…"), h("button", { class: "b g", onclick: () => { if (moved_(o, st.code)) return; const v = {}; ins.forEach(x => { if (x.el.value) v[x.f.code] = x.el.value; });
       const plan = planPcs(o), fact = v.pcs != null ? parseFloat(String(v.pcs).replace(",", ".")) : null;
       if (st.code === "pack" && fact != null && Math.abs(fact - plan) > TOL_KG + 1e-9) { close(); return diffSheet(o, v, plan, fact, nxt); }
-      if (st.code === "pack") o.docs = docsChk.checked;
+      if (st.code === "pack") o.packDocs = docsChk.checked;   // 27.12: o.docs — дата правки документов в 1С, это другое
       const go = () => { o.diff = null; markDone(o, v); say("Отмечено ✓"); }; if (st.code === "pack") { close(); return overStock(o, needLeft(o), go); }
       const nl = o.lines.reduce((a, l) => a + (l[2] === "шт" && !isKraft(l[0]) ? +l[1] || 0 : 0), 0), pk_ = v.packs != null ? parseFloat(String(v.packs).replace(",", ".")) : null;
       if (st.code === "label" && pk_ != null && pk_ !== nl) return askSure("По заказу клеим " + fmtNum(nl) + " пачек, вы вписали " + fmtNum(pk_) + ".", () => { if (moved_(o, st.code)) return; close(); go(); });
@@ -2502,7 +2502,7 @@ const VIEWS_DETAIL = function (body) {
   if (isMgr()) body.append(h("button", { class: "b g odedit", onclick: () => editSheet(o) }, "Изменить заказ"));
   if (isMgr() && ["pack", "ship", "done"].includes(o.stage) && !o.lines0) body.append(h("button", { class: "b odedit", onclick: () => returnSheet(o) }, "Вернуть на этап…"));
   const vals = Object.entries(o.f).flatMap(([sc, fs]) => Object.entries(fs).map(([k, v]) => ((STAGES.find(x => x.code === sc) || { fields: [] }).fields.find(x => x.code === k) || {}).title + ": " + v)).filter(x => !x.startsWith("undefined"));
-  const more = [["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.docs ? "сделаны" : "не отмечены"]];
+  const more = [["Создан", o.created ? fmtD(o.created) : "—"], ["Честный знак", o.cz ? "да" : "нет"], ["Отгрузочные документы", o.packDocs ? "сделаны" : "не отмечены"]];
   body.append(h("details", { class: "odmore" }, h("summary", {}, "Подробнее: сырьё, состав по сортам, история"),
     h("div", { class: "ocard" }, more.map(r => h("div", { class: "odrow" }, h("span", { class: "mut" }, r[0]), h("b", {}, r[1])))),
     h("div", { class: "ph3" }, "Состав и объём по сортам"), h("div", { class: "ocard" },

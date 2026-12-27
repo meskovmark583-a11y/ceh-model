@@ -770,5 +770,9 @@ await sc(b,'#решить27 «Решить» у директора: в откр�
     ST.role='labeler';render();X.work=!!B(/Решено: вернуть/);ST.role='boss';ST.tab='sum';ST.detail=o.id;render();B(/Решено: вернуть в работу/).click();X.end=[o.problem,o.hold,!!o.resolution,decisions().some(d=>d.b==='Решить'&&/3420/.test(d.t))];return X});
   eq(r,{open:true,btn:[true,true,true],work:false,end:[null,false,true,false]},'решение')},1366);
 
+await sc(b,'#документы27 Фасовщик отметил «Отгрузочные документы сделаны» → уехал → карточка открывается, менеджеру видно, что документы в 1С ещё не изменены',async p=>{
+  const r=await ev(p,()=>{const X={},o=ST.orders.find(x=>x.doc.endsWith('3355'));ST.role='packer';o.taker='packer';o.lines.forEach((l,i)=>okLine(o,i,true));doneSheet(o);document.querySelector('.sheet input[type=checkbox]').checked=true;[...document.querySelectorAll('.sheet button')].find(b=>/^Подтвердить/.test(b.textContent)).click();const w=[...document.querySelectorAll('.sheet button')].find(b=>/Всё равно|Собрал|Да/.test(b.textContent));if(w&&o.stage==='pack')w.click();document.querySelectorAll('.ov').forEach(x=>x.remove());X.pd=[o.stage,o.packDocs];ST.role='loader';shipSheet(o);[...document.querySelectorAll('.sheet button')].find(b=>b.textContent==='Подтвердить').click();document.querySelectorAll('.ov').forEach(x=>x.remove());ST.role='manager';ST.tab='list';ST.detail=o.id;render();const t=document.getElementById('screen').innerText;X.t=[/3355/.test(t),[...document.querySelectorAll('#screen button')].some(b=>/^Документы изменены в 1С$/.test(b.textContent))];ST.detail=null;ST.lmode='gantt';render();X.g=/3355/.test(document.getElementById('screen').textContent);return X});
+  eq(r,{pd:['ship',true],t:[true,true],g:true},'карточка')},1366);
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
