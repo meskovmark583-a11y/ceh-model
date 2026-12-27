@@ -765,5 +765,10 @@ await sc(b,'#чужоезерно27 Нашу обжарку списать с з
     document.querySelectorAll('.ov').forEach(x=>x.remove());batchFactSheet(k);const J=[...top().querySelectorAll('input[type=number]')];[2,200,164].forEach((v,i)=>{J[i].value=v});B('Записать').click();X.calm=ST.plan[k].fact.n;return X});
   eq(r,{first:'Бразилия Сантос',grp:'Зерно клиентов',q1:true,no:[true,true],q2:true,no2:true,yes:[600,6],calm:8},'вопросы')});
 
+await sc(b,'#решить27 «Решить» у директора: в открытой карточке есть решения, «вернуть в работу» снимает проблему и видно цеху; работнику кнопок решения нет',async p=>{
+  const r=await ev(p,()=>{const X={},o=ST.orders.find(x=>x.doc.endsWith('3420')),B=t=>[...document.querySelectorAll('#screen button')].find(b=>t.test(b.textContent));ST.role='boss';ST.look='new';ST.tab='sum';render();decisions().find(d=>d.b==='Решить'&&/3420/.test(d.t)).act();X.open=ST.detail===o.id;X.btn=[/Решено: вернуть в работу/,/Ждём, заказ/,/Перенести…/].map(t=>!!B(t));
+    ST.role='labeler';render();X.work=!!B(/Решено: вернуть/);ST.role='boss';ST.tab='sum';ST.detail=o.id;render();B(/Решено: вернуть в работу/).click();X.end=[o.problem,o.hold,!!o.resolution,decisions().some(d=>d.b==='Решить'&&/3420/.test(d.t))];return X});
+  eq(r,{open:true,btn:[true,true,true],work:false,end:[null,false,true,false]},'решение')},1366);
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

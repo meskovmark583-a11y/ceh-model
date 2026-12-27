@@ -2484,6 +2484,7 @@ const VIEWS_DETAIL = function (body) {
   if (o.edited) body.append(h("div", { class: "pill blue", style: "align-self:flex-start" }, "Исправлен: " + o.edited));
   if (o.resolution) body.append(h("div", { class: "pill ok", style: "align-self:flex-start;white-space:normal" }, "Решение менеджера: " + o.resolution));
   if (o.problem) body.append(h("div", { class: "pill bad", style: "align-self:flex-start;white-space:normal" }, o.problem.reason + (o.problem.text ? ": " + o.problem.text : "")));
+  if (o.problem && isMgr()) { const A = probActs(o); body.append(h("div", { class: "ocard probdo" }, h("b", {}, o.problem.waiting ? "Ждём. Когда решится:" : "Что делаем?"), ...A.extraNodes, h("div", { class: "stack" }, ...A.acts))); }
   const pcsAll = o.lines0 ? o.lines0.reduce((a, l) => a + (+l[1] || 0), 0) : planPcs(o), bx = boxLine(o);
   body.append(h("div", { class: "ph3" }, o.lines0 ? "Что в заказе · осталось собрать" : "Что в заказе"), h("div", { class: "ocard" }, linesView(o),
     h("div", { class: "odtot" }, h("b", {}, "Всего " + fmtNum(pcsAll) + " шт" + (tot != null ? " · ≈ " + fmtKg(tot) : "")), bx ? h("span", { class: bx.warn ? "odbx warn" : "odbx" }, bx.text) : null,
@@ -3996,6 +3997,36 @@ function repView(body) {
     nums.length ? h("tfoot", {}, h("tr", {}, T.cols.map((c, i) => h("td", { class: "r" }, i === 0 ? "Итого" : nums.includes(c) ? look() === "new" ? fmtNum(r2(T.rows.reduce((t, r) => t + (+r[c] || 0), 0))) : String(r2(T.rows.reduce((t, r) => t + (+r[c] || 0), 0))).replace(".", ",") : "")))) : null)) : h("div", { class: "empty" }, "По этим условиям ничего нет — ослабьте отбор или период."));
 }
 
+// 27.12: решения по проблеме — одни и те же на «Проблемных» у менеджера и в карточке заказа (туда ведёт «Решить» директора)
+function probActs(o) {
+    const resolve = (o, text) => { o.problem = null; o.hold = false; o.resolution = text; say("Решение отправлено в цех"); };
+      const pr = o.problem, acts = [], extraNodes = [];
+      if (pr) {
+        const lis = (pr.lines || []).filter(i => o.lines[i]);
+        if (pr.missing && pr.missing.length) {
+          const ins = pr.missing.map(n => ({ n, el: h("input", { class: "inl", type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "вес 1 шт, кг", value: wOf(n) || "" }) }));
+          extraNodes.push(h("div", { class: "reqbox" }, h("b", {}, "Задайте вес товаров"), ...ins.flatMap(x => [h("div", { class: "mut", style: "margin-top:6px" }, x.n), x.el])));
+          acts.push(h("button", { class: "b g", onclick: () => { for (const x of ins) { const v = parseFloat(String(x.el.value).replace(",", ".")); if (!(v > 0)) { say("Заполните вес всех товаров"); return; } } ins.forEach(x => { ST.catalog[x.n] = parseFloat(String(x.el.value).replace(",", ".")); }); resolve(o, "Вес товара задан, можно проверять сборку"); } }, "Сохранить вес и вернуть в работу"));
+        }
+        if (pr.shortLines && pr.shortLines.length) {
+          acts.push(h("button", { class: "b g", onclick: () => {
+            const dn = ST.orders.length; const sl = pr.shortLines;
+            if (!o.lines0 && o.lines.every((l, i) => sl.some(x => x.i === i && x.short >= l[1]))) return warn("Собранного нет — отгружать нечего. Верните заказ в работу или перенесите");
+            shortOrder(o, sl.map(x => [x.name, x.short, x.unit]));
+            sl.forEach(x => { const l = o.lines[x.i]; l[1] = l[1] - x.short; });
+            const keep = []; const np = {}; const stg = pr.from; o.lines.forEach((l, i) => { if (l[1] > 0) { np[keep.length] = { ok: true, qty: l[1], kg: null, why: null }; keep.push(l); } }); o.lines = keep; o.pk = { ...(o.pk || {}), [stg]: np }; o.kgManual = false; o.packsManual = false; recalcTotals(o);
+            resolve(o, "Отгружаем собранное, недостающее ушло в недовоз " + o.doc + "-Н"); } }, "Отгрузить что есть, остаток → недовоз"));
+        }
+        const back = pr.reason === "Не хватило зерна" ? "Зерно появилось: вернуть в работу" : "Решено: вернуть в работу";
+        if (!pr.waiting) acts.push(h("button", { class: "b g", onclick: () => { pr.waiting = true; say("Ждём: заказ остаётся у менеджера и директора"); } }, "Ждём, заказ остаётся у нас"));
+        acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
+        acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
+        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); shortOrder(o, miss); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
+        acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship)), true) }, "Перенести…"));
+      }
+      if (o.admit === "stop") acts.push(h("button", { class: "b", onclick: () => { o.admit = "go"; say("Допуск: Грузим"); } }, "Разрешить погрузку"));
+      return { acts, extraNodes };
+}
 const VIEWS = {
   rep(body) { repView(body); },
   bysort(body) { bySortView(body); },
@@ -4030,33 +4061,8 @@ const VIEWS = {
     body.append(h("div", { class: "ph2" }, "Проблемные заказы"), h("div", { class: "mut" }, "То, что раньше уходило в чат с менеджерами: не хватает позиции или пакетов, недовоз, замена документов, неоплата, не уехал."));
     { const gw = ST.orders.filter(o => o.grainWait && o.stage !== "done"); if (gw.length) { body.append(h("div", { class: "blk label" }, h("span", {}, "Ждут зерно"), h("i", {}, gw.length)), h("div", { class: "mut" }, "Это не проблема, решать ничего не нужно: заказ остаётся в цехе, пока не появится зерно.")); gw.forEach(o => body.append(orderCard(o, { day: TODAY, maxLines: 3 }))); } }
     if (!list.length) { body.append(h("div", { class: "empty" }, "Проблемных заказов нет")); return; }
-    const resolve = (o, text) => { o.problem = null; o.hold = false; o.resolution = text; say("Решение отправлено в цех"); };
     list.forEach(o => {
-      const pr = o.problem, acts = [], extraNodes = [];
-      if (pr) {
-        const lis = (pr.lines || []).filter(i => o.lines[i]);
-        if (pr.missing && pr.missing.length) {
-          const ins = pr.missing.map(n => ({ n, el: h("input", { class: "inl", type: "number", inputmode: "decimal", step: "any", min: "0", placeholder: "вес 1 шт, кг", value: wOf(n) || "" }) }));
-          extraNodes.push(h("div", { class: "reqbox" }, h("b", {}, "Задайте вес товаров"), ...ins.flatMap(x => [h("div", { class: "mut", style: "margin-top:6px" }, x.n), x.el])));
-          acts.push(h("button", { class: "b g", onclick: () => { for (const x of ins) { const v = parseFloat(String(x.el.value).replace(",", ".")); if (!(v > 0)) { say("Заполните вес всех товаров"); return; } } ins.forEach(x => { ST.catalog[x.n] = parseFloat(String(x.el.value).replace(",", ".")); }); resolve(o, "Вес товара задан, можно проверять сборку"); } }, "Сохранить вес и вернуть в работу"));
-        }
-        if (pr.shortLines && pr.shortLines.length) {
-          acts.push(h("button", { class: "b g", onclick: () => {
-            const dn = ST.orders.length; const sl = pr.shortLines;
-            if (!o.lines0 && o.lines.every((l, i) => sl.some(x => x.i === i && x.short >= l[1]))) return warn("Собранного нет — отгружать нечего. Верните заказ в работу или перенесите");
-            shortOrder(o, sl.map(x => [x.name, x.short, x.unit]));
-            sl.forEach(x => { const l = o.lines[x.i]; l[1] = l[1] - x.short; });
-            const keep = []; const np = {}; const stg = pr.from; o.lines.forEach((l, i) => { if (l[1] > 0) { np[keep.length] = { ok: true, qty: l[1], kg: null, why: null }; keep.push(l); } }); o.lines = keep; o.pk = { ...(o.pk || {}), [stg]: np }; o.kgManual = false; o.packsManual = false; recalcTotals(o);
-            resolve(o, "Отгружаем собранное, недостающее ушло в недовоз " + o.doc + "-Н"); } }, "Отгрузить что есть, остаток → недовоз"));
-        }
-        const back = pr.reason === "Не хватило зерна" ? "Зерно появилось: вернуть в работу" : "Решено: вернуть в работу";
-        if (!pr.waiting) acts.push(h("button", { class: "b g", onclick: () => { pr.waiting = true; say("Ждём: заказ остаётся у вас и директора"); } }, "Ждём, заказ остаётся у нас"));
-        acts.push(h("button", { class: pr.waiting ? "b g" : "b", onclick: () => resolve(o, pr.reason === "Не хватило зерна" ? "Зерно появилось, можно собирать" : "Вопрос решён, продолжайте") }, back));
-        acts.push(h("button", { class: "b", onclick: () => resolve(o, "Документы заменены в 1С: везём то, что собрано") }, "Документы заменены в 1С"));
-        if (lis.length && o.lines.length > lis.length) acts.push(h("button", { class: "b", onclick: () => { const miss = lis.map(i => clone(o.lines[i])); shortOrder(o, miss); [...lis].sort((a, b) => b - a).forEach(i => o.lines.splice(i, 1)); o.pk = {}; resolve(o, "Отгружаем без позиций: " + miss.map(m => m[0]).join(", ") + ". Они пошли в недовоз"); } }, lis.length > 1 ? "Отгрузить без этих позиций → недовоз" : "Отгрузить без позиции → недовоз"));
-        acts.push(h("button", { class: "b s", onclick: () => moveSheet(o, () => resolve(o, "Перенесён на " + fmtD(o.ship)), true) }, "Перенести…"));
-      }
-      if (o.admit === "stop") acts.push(h("button", { class: "b", onclick: () => { o.admit = "go"; say("Допуск: Грузим"); } }, "Разрешить погрузку"));
+      const pr = o.problem, { acts, extraNodes } = probActs(o);
       body.append(orderCard(o, { day: TODAY, noProb: true, extra: [...problemsOf(o).map(([k, t]) => h("div", { class: "pill " + k, style: "align-self:flex-start" }, t)),
         pr ? h("div", { class: "reqbox" }, pr.waiting ? h("div", { class: "pill warn", style: "display:block;width:fit-content;margin-bottom:6px" }, "Ждём: у цеха этого заказа нет") : null, h("b", {}, pr.by + " · этап «" + stageTitle(pr.from) + "»"), (pr.lines || []).filter(i => o.lines[i]).length ? h("div", {}, "Позиции: " + pr.lines.filter(i => o.lines[i]).map(i => o.lines[i][0]).join("; ")) : null, pr.text ? h("div", {}, pr.text) : null, pr.photo ? h("img", { src: pr.photo, alt: "Фото", style: "max-width:100%;max-height:140px;border-radius:10px;margin-top:6px" }) : null) : null,
         ...extraNodes, mgrRow(o, !!pr), h("div", { class: "stack" }, ...acts)] }));
