@@ -1720,7 +1720,8 @@ function decisions() {
   A.filter(o => o.ship < TODAY).forEach(o => { const ok = P.ok.some(x => x.o === o), w = P.wait.find(x => x.o === o), dn = Math.round((new Date(TODAY) - new Date(o.ship)) / 864e5);
     if (o.grainWait && ok) out.push({ sev: 0, t: n4(o) + " ждёт зерно, а оно уже есть", s: o.customer + " · просрочен " + dn + " дн.", b: "Вернуть в работу", open: open(o), act: () => { o.grainWait = null; say("Заказ снова в работе: фасовщик видит его первым"); } });
     else out.push({ sev: 0, t: n4(o) + " просрочен на " + dn + " дн.", s: o.customer + (w ? " · не хватает " + w.miss.map(([n, v]) => n + " " + fmtKg(v)).join(", ") : " · " + stageTitle(o.stage)), b: "Открыть", act: open(o) }); });
-  const Z = {}; zoneWs().filter(x => x.p.d < TODAY).forEach(x => { (Z[x.c.name] = Z[x.c.name] || { c: x.c, need: 0, d: x.p.d }).need += x.p.need - Math.min(x.p.need, x.p.ready || 0); });
+  zoneWs().filter(x => x.p.src.stuck || x.p.ok && x.p.d < TODAY).forEach(x => out.push({ sev: 0, t: "Опт " + x.c.name + ": не уехал" + (x.p.src.stuck ? "" : " " + fmtD(x.p.d)), s: fmtNum(Math.round(x.p.need)) + " кг собрано" + (x.p.src.stuck ? " · " + x.p.src.stuck.t : ", ждёт машину"), b: "Открыть", act: () => { ST.tab = "store"; ST.smode = "zone"; render(); } }));
+  const Z = {}; zoneWs().filter(x => x.p.d < TODAY && !x.p.ok).forEach(x => { (Z[x.c.name] = Z[x.c.name] || { c: x.c, need: 0, d: x.p.d }).need += x.p.need - Math.min(x.p.need, x.p.ready || 0); });
   Object.values(Z).forEach(z => out.push({ sev: 0, t: "Опт " + z.c.name + ": просрочена отгрузка " + fmtD(z.d), s: "Осталось собрать " + fmtNum(Math.round(z.need)) + " кг", b: "Открыть", act: () => { ST.tab = "clients"; ST.client = "ws:" + z.c.id; ST.wsWk = null; render(); } }));
   A.filter(o => o.problem).forEach(o => out.push({ sev: 1, t: n4(o) + ": " + o.problem.reason.toLowerCase(), s: o.customer + (o.problem.text ? " · " + o.problem.text : ""), b: "Решить", act: open(o) }));
   const ns = [...new Set(weekCells(W).filter(k => /обжарщика/.test(cellWarn(k) || "")).map(k => wd(kparts(k).d) + ", " + shiftName(posShift(ST.plan[k])).toLowerCase()))];
@@ -3054,6 +3055,7 @@ function WS0() {
       for (const o of c.weeks) { if (o.mon > d || cap <= 0) continue;
         for (const l of c.lines) { const left = r2(o.plan[l.id] - wsDoneW(c, o, l)); if (left <= 0 || cap <= 0) continue; const kg = Math.min(left, cap); cap = r2(cap - kg);
           c.log.push({ d, wk: o.wk, line: l.id, kg, use: wsUse(c, l, kg), who: rnd() < 0.5 ? "Ирина" : "Олег", past: true }); } } }
+    wsPicks(c).forEach(p => { if (p.d < TODAY && p.ok) p.src.gone = { d: p.d, past: true }; });   // демо: собранное в прошлые недели уехало
     // учёт их зерна в демо: под каждую фасовку жарили накануне; остаток обжаренного дожарили в пятницу.
     // Зелёное привозили, когда его не хватало на обжарку, + последний приход до остатка «в запасе»
     const prevWd = d => { let x = addDays(d, -1); while (wdOf(x) > 4) x = addDays(x, -1); return x; };
@@ -3091,9 +3093,9 @@ function wsPicks(c) { const out = [];
   c.weeks.forEach(o => { const got = Object.fromEntries(c.lines.map(l => [l.id, wsDoneW(c, o, l)]));
     o.picks.forEach(p => { const rows = c.lines.map(l => { const need = p.kg[l.id], ready = Math.min(need, got[l.id]); got[l.id] = r2(got[l.id] - ready); return { l, need, ready }; });
       const need = rows.reduce((a, r) => a + r.need, 0), ready = rows.reduce((a, r) => a + r.ready, 0);
-      out.push({ o, d: p.d, rows, need, ready, ok: ready >= need - 0.001 }); }); });
+      out.push({ o, src: p, d: p.d, rows, need, ready, ok: ready >= need - 0.001 }); }); });
   return out.sort((a, b) => a.d.localeCompare(b.d)); }
-const wsNextPicks = (c, n) => wsPicks(c).filter(p => p.d >= TODAY || !p.ok).slice(0, n || 4);
+const wsNextPicks = (c, n) => wsPicks(c).filter(p => !p.src.gone).slice(0, n || 4);   // gone — грузчик отметил «Уехал»
 // учёт зерна клиента — одни и те же числа с общим складом (раздел «Давальческое»)
 function wsGrain(c) {
   const packed = {}; c.log.forEach(e => Object.entries(e.use || {}).forEach(([k, v]) => { packed[k] = r2((packed[k] || 0) + v); }));
@@ -3201,7 +3203,9 @@ function wsRecordSheet(c) {
 }
 function wsUndo(c, e) { const l = c.lines.find(x => x.id === e.line);
   sheet("Отменить запись?", [h("div", {}, "Неделя " + e.wk + " · " + l.item + " — " + fmtKg(e.kg) + ". Их обжаренное вернётся на склад.")],
-    close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { c.log = c.log.filter(x => x !== e);
+    close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b p", onclick: () => { const rest = c.log.filter(x => x !== e);
+      { const g = wsPicks({ ...c, log: rest }).find(p => p.src.gone && !p.ok && wsPicks(c).some(q => q.src === p.src && q.ok)); if (g) return warn("Это уже уехало с отгрузкой " + fmtD(g.d) + ". Сначала грузчик отменяет «Уехал»"); }   // 27.12
+      c.log = rest;
       Object.entries(e.use || {}).forEach(([k, x]) => { ST.roasted[k] = r2((ST.roasted[k] || 0) + x); move("roasted", k, x, "Отмена записи · Опт · " + c.name + " · нед. " + e.wk + " · " + l.item); });
       if (e.box) boxBack(e.box, "Отмена записи · Опт · " + c.name);
       if (e.packs) wsPacks(c)[e.line] = (wsPacks(c)[e.line] || 0) + e.packs;
@@ -3266,7 +3270,7 @@ function wsPicksBox(c, n) { const P = wsNextPicks(c, n);
   return h("div", { class: "wspk" }, h("div", { class: "ph3" }, "Ближайшие отгрузки"),
     P.length ? P.map(p => { const late = p.d < TODAY, pal = Math.ceil(p.need / WS_PAL);
       return h("div", { class: "wspr" + (late ? " late" : p.ok ? " ok" : "") }, h("div", { class: "wspd" }, h("b", {}, dayName(p.d)), h("span", {}, fmtD(p.d))),
-        h("div", { class: "wspw" }, h("div", { class: "row sp" }, h("b", {}, fmtNum(Math.round(p.need)) + " кг · " + pal + " пал."), h("span", { class: "pill " + (late ? "bad" : p.ok ? "ok" : "warn") }, late ? "просрочено · не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг" : p.ok ? "готово" : "не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг")),
+        h("div", { class: "wspw" }, h("div", { class: "row sp" }, h("b", {}, fmtNum(Math.round(p.need)) + " кг · " + pal + " пал."), h("span", { class: "pill " + (late ? "bad" : p.ok ? "ok" : "warn") }, p.ok ? late ? "собрано, не уехало" : "готово" : late ? "просрочено · не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг" : p.ok ? "готово" : "не хватает " + fmtNum(Math.round(p.need - p.ready)) + " кг")),
           h("small", { class: "mut" }, "заказ недели " + p.o.wk), h("div", { class: "wspl2" }, p.rows.map(r => h("div", {}, h("span", {}, r.l.item.replace(/, давальч\., 1000 гр$/, " · 1 кг").replace(/, давальч\., 250 гр$/, " · 250 г")), h("b", { class: r.ready < r.need - 0.001 ? "wsdue" : "" }, (r.ready < r.need - 0.001 ? fmtNum(Math.round(r.ready)) + " из " : "") + fmtNum(Math.round(r.need)) + " кг")))))); })
       : h("div", { class: "empty" }, "Отгрузок впереди нет"));
 }
@@ -5875,14 +5879,25 @@ function zoneSummary(L, link) {
 }
 // 10.12: колонки по дню отгрузки, заказ — одна строка
 // владелец 14.12: в зоне отгрузки видны и отгрузки опта (ближайшая неделя и просроченные)
-const zoneWs = () => WS().flatMap(c => wsPicks(c).filter(p => (p.d >= TODAY && p.d <= addDays(TODAY, 6)) || (p.d < TODAY && !p.ok)).map(p => ({ c, p })));
+const zoneWs = () => WS().flatMap(c => wsPicks(c).filter(p => !p.src.gone && p.d <= addDays(TODAY, 6)).map(p => ({ c, p })));   // 27.12: отгрузка в зоне, пока не уехала — даже собранная с опозданием
+// владелец 27.12: опт уезжает по кнопке грузчика, как обычный заказ. Склад не трогаем: зерно списано при фасовке
+const wsGone = () => WS().flatMap(c => wsPicks(c).filter(p => p.src.gone && !p.src.gone.past && p.src.gone.d === TODAY).map(p => ({ c, p })));
+function wsShipSheet(x) { const p = x.p, S = p.src; let m = "full"; const box = h("div", {}), pal = numIn("Палет", "Сколько палет"), txt = h("textarea", { placeholder: "Комментарий или причина" }); pal.value = String(Math.ceil(p.need / WS_PAL));
+  const draw = () => box.replaceChildren(...[["full", "Уехал"], ["no", "Не уехал"]].map(([k, t]) => h("div", { class: "opt" + (m === k ? " on" : ""), onclick: () => { m = k; draw(); } }, t))); draw();
+  sheet("Опт · " + x.c.name + " · нед. " + p.o.wk, [h("div", {}, "Отгрузка " + (p.d === TODAY ? "сегодня" : fmtD(p.d)) + ": " + fmtKg(Math.round(p.need)) + " · всё собрано"), h("div", { class: "mut" }, p.rows.filter(r => r.need).map(r => r.l.item.replace(/, давальч\., /, " ") + " — " + fmtKg(Math.round(r.need))).join("; ")), h("div", { class: "mut" }, x.c.note), box, h("label", {}, "Палет"), pal, h("label", {}, "Комментарий, если нужен"), txt],
+    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => { const cur = wsPicks(x.c).find(q => q.src === S), t = txt.value.trim(), n = num(pal.value); if (S.gone) { close(); return say("Уже отмечено: уехал"); }
+      if (m === "no") { if (!t) return warn("Напишите, почему не уехал"); S.stuck = { t, d: TODAY, sid: who() }; audit("ws.stuck", "Опт не уехал · " + x.c.name + ", отгрузка " + fmtD(p.d) + ": " + t); close(); return say("Директор увидит это в «Решить сегодня»"); }
+      if (!cur || !cur.ok) { close(); return say("Собрано ещё не всё: проверьте с фасовщиком"); } if (!(n > 0) || Math.round(n) !== n || n > 100) return warn("Палет — целое число от 1 до 100");
+      S.gone = { d: TODAY, ts: nowTs(), sid: who(), pal: n, t }; S.stuck = null; audit("ws.gone", "Опт уехал · " + x.c.name + ", отгрузка " + fmtD(p.d) + ": " + fmtKg(Math.round(p.need)) + ", палет " + n + (t ? " · " + t : "")); close(); say("Отгружено ✓"); } }, "Подтвердить")]); }
+function wsGoneUndo(x) { sheet("Вернуть в зону отгрузки?", [h("div", {}, x.c.name + ", отгрузка " + fmtD(x.p.d) + " — " + fmtKg(Math.round(x.p.need)) + ". Отметка «Уехал» снимется, склад не меняется.")], close => [h("button", { class: "b", onclick: close }, "Нет"), h("button", { class: "b g", onclick: () => { x.p.src.gone = null; audit("ws.gone.undo", "Отменили «Уехал» · Опт · " + x.c.name + ", отгрузка " + fmtD(x.p.d)); close(); say("Отгрузка снова в зоне"); } }, "Вернуть")]); }
 function zoneWsRow(x) { const p = x.p, late = p.d < TODAY;
-  return h("button", { class: "zr zws" + (late ? " bad" : ""), onclick: () => { if (ST.role === "loader") return sheet("Опт · " + x.c.name + " · нед. " + p.o.wk, [h("div", {}, "Отгрузка " + (p.d === TODAY ? "сегодня" : fmtD(p.d)) + ": " + fmtKg(Math.round(p.need)) + " ≈ " + Math.ceil(p.need / WS_PAL) + " пал. по " + WS_PAL + " кг"), h("div", { class: "mut" }, p.ok ? "Всё собрано — можно грузить." : "Собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)) + " кг: остальное фасовщики доделывают."), h("div", { class: "mut" }, x.c.note)], close => [h("button", { class: "b", onclick: close }, "Закрыть")]); ST.tab = "clients"; ST.client = "ws:" + x.c.id; ST.wsWk = p.o.wk; ST.wsWkC = x.c.id; render(); } },
+  return h("button", { class: "zr zws" + (late ? " bad" : ""), onclick: () => { if (ST.role === "loader" && p.ok) return wsShipSheet(x); if (ST.role === "loader") return sheet("Опт · " + x.c.name + " · нед. " + p.o.wk, [h("div", {}, "Отгрузка " + (p.d === TODAY ? "сегодня" : fmtD(p.d)) + ": " + fmtKg(Math.round(p.need)) + " ≈ " + Math.ceil(p.need / WS_PAL) + " пал. по " + WS_PAL + " кг"), h("div", { class: "mut" }, "Собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)) + " кг: остальное фасовщики доделывают."), h("div", { class: "mut" }, x.c.note)], close => [h("button", { class: "b", onclick: close }, "Закрыть")]); ST.tab = "clients"; ST.client = "ws:" + x.c.id; ST.wsWk = p.o.wk; ST.wsWkC = x.c.id; render(); } },
     h("span", { class: "zd" }, h("b", {}, "Опт · нед. " + p.o.wk), h("small", {}, x.c.name)), h("span", { class: "zq" }, h("b", {}, fmtKg(Math.round(p.need))), h("small", {}, Math.ceil(p.need / WS_PAL) + " пал.")),
-    look() === "new" && !p.ok ? h("span", { class: "zpr" + (late ? " late" : "") }, wsBar(Math.min(100, Math.floor(p.ready / p.need * 100))), h("small", {}, "собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)))) : h("span", { class: "pill " + (p.ok ? "ok" : late ? "bad" : "warn") }, p.ok ? "готово" : "собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)))); }
+    look() === "new" && !p.ok ? h("span", { class: "zpr" + (late ? " late" : "") }, wsBar(Math.min(100, Math.floor(p.ready / p.need * 100))), h("small", {}, "собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)))) : h("span", { class: "pill " + (p.src.stuck ? "bad" : p.ok ? "ok" : late ? "bad" : "warn") }, p.src.stuck ? "не уехал: " + p.src.stuck.t : p.ok ? "готово" : "собрано " + fmtNum(Math.round(p.ready)) + " из " + fmtNum(Math.round(p.need)))); }
 VIEWS.zone = function (body) {
   const L = zoneOrders(), WZ0 = zoneWs(), ld = ST.role === "loader", WW = ld ? WZ0.filter(x => !x.p.ok) : [], WZ = ld ? WZ0.filter(x => x.p.ok) : WZ0;   /* черновик 22.12-в */
   body.append(h("div", { class: "row", style: "align-items:center;gap:8px" }, h("div", { class: "ph2", style: "margin:0" }, "Зона отгрузки"), stockHelp("Собранные заказы, которые ждут грузчика. Заказ попадает сюда, когда сдали сборку, и уходит, когда грузчик отметил «Уехал». При откате на сборку возвращается на сборку.")), zoneSummary(L));
+  { const X = wsGone(); if (X.length) body.append(h("div", { class: "ocard fullw" }, h("b", {}, "Опт уехал сегодня"), X.map(x => h("div", { class: "row sp" }, h("span", {}, x.c.name + " · " + fmtKg(Math.round(x.p.need)) + " · " + x.p.src.gone.pal + " пал." + (x.p.src.gone.t ? " · " + x.p.src.gone.t : "")), ["loader", "boss"].includes(ST.role) ? h("button", { class: "link", onclick: () => wsGoneUndo(x) }, "отменить") : null)))); }
   if (!L.length && !WZ0.length) { body.append(h("div", { class: "empty" }, "В зоне отгрузки пусто")); return; }
   const gname = o => o.ship < TODAY ? "Просрочено" : o.ship === TODAY ? "Уезжает сегодня" : dayName(o.ship) + " " + fmtD(o.ship), gcls = o => o.ship < TODAY ? "late" : o.ship === TODAY ? "today" : "";
   const groups = []; L.forEach(o => { const g = gname(o); let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, cls: gcls(o), L: [], W: [], d: o.ship < TODAY ? "0" : o.ship }); G.L.push(o); });
