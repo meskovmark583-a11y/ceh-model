@@ -782,5 +782,11 @@ await sc(b,'#оптуехал27 Просроченный опт дособрал
     go();const e=c.log[c.log.length-1];ST.role='boss';wsUndo(c,e);B(/^Отменить запись$/).click();X.lock=c.log.includes(e);go();B(/^отменить$/).click();B(/^Вернуть$/).click();go();X.back=!!row();return X});
   eq(r,{a:[true,true],row:true,need:true,boss:true,g:[false,true,true,false],aud:'ws.gone',lock:true,back:true},'отгрузка опта')});
 
+await sc(b,'#заметка27 Заметка при сдаче сборки видна грузчику, комментарий при «Уехал» — менеджеру в карточке; пустая заметка ничего не добавляет',async p=>{
+  const r=await ev(p,()=>{const X={},o=ST.orders.find(x=>x.doc.endsWith('3355')),top=()=>[...document.querySelectorAll('.sheet')].pop(),B=t=>[...top().querySelectorAll('button')].find(b=>t.test(b.textContent)),clr=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());Object.keys(ST.roasted).forEach(k=>{ST.roasted[k]+=1000});
+    ST.role='packer';o.taker='packer';o.lines.forEach((l,i)=>okLine(o,i,true));doneSheet(o);top().querySelector('textarea').value='коробка мятая';B(/^Подтвердить/).click();X.st=o.stage;clr();ST.role='loader';shipSheet(o,true);X.see=/коробка мятая/.test(top().innerText);top().querySelector('textarea').value='3 паллеты';B(/^Подтвердить/).click();clr();
+    ST.role='manager';ST.detail=o.id;render();const t=document.getElementById('screen').innerText;X.card=[/Сборка: коробка мятая/.test(t),/Отгрузка: 3 паллеты/.test(t)];const q=ST.orders.find(x=>x.stage==='ship'&&x!==o&&!x.note);ST.role='loader';shipSheet(q);B(/^Подтвердить/).click();X.none=[q.stage,q.note||null];return X});
+  eq(r,{st:'ship',see:true,card:[true,true],none:['done',null]},'заметки')});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
