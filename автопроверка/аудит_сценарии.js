@@ -748,5 +748,11 @@ await sc(b,'#дважды23 Собрали частью и остаток, ве�
       part();if(closed)shift();all();doRollback(o,'pack',true);part();all();shift();return [Math.round((g0-sum(ST.roasted)-kg)*100)/100,Math.round((e()-e0-kg)*100)/100,o.stage]},closed);
     eq(r,[0,0,'ship'],closed?'смена между':'одна смена')}});
 
+await sc(b,'#вовремя27 Опоздавший заказ уехал — неделя не становится «100 % вовремя»; по первому сроку доля своя; срок ещё не вышел — не считаем',async p=>{
+  const r=await ev(p,()=>{const X={},go=()=>{ST.role='boss';ST.look='new';ST.tab='rep';ST.repTab='main';render();const t=document.getElementById('screen').innerText.replace(/\s+/g,' ');return [(t.match(/к прошлой (\d+) %/)||[])[1],/первому обещанному сроку 77 %/.test(t),/Все отгрузки недели ушли вовремя/.test(t)]};X.a=go();
+    ['3398','3381'].forEach(d=>{const o=ST.orders.find(x=>x.doc.endsWith(d));o.stage='ship';o.problem=null;o.hold=false;ST.role='loader';shipSheet(o);[...document.querySelectorAll('.sheet button')].find(b=>b.textContent==='Подтвердить').click();document.querySelectorAll('.ov').forEach(x=>x.remove());X[d]=o.stage});X.b=go();
+    const c=clientsAll(),o=ST.orders.find(x=>x.ship>TODAY&&x.stage!=='done');ST.ordHist[o.customer]=[{ship:addDays(TODAY,-5),kg:5,late:true}];X.c=cStat({...c[o.customer],orders:[o]}).ot;return X});
+  eq(r,{3381:'done',3398:'done',a:['83',true,false],b:['83',true,false],c:0},'доля')},1366);
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
