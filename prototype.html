@@ -5165,7 +5165,7 @@ function cancelFactSheet(k) {
       if ((ST.roasted[c.prod] || 0) < f.outKg) return warn("Часть этого зерна уже ушла на фасовку: отменить нельзя, исправьте факт");
       (f.takes && f.takes.length ? f.takes : [[f.green, f.inKg]]).forEach(([key, v]) => { let g = gr(key); if (!g) { const own = !/давальческое/.test(key); g = { name: key.split(" · ")[0], kg: 0, owner: own ? null : key.replace(/^.*\(|\)$/g, "") }; ST.green.push(g); }
         g.kg = r2(g.kg + v); move("green", gkey(g), v, "Отмена факта · " + kparts(k).m); });
-      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); if (f.byPlan) c.noPost = true; earnFix(k, f.outKg, 0); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
+      ST.roasted[c.prod] = r2(ST.roasted[c.prod] - f.outKg); move("roasted", c.prod, -f.outKg, "Отмена факта · " + kparts(k).m); c.noPost = true; earnFix(k, f.outKg, 0); delete c.fact; wsSyncRoast(k); close(); say("Факт отменён"); } }, "Да, отменить")]);
 }
 
 /* ---- экран «График обжарки» */
@@ -5650,7 +5650,7 @@ function postFact(k, a, b, why, byPlan) {
 const shiftStartH = sh => sh === "night" ? 20 : 10;
 function planPost() {             // смены, которые уже начались сегодня, без факта — провести по плану (один раз)
   if (ST.planPostOff) return; const h_ = new Date().getHours(); let n = 0, skip = 0;
-  Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k]; if (p.d !== TODAY || p.m !== "Беска" || !isPos(p.s) || !c.prod || c.fact || c.noPost || !c.batches || c.reserve) return;   // noPost: проведённое по плану отменили — ждём настоящий факт
+  Object.keys(ST.plan).forEach(k => { const p = kparts(k), c = ST.plan[k]; if (p.d !== TODAY || p.m !== "Беска" || !isPos(p.s) || !c.prod || c.fact || c.noPost || !c.batches || c.reserve) return;   // noPost: факт отменили (любой) — ждём настоящий
     if ((ST.planHour != null ? ST.planHour : h_) < shiftStartH(posShift(c))) return;
     const a = c.batches * c.batchKg, y = (c.ws ? WS_YIELD : NORM_YIELD) / 100;
     if (postFact(k, a, r2(a * y), "смена " + shiftName(posShift(c)).toLowerCase(), true)) n++; else skip++; });

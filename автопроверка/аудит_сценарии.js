@@ -754,5 +754,9 @@ await sc(b,'#вовремя27 Опоздавший заказ уехал — н�
     const c=clientsAll(),o=ST.orders.find(x=>x.ship>TODAY&&x.stage!=='done');ST.ordHist[o.customer]=[{ship:addDays(TODAY,-5),kg:5,late:true}];X.c=cStat({...c[o.customer],orders:[o]}).ot;return X});
   eq(r,{3381:'done',3398:'done',a:['83',true,false],b:['83',true,false],c:0},'доля')},1366);
 
+await sc(b,'#отменафакта27 Отменили введённый вручную факт: зерно вернулось, программа не проводит обжарку «по плану» заново; записать факт снова можно',async p=>{
+  const r=await ev(p,()=>{const k='Беска|2026-11-02|p1',n='Бразилия Сантос',s=()=>[r2(ST.green.find(g=>g.name===n&&!g.owner).kg),ST.roasted[n],(ST.plan[k].fact||{}).n||0];ST.planHour=20;const X={a:s()};ST.role='boss';ST.tab='rplan';render();cancelFactSheet(k);[...document.querySelectorAll('.sheet button')].find(b=>/Да, отменить/.test(b.textContent)).click();render();planPost();X.b=s();X.can=posDone(ST.plan[k])===0;return X});
+  eq(r,{a:[4720,400,3],b:[5020,154,0],can:true},'склад и батчи')});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
