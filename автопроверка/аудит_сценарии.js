@@ -7,7 +7,7 @@ const R=[];
 async function fresh(b,w){const p=await b.newPage({viewport:{width:w||420,height:1000}});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await p.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());await p.goto(URL);await p.waitForTimeout(300);return p}
 async function sc(b,name,fn,w){const TAG=(process.env.TAG||'').split(',').filter(Boolean);if(TAG.length&&!TAG.some(t=>name.includes('#'+t)))return;
-  const p=await fresh(b,w);let ok=true,msg='';try{await fn(p);if(p.errs.length){ok=false;msg='ошибка страницы: '+p.errs[0]}}catch(e){ok=false;msg=String(e.message).split('\n')[0].slice(0,200)}R.push([name,ok,msg]);await p.close()}
+  const p=await fresh(b,w);let ok=true,msg='';try{await fn(p);if(p.errs.length){ok=false;msg='ошибка страницы: '+p.errs[0]}}catch(e){ok=false;msg=String(e.message).split('\n')[0].slice(0,600)}R.push([name,ok,msg]);await p.close()}
 const ev=(p,f,a)=>p.evaluate(f,a);
 const eq=(a,b,w)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(w+': ожидали '+JSON.stringify(b)+', получили '+JSON.stringify(a))};
 const ok=(c,w)=>{if(!c)throw new Error(w)};
@@ -757,6 +757,13 @@ await sc(b,'#вовремя27 Опоздавший заказ уехал — н�
 await sc(b,'#отменафакта27 Отменили введённый вручную факт: зерно вернулось, программа не проводит обжарку «по плану» заново; записать факт снова можно',async p=>{
   const r=await ev(p,()=>{const k='Беска|2026-11-02|p1',n='Бразилия Сантос',s=()=>[r2(ST.green.find(g=>g.name===n&&!g.owner).kg),ST.roasted[n],(ST.plan[k].fact||{}).n||0];ST.planHour=20;const X={a:s()};ST.role='boss';ST.tab='rplan';render();cancelFactSheet(k);[...document.querySelectorAll('.sheet button')].find(b=>/Да, отменить/.test(b.textContent)).click();render();planPost();X.b=s();X.can=posDone(ST.plan[k])===0;return X});
   eq(r,{a:[4720,400,3],b:[5020,154,0],can:true},'склад и батчи')});
+
+await sc(b,'#чужоезерно27 Нашу обжарку списать с зерна клиента и записать выход 100 % — только после вопроса; «Исправить» ничего не пишет',async p=>{
+  const r=await ev(p,()=>{const k='Беска|2026-11-02|p1',X={};delete ST.plan[k].fact;ST.plan[k].noPost=true;ST.role='roaster';ST.tab='rplan';render();batchFactSheet(k);const main=document.querySelector('.sheet'),s=main.querySelector('select'),top=()=>[...document.querySelectorAll('.sheet')].pop(),B=t=>[...top().querySelectorAll('button')].find(b=>b.textContent===t);
+    X.first=s.options[0].value;X.grp=s.querySelector('optgroup').label;s.value=[...s.options].find(o=>/^Бразилия.*давальческ/.test(o.textContent)).value;const g=gr(s.value),kg=g.kg,I=[...main.querySelectorAll('input[type=number]')];[6,600,600].forEach((v,i)=>{I[i].value=v});
+    B('Записать').click();X.q1=/зерно клиента/.test(top().innerText);B('Исправить').click();X.no=[g.kg===kg,!ST.plan[k].fact];B('Записать').click();B('Всё верно').click();X.q2=/выход 100/.test(top().innerText);X.no2=g.kg===kg;B('Всё верно').click();X.yes=[r2(kg-g.kg),ST.plan[k].fact.n];
+    document.querySelectorAll('.ov').forEach(x=>x.remove());batchFactSheet(k);const J=[...top().querySelectorAll('input[type=number]')];[2,200,164].forEach((v,i)=>{J[i].value=v});B('Записать').click();X.calm=ST.plan[k].fact.n;return X});
+  eq(r,{first:'Бразилия Сантос',grp:'Зерно клиентов',q1:true,no:[true,true],q2:true,no2:true,yes:[600,6],calm:8},'вопросы')});
 
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();

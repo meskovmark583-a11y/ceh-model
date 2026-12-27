@@ -5087,7 +5087,8 @@ function posView(k) {
 function greenSelect(prod, cur) {
   const list = ST.green.filter(g => g.kg > 0 || gkey(g) === cur);
   const def = cur || (gr(prod) && gr(prod).kg > 0 ? prod : (list[0] ? gkey(list[0]) : ""));
-  return h("select", { "aria-label": "Из какого зелёного" }, list.map(g => h("option", { value: gkey(g), selected: gkey(g) === def }, gkey(g) + " — " + fmtKg(g.kg))));
+  const opt = g => h("option", { value: gkey(g), selected: gkey(g) === def }, gkey(g) + " — " + fmtKg(g.kg)), own = list.filter(g => !g.owner).sort((a, b) => (b.name === prod) - (a.name === prod)), toll = list.filter(g => g.owner);   // 27.12: свой сорт первым, зерно клиентов — отдельно
+  return h("select", { "aria-label": "Из какого зелёного" }, own.map(opt), toll.length ? h("optgroup", { label: "Зерно клиентов" }, toll.map(opt)) : null);
 }
 function factSheet(k) {
   const c = ST.plan[k], pos = isPos(kparts(k).s); if (!c || !c.prod || (c.fact && !pos) || (pos && posFull(c))) return;   // остаток, который уже не ждём, всё равно можно дописать
@@ -5127,7 +5128,7 @@ function batchFactSheet(k) {
   n.value = String(left); inn.value = String(left * c.batchKg);
   sheet("Обжарки · " + cellTitle(k), [effects("fact"), h("div", { class: "mut" }, c.prod + " · позиция " + c.batches + " × " + fmtKg(c.batchKg) + ", записано " + posDone(c) + ". Можно записать часть, остальное — позже."),
     h("label", {}, bg ? "Зелёное" : "Из какого зелёного"), gsel, h("label", {}, "Сколько обжарок записать"), n, h("label", {}, "Загружено зелёного за эти обжарки, кг"), inn, h("label", {}, "Получено готового, кг"), out, h("label", {}, "Если пожарили меньше плана — почему (необязательно)"), why, h("label", {}, "Кто жарил (за кг готового — " + PAY().rates.roaster + " ₽)"), who],
-    close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
+    close => { const save = (ownOk, yOk) => {
       const m = num(n.value), a = num(inn.value), b = num(out.value), g = bg ? null : gr(gsel.value);
       if (!bg && !g) return warn("Выберите зелёное зерно");
       if (!(m > 0) || Math.round(m) !== m || m > left) return warn("Сколько обжарок: от 1 до " + left);
@@ -5135,6 +5136,8 @@ function batchFactSheet(k) {
       if (b > a) return warn("Получилось больше, чем загрузили: проверьте числа");
       if (a > m * c.batchKg * 1.1) return warn("Загружено " + fmtKg(a) + " на " + m + " обжар. — больше, чем " + m + " × " + fmtKg(c.batchKg) + ". Проверьте число");   // аудит 19.12: опечатка не списывает тонны зелёного
       if (b / a < 0.6 && !why.value.trim()) return warn("Выход " + pct1(b / a * 100) + " % — меньше обычного. Проверьте «получено» или напишите причину");
+      if (g && g.owner && !(WC && g.owner === WC.name) && ownOk !== true) return askSure("Это зерно клиента «" + g.owner + "», а обжарка " + (WC ? "для клиента «" + WC.name + "»" : "наша") + ". Спишется " + fmtKg(a) + " его зерна.", () => save(true, yOk));   // 27.12: чужое зерно — только осознанно
+      if (b / a > 0.9 && yOk !== true) return askSure("Загрузили " + fmtKg(a) + ", получили " + fmtKg(b) + ": выход " + pct1(b / a * 100) + " %. Кофе при обжарке теряет вес, обычно выходит около " + (WC ? WS_YIELD : NORM_YIELD) + " %.", () => save(ownOk, true));
       const MM = kparts(k).m;
       let takes;
       if (bg) { const R = WC ? Object.fromEntries(wsg.map(([x, v]) => [x + " · давальческое (" + WC.name + ")", v])) : DEMO_BLEND[c.prod], T = Object.values(R).reduce((x, v) => x + v, 0), take = Object.entries(R).map(([x, gg]) => [gr(x), r2(a * gg / T), x]);
@@ -5146,7 +5149,7 @@ function batchFactSheet(k) {
       c.fact = { ...f, takes: tk, n: f.n + m, inKg: r2(f.inKg + a), outKg: r2(f.outKg + b), ts: nowTs(), why: why.value.trim() || f.why, end: shiftEndS(k), off: false }; wsSyncRoast(k);
       const kp = kparts(k), mine = earnAdd(TODAY, who.value, "roaster", b, MM + (isBatch(MM) ? "" : " · " + shiftName(posShift(c))) + " · " + c.prod); if (mine) EARN()[EARN().length - 1].pos = k;
       if (!isBatch(MM) && c.asst) earnAdd(kp.d, asstId(c.asst), "assistant", 1, MM + " · " + shiftName(posShift(c)) + " смена", "asst|" + kp.d + "|" + posShift(c) + "|" + c.asst);   // ассистенту — один раз за смену
-      close(); say((posFull(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches + (posClosed(c) ? ", остальное не ждём" : "")) + " · начислено " + sname(who.value) + " " + rub(mine)); render(); askRest([k]); } }, "Записать")]);
+      close(); say((posFull(c) ? "Позиция закрыта: все обжарки записаны" : "Записано " + posDone(c) + " из " + c.batches + (posClosed(c) ? ", остальное не ждём" : "")) + " · начислено " + sname(who.value) + " " + rub(mine)); render(); askRest([k]); }; return [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => save() }, "Записать")]; });
 }
 function fixSheet(k) {
   const c = ST.plan[k], f = c && c.fact; if (!f) return;
