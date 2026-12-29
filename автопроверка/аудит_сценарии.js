@@ -748,5 +748,13 @@ await sc(b,'#дважды23 Собрали частью и остаток, ве�
       part();if(closed)shift();all();doRollback(o,'pack',true);part();all();shift();return [Math.round((g0-sum(ST.roasted)-kg)*100)/100,Math.round((e()-e0-kg)*100)/100,o.stage]},closed);
     eq(r,[0,0,'ship'],closed?'смена между':'одна смена')}});
 
+await sc(b,'#заказ24 Уже заказанное второй раз не просим: план обжарки показывает, что зелёное едет; у коробок «не хватает» — за вычетом едущих',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';render();const X={};ST.green.filter(x=>!x.owner).forEach(x=>x.kg=50);const T=()=>{document.querySelectorAll('.ov').forEach(x=>x.remove());autoPlanSheet();return document.querySelector('.sheet').textContent.replace(/\s/g,' ')};
+    const buy=(kind,k,v)=>BUYS().push({id:'t'+k+v,kind,sup:kind==='box'?Object.keys(SUP()).find(n=>SUP()[n].box):'Центр Зерна',way:'copy',to:'',eta:addDays(TODAY,1),d:TODAY,lines:[{k,n:k,v}],all:[{k,n:k,v}],text:'т'});
+    const [n,v]=autoRoastPlan().buy[0];X.before=T().includes('заказать у поставщика'+n+' ≈ '+v+' кг');buy('green',n,v-10);X.part=T().includes('заказать у поставщика'+n+' ≈ 10 кг')&&/едет, ждём/.test(T());buy('green',n,20);X.all=!/заказать у поставщика/.test(T())&&/едет, ждём/.test(T());
+    document.querySelectorAll('.ov').forEach(x=>x.remove());const b=BX().kinds.large;b.left=0;const need=boxNeedOpen().large;b.left=need+3000;const kd=BX().kinds.small;kd.left=9000;b.left=100;BX().warnDays=-1;buy('box','large',need-100-40);
+    ST.tab='store';render();X.box=([...document.querySelectorAll('.ord')].map(e=>e.textContent).find(t=>/большая.*заказанного/.test(t))||'').match(/−(\d+)/)?.[1];return X});
+  eq(r,{before:true,part:true,all:true,box:'40'},'заявка и план')});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
