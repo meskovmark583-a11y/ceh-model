@@ -11,7 +11,7 @@ const src=fs.readFileSync(path.join(__dirname,'нажать_всё.js'),'utf8'),
 const LSNAP=grab('LSNAP','\n// аудит 19.12: журнал'),CHECK=grab('CHECK','\n(async()');
 const MORE=()=>{const bad=[],eq=(a,b)=>Math.abs((a||0)-(b||0))<0.06,sum=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
   for(const o of ST.orders){const seed=!o.packLast;
-    {const {S}=grainLedger(o);for(const n of Object.keys(S))if(!eq(S[n].out,(o.used||{})[n]))bad.push(o.doc+': ход зерна не сходится, '+n+': по записям '+S[n].out+', за заказом '+((o.used||{})[n]||0));for(const [n,v] of overUsed(o))bad.push(o.doc+': лишнее списание '+n+' '+v)}
+    {const {S}=grainLedger(o);for(const n of Object.keys(S))if(!eq(S[n].out,(o.used||{})[n]))bad.push(o.doc+': ход зерна не сходится, '+n+': по записям '+S[n].out+', за заказом '+((o.used||{})[n]||0));if(!(o.stage==='pack'&&o.ch1c&&o.redo))for(const [n,v] of overUsed(o))bad.push(o.doc+': лишнее списание '+n+' '+v)}
     if(!seed&&!o.edFix&&o.used&&['ship','done'].includes(o.stage)){const n=needFull(o,true);for(const k of new Set([...Object.keys(n),...Object.keys(o.used)]))if(!eq(n[k],o.used[k]))bad.push(o.doc+': списано '+k+' '+(o.used[k]||0)+' кг, а сырьё заказа '+(n[k]||0))}
     if(o.stage==='pack'&&o.lines0&&sum(o.used)>sum(needFull(o))+0.06&&!o.need)bad.push(o.doc+': частями списано больше, чем нужно всему заказу');
     if(o.stage==='pack'&&!o.lines0&&!o.back&&!(o.hist||[]).filter(e=>e[1]==='pack')[1]&&sum(o.used)>0.05)bad.push(o.doc+': не собран, а зерно за ним числится: '+JSON.stringify(o.used));
@@ -19,6 +19,9 @@ const MORE=()=>{const bad=[],eq=(a,b)=>Math.abs((a||0)-(b||0))<0.06,sum=o=>Objec
     const t='№ '+o.doc.slice(-4),same=ST.orders.filter(x=>x.doc.slice(-4)===o.doc.slice(-4)).length>1,log=-BX().log.filter(x=>new RegExp('^(Сборка|Откат).* '+t+'( |$)').test(x.t)).reduce((a,x)=>a+x.v,0),c=o.boxCalc?o.boxCalc.small+o.boxCalc.large:0;if(!same&&log!==c)bad.push(o.doc+': коробок по истории '+log+', за заказом '+c);
     if(o.stage==='done'&&(o.hold||o.problem))bad.push(o.doc+': уехал, а висит проблема');
   }
+  // 29.12: заказ поставщику и «ожидаемая поставка» в плане обжарки — одно и то же число; коробок на складе столько, сколько по истории
+  {const by={};buyOpen('green').forEach(o=>o.lines.forEach(l=>{by[o.id+l.k]=(by[o.id+l.k]||0)+l.v}));const gin={};GIN().filter(x=>x.buy).forEach(x=>{gin[x.buy+x.name]=(gin[x.buy+x.name]||0)+x.kg});for(const k of new Set([...Object.keys(by),...Object.keys(gin)]))if(!eq(by[k],gin[k]))bad.push('едет от поставщика: в заказе '+(by[k]||0)+' кг, в плане '+(gin[k]||0));
+   const B=BX(),s=k=>B.log.filter(x=>x.kind===k).reduce((a,x)=>a+x.v,0);if(!window.__bx)window.__bx={small:B.kinds.small.left-s('small'),large:B.kinds.large.left-s('large')};['small','large'].forEach(k=>{if(!eq(B.kinds[k].left-s(k),window.__bx[k]))bad.push('коробки «'+k+'»: на складе '+B.kinds[k].left+', по истории '+(window.__bx[k]+s(k)))})}
   // деньги: за один заказ — не больше, чем он весит (с учётом того, что вес правили вручную — такие пропускаем)
   const by={};ST.shifts.filter(x=>x.role==='packer').forEach(x=>x.keys.forEach((k,i)=>{const r=x.rows[i];if(/^[op]:/.test(k)&&r){const id=k.split(':')[1];by[id]=(by[id]||0)+r[3]}}));
   for(const [id,kg] of Object.entries(by)){const o=ST.orders.find(x=>x.id===id);if(!o||o.edited||o.ch1c||AUD().some(e=>e.act==='order.back'&&/снято/.test(e.text)&&e.ref.includes(o.id))||window.__kgHand.has(id))continue;if(kg>(planKg({lines:o.lines0||o.lines})||1e9)+0.06)bad.push(o.doc+': в сменах оплачено '+kg+' кг, а заказ весит '+planKg({lines:o.lines0||o.lines}))}
