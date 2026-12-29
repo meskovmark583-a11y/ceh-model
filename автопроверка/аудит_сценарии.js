@@ -742,7 +742,7 @@ await sc(b,'#приход29 Приёмку, закрывшую заказ пос
   const r=await ev(p,()=>{const X={},n=ST.green.find(g=>!g.owner).name,other=ST.green.filter(g=>!g.owner)[1].name,B=t=>{const s=[...document.querySelectorAll('.sheet,#screen')].pop();const b=[...s.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(!b)throw new Error('нет кнопки '+t);b.click()};
     const ride=()=>r2(buyOpen('green').reduce((a,o)=>a+o.lines.reduce((q,l)=>q+(l.k===n?l.v:0),0),0)),gin=()=>greenComing(null,n,addDays(TODAY,60)),both=()=>[ride(),gin(),buyOpen().length];
     const order=L=>{ST.role='boss';render();buySheet('green',L.map(x=>x[0]));document.querySelectorAll('.buyr input[type=number]').forEach((e,i)=>{e.value=String(L[i][1]);e.dispatchEvent(new Event('input'))});B('Заказать')};
-    const recv=f=>{ST.role='keeper';ST.tab='recv';render();receiveSheet();const s=document.querySelector('.sheet'),q=s.querySelectorAll('select');q[1].value='Бразил Кофе';q[1].onchange();const i=s.querySelectorAll('.rrow:not(.mut) input');i[0].value=n;i[1].value=f;i[2].value=f;B('Принять')};
+    const recv=f=>{ST.role='keeper';ST.tab='recv';render();receiveSheet();const s=document.querySelector('.sheet'),q=s.querySelectorAll('select');q[1].value=(buyOpen('green')[0]||{}).sup||'Бразил Кофе';q[1].onchange();const i=s.querySelectorAll('.rrow:not(.mut) input');i[0].value=n;i[1].value=f;i[2].value=f;B('Принять')};
     const fix=(f,nm)=>{fixRecvSheet(ST.recv[ST.recv.length-1]);const s=document.querySelector('.sheet'),i=s.querySelectorAll('.rrow:not(.mut) input');i[0].value=f;i[1].value=f;if(nm)s.querySelector('.rrow:not(.mut) select').value=nm;B('Ошиблись в числе');B('Сохранить')};
     ST.buys=[];ST.greenIn=[];order([[n,1000]]);recv(1000);X.got=both();fix(0);X.void=both();
     recv(100);X.typo=both();fix(1000);X.typoFix=both();fix(600);X.less=both();fix(600,other);X.sort=both();buyOpen()[0]&&(buyView(buyOpen()[0]),B('Отменить заказ'));X.cancel=both();fix(0);X.dead=both();
@@ -770,6 +770,17 @@ await sc(b,'#правка29 «Изменить заказ» и «Сырьё»: �
     const go=v=>{editSheet(o);put(S().querySelector('.erow input[type=number]'),v);save();const open=!!S();shut();return [open,o.lines.length===n0&&o.lines[0][1]===q0]};X.empty=go('');X.big=go('1000000000');
     editSheet(o);put(S().querySelector('.erow input[type=number]'),String(q0+1));save();X.ok=[!S(),o.lines[0][1]===q0+1];shut();needSheet(o);put(S().querySelector('.erow input[type=number]'),'1000000000');save();X.need=[!!S(),o.need||null];return X});
   eq(r,{empty:[true,true],big:[true,true],ok:[true,true],need:[true,null]},'правка')});
+
+await sc(b,'#ждали29 Решения владельца 29.12: зерно закрывает заказ только того же поставщика; приход коробок спрашивает «это заказ у …?» — «да» закрывает, «нет» оставляет',async p=>{
+  const r=await ev(p,()=>{const X={},n=ST.green.find(g=>!g.owner).name,S=()=>[...document.querySelectorAll('.sheet')].pop(),B=t=>{const b=[...S().querySelectorAll('button')].find(x=>t.test(x.textContent));if(!b)throw new Error('нет кнопки '+t+' в '+S().innerText.slice(0,80));b.click()},shut=()=>document.querySelectorAll('.ov').forEach(x=>x.remove());
+    const mk=(kind,sup,L)=>{const o={id:'b'+sup+kind,kind,sup,way:'copy',to:'',eta:addDays(TODAY,3),d:TODAY,lines:L.map(([k,v])=>({k,n:k,v})),text:''};BUYS().push(o);if(kind==='green')L.forEach(([k,v])=>GIN().push({id:o.id,buy:o.id,d:o.eta,name:k,owner:null,kg:v}));return o};
+    ST.buys=[];ST.greenIn=[];ST.role='keeper';render();const o=mk('green','Бразил Кофе',[[n,1000]]);
+    const recv=who=>{receiveSheet();const q=S().querySelectorAll('select');q[1].value=who;q[1].onchange();const i=S().querySelectorAll('.rrow:not(.mut) input');i[0].value=n;i[1].value=1000;i[2].value=1000;[...S().querySelectorAll('.acts button')].pop().click()};
+    recv('Центр Зерна');X.other=[!!o.done,o.lines[0]&&o.lines[0].v];recv('Бразил Кофе');X.same=o.done;
+    const L=()=>BX().kinds.large.left,put=v=>{boxInSheet();S().querySelector('select').value='large';S().querySelector('input').value=v;[...S().querySelectorAll('.acts button')].pop().click()};
+    let l0=L();put(300);X.plain=[L()-l0,!!S()];const x=mk('box','Гофротара',[['small',200],['large',500]]);l0=L();put(500);X.asked=[L()-l0,/Гофротара/.test(S().textContent)];B(/^Нет/);X.no=[L()-l0,x.lines.length];
+    l0=L();put(480);B(/^Да/);X.yes=[L()-l0,x.lines.map(l=>l.k),!!x.done,/заказывали 500/.test(BX().log[0].t.replace(/\s/g,' '))];shut();return X});
+  eq(r,{other:[false,1000],same:'приехал',plain:[300,false],asked:[0,true],no:[500,2],yes:[480,['small'],false,true]},'что ждали')});
 
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
