@@ -3430,11 +3430,12 @@ function buySheet(kind, name, both) {
 function buyRow(o) { return h("button", { class: "buyw" + (buyLate(o) ? " bad" : ""), onclick: () => { document.querySelectorAll("#screen .ov").forEach(x => x.remove()); buyView(o); } }, h("b", {}, buyWhat(o)), h("small", {}, (buyLate(o) ? "должны были привезти " : "едет, ждём ") + fmtD(o.eta) + " · " + o.sup + " ›")); }
 function buyView(o) {
   const ins = o.lines.map(l => [l, h("input", { class: "inl", type: "number", min: "0", step: "1", inputmode: "numeric", value: String(l.v), "aria-label": l.n + ", приехало" })]);
+  const shut = close => o.done ? (close(), say(o.done === "приехал" ? "Этот заказ уже приехал" : "Этот заказ уже отменён"), true) : false;   // окно было открыто у двоих
   const drop = (close, why) => { o.done = why; ST.greenIn = (ST.greenIn || []).filter(x => x.buy !== o.id); close(); };
   sheet("Заказ · " + o.sup, [h("div", { class: "clk" }, [["Заказали", fmtD(o.d)], [buyLate(o) ? "Должны были привезти" : "Ждём", dayName(o.eta).slice(0, 2) + " " + fmtD(o.eta)]].map(([a, v]) => h("div", {}, h("small", {}, a), h("b", {}, v)))), h("div", { class: "mut", style: "overflow-wrap:anywhere" }, o.way === "copy" ? "Текст скопировали и отправили сами" : "Отправлено: " + buyWay(o.way) + ", " + o.to),
     o.kind === "box" ? h("div", { class: "stack" }, h("div", { class: "mut" }, "Приехало другое число — поправьте, на склад ляжет столько."), ins.map(([l, i]) => h("label", {}, l.n + ", шт", i))) : h("div", { class: "stack" }, h("b", {}, buyWhat(o)), h("div", { class: "mut" }, "Когда машина придёт, кладовщик примет зерно как обычно, с весом по факту. Заказ закроется сам.")),
-    h("details", { class: "buyd" }, h("summary", {}, "Текст заказа"), h("div", { class: "buyp" }, o.text))], close => [h("button", { class: "b", onclick: () => { audit("buy.cancel", "Заказ отменён: " + o.sup + " — " + buyWhat(o)); drop(close, "отменён"); say("Заказ отменён. Предупредите поставщика"); } }, "Отменить заказ"),
-      o.kind === "box" ? h("button", { class: "b p", onclick: () => { const V = ins.map(([l, i]) => [l, Math.round(num(i.value) || 0)]); if (V.some(x => x[1] < 0 || x[1] > 100000)) return warn("Число — от 0 до 100 000"); if (!V.some(x => x[1] > 0)) return warn("Ничего не приехало? Тогда нажмите «Отменить заказ»");
+    h("details", { class: "buyd" }, h("summary", {}, "Текст заказа"), h("div", { class: "buyp" }, o.text))], close => [h("button", { class: "b", onclick: () => { if (shut(close)) return; audit("buy.cancel", "Заказ отменён: " + o.sup + " — " + buyWhat(o)); drop(close, "отменён"); say("Заказ отменён. Предупредите поставщика"); } }, "Отменить заказ"),
+      o.kind === "box" ? h("button", { class: "b p", onclick: () => { if (shut(close)) return; const V = ins.map(([l, i]) => [l, Math.round(num(i.value) || 0)]); if (V.some(x => x[1] < 0 || x[1] > 100000)) return warn("Число — от 0 до 100 000"); if (!V.some(x => x[1] > 0)) return warn("Ничего не приехало? Тогда нажмите «Отменить заказ»");
         V.forEach(([l, v]) => { if (!v) return; const b = BX().kinds[l.k]; b.left += v; b.full = b.left; BX().log.unshift({ d: TODAY, kind: l.k, v, t: "Приход · заказ " + o.sup + (v !== l.v ? " · заказывали " + fmtNum(l.v) : "") }); });
         audit("buy.come", "Приехало от " + o.sup + ": " + V.map(([l, v]) => l.n + " " + fmtNum(v)).join(", ")); drop(close, "приехал"); say("Коробки на складе"); } }, "Приехало") : h("button", { class: "b p", onclick: () => { close(); ST.tab = "store"; ST.smode = "recv"; render(); } }, "К приёмке")]);
 }
@@ -5793,6 +5794,7 @@ function sortUse(n, toll) {
   if (r2(g) !== 0) why.push("зелёного " + fmtKg(g)); if (r2(r) !== 0) why.push("готового " + fmtKg(r));
   const ord = ST.orders.filter(o => o.stage !== "done" && needLeft(o)[n]).length; if (ord) why.push("нужен в заказах: " + ord);
   if (futurePlan) why.push("стоит в графике обжарки");
+  if (buyOpen("green").some(o => o.lines.some(l => l.k === n))) why.push("едет от поставщика");
   if (WS().some(c => c.lines.some(l => l.sort === n))) why.push("в оптовом заказе");
   if (DEMO_BLEND[n] || Object.values(DEMO_BLEND).some(b => b[n])) why.push("входит в рецептуру смеси");
   if (ST.green.some(x => x.owner && x.name === n)) why.push("есть давальческое этого сорта — сначала уберите его");

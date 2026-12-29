@@ -749,6 +749,14 @@ await sc(b,'#приход29 Приёмку, закрывшую заказ пос
     ST.buys=[];ST.greenIn=[];order([[n,1000],[other,500]]);recv(1000);X.two=[...both(),buyOpen()[0].lines.length];fix(0);X.two0=[...both(),buyOpen()[0].lines.length];ST.buys=[];ST.greenIn=[];recv(100);order([[n,1000]]);fix(300);X.later=both();return X});
   eq(r,{got:[0,0,0],void:[1000,1000,1],typo:[900,900,1],typoFix:[0,0,0],less:[400,400,1],sort:[1000,1000,1],cancel:[0,0,0],dead:[0,0,0],two:[0,0,1,1],two0:[1000,1000,1,2],later:[1000,1000,1]},'что едет')});
 
+await sc(b,'#вдвоём29 Двое открыли один заказ поставщику: второе «Приехало» не удваивает коробки, «Отменить» не отменяет уже приехавшее; сорт, который едет, из списков не убрать',async p=>{
+  const r=await ev(p,()=>{const X={},n=ST.green.find(g=>!g.owner).name,S=()=>[...document.querySelectorAll('.sheet')],B=(s,t)=>[...s.querySelectorAll('button')].find(x=>x.textContent.trim()===t).click();ST.role='boss';render();
+    const mk=(kind,k,v)=>{const o={id:'b'+k,kind,sup:'x',way:'copy',to:'',eta:addDays(TODAY,3),d:TODAY,lines:[{k,n:k,v}],text:''};ST.buys=[o];return o};
+    const b0=BX().kinds.small.left,o=mk('box','small',500);buyView(o);buyView(o);const [a,c]=S();B(a,'Приехало');X.one=BX().kinds.small.left-b0;B(c,'Приехало');X.two=BX().kinds.small.left-b0;
+    document.querySelectorAll('.ov').forEach(x=>x.remove());const q=mk('box','small',500);buyView(q);buyView(q);const [d,e]=S();B(d,'Приехало');B(e,'Отменить заказ');X.done=q.done;
+    ST.raw.push({name:'Руанда',unit:'кг'});ST.green.push({name:'Руанда',kg:0,owner:null});X.free=sortUse('Руанда').length;mk('green','Руанда',300);X.ride=sortUse('Руанда');return X});
+  eq(r,{one:500,two:500,done:'приехал',free:0,ride:['едет от поставщика']},'двое')});
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};
