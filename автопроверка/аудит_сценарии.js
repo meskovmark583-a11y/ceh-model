@@ -757,6 +757,14 @@ await sc(b,'#вдвоём29 Двое открыли один заказ пост
     ST.raw.push({name:'Руанда',unit:'кг'});ST.green.push({name:'Руанда',kg:0,owner:null});X.free=sortUse('Руанда').length;mk('green','Руанда',300);X.ride=sortUse('Руанда');return X});
   eq(r,{one:500,two:500,done:'приехал',free:0,ride:['едет от поставщика']},'двое')});
 
+await sc(b,'#вписал29 «Записать за сегодня» (опт): вписали килограммы, потом нажали «Конвейер» или помощника — числа на месте, запись — ровно они',async p=>{
+  const r=await ev(p,()=>{ST.role='packer';ST.tab='orders';render();const X={},c=WS()[0],n0=c.log.length,S=()=>[...document.querySelectorAll('.sheet')].pop(),K=()=>[...S().querySelectorAll('.wsrk')].map(x=>[...x.querySelectorAll('input')].map(i=>i.value)),put=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input'))};
+    wsRecordSheet(c);const I=()=>[...S().querySelectorAll('.wsrk')].map(x=>x.querySelectorAll('input'));put(I()[0][1],'30');const was=K();S().querySelectorAll('.wsvia button:not(.on)')[0].click();X.via=JSON.stringify(K())===JSON.stringify(was);
+    [...S().querySelectorAll('.crch .chip')].find(x=>x.getAttribute('aria-pressed')==='false').click();X.help=JSON.stringify(K())===JSON.stringify(was);X.pal=was[0][0]!=='';X.viaKept=S().querySelectorAll('.wsvia')[0].querySelector('.on').textContent;
+    [...S().querySelectorAll('.acts button')].pop().click();const e=c.log[c.log.length-1];X.rec=[c.log.length-n0,e.kg,WSVIA[e.via]===X.viaKept];delete X.viaKept;document.querySelectorAll('.ov').forEach(x=>x.remove());
+    shiftSheet('packer');const G=()=>[...S().querySelectorAll('details input[type=number]')];G()[0].value='4';[...S().querySelectorAll('.crch .chip')].find(x=>x.getAttribute('aria-pressed')==='false').click();return new Promise(q=>setTimeout(()=>{X.eve=G()[0].value;q(X)},60))});
+  eq(r,{via:true,help:true,pal:true,rec:[1,30,true],eve:'4'},'запись')});
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};

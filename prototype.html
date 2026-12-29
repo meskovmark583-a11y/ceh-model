@@ -3162,23 +3162,25 @@ function crewChips(role) { const box = h("div", { class: "crch" });
       onclick: () => { const cur = crewOf(role); if (cur.includes(x.id)) { if (cur.length < 2) return; ST.crews[role] = cur.filter(i => i !== x.id); } else ST.crews[role] = [...cur, x.id]; draw(); } }, sshort(x.id))),
       h("small", { class: "mut" }, C.length > 1 ? "выработка смены — поровну на " + C.length : "только вы")); };
   draw(); return box; }
-function wsRecordSheet(c) {
+function wsRecordSheet(c, was) {   // was — что уже вписали: способ фасовки и помощник перерисовывают окно, числа остаются
   const O = wsOpen(c); if (!O.length) return say("Все заказы этого клиента собраны");
-  let o = O[0]; const ins = {}, box = h("div", {}), via = Object.fromEntries(c.lines.map(l => [l.id, wsVia(c, l)]));
-  const sel = h("select", { "aria-label": "Какой заказ собираем", onchange: () => { o = O.find(x => x.wk === +sel.value); draw(); } }, O.map(x => h("option", { value: x.wk }, "Неделя " + x.wk + " · " + wsRange(x) + " · собрано " + wsOrd(c, x).pct + " %")));
+  let o = was && O.includes(was.o) ? was.o : O[0]; const ins = {}, kgs = was ? was.kgs : {}, box = h("div", {}), via = was ? was.via : Object.fromEntries(c.lines.map(l => [l.id, wsVia(c, l)]));
+  const sel = h("select", { "aria-label": "Какой заказ собираем", onchange: () => { keep(); o = O.find(x => x.wk === +sel.value); draw(); } }, O.map(x => h("option", { value: x.wk, selected: x === o }, "Неделя " + x.wk + " · " + wsRange(x) + " · собрано " + wsOrd(c, x).pct + " %")));
+  const keep = () => c.lines.forEach(l => { if (ins[l.id]) kgs[l.id] = ins[l.id].value; });
   const draw = () => box.replaceChildren(h("div", { class: "wsin" }, c.lines.filter(l => o.plan[l.id] - wsDoneW(c, o, l) > 0.001).map(l => { const left = r2(o.plan[l.id] - wsDoneW(c, o, l));
     ins[l.id] = h("input", { class: "inl", type: "number", min: "0", step: "1", inputmode: "decimal", placeholder: "кг" });
     const pal = h("input", { class: "inl", type: "number", min: "0", step: "1", inputmode: "decimal", placeholder: "палет", "aria-label": "Палет" });
     pal.oninput = () => { const v = parseFloat(String(pal.value).replace(",", ".")); ins[l.id].value = v > 0 ? String(r2(v * WS_PAL)) : ""; };
     ins[l.id].oninput = () => { const v = parseFloat(String(ins[l.id].value).replace(",", ".")); pal.value = v > 0 ? String(r2(v / WS_PAL)) : ""; };
+    if (kgs[l.id]) { ins[l.id].value = kgs[l.id]; ins[l.id].oninput(); }
     const st = l.mix === "green" ? "их обжаренной смеси " + fmtNum(Math.round(ST.roasted[wsRk(c, l.product)] || 0)) + " кг" : l.parts.map(([n]) => n + " " + fmtNum(Math.round(ST.roasted[wsRk(c, n)] || 0))).join(", ") + " кг обжаренного";
-    const vseg = h("div", { class: "seg2 sm wsvia" }, Object.entries(WSVIA).map(([k, t]) => h("button", { type: "button", class: via[l.id] === k ? "on" : "", onclick: e => { e.preventDefault(); via[l.id] = k; draw(); } }, t)));
+    const vseg = h("div", { class: "seg2 sm wsvia" }, Object.entries(WSVIA).map(([k, t]) => h("button", { type: "button", class: via[l.id] === k ? "on" : "", onclick: e => { e.preventDefault(); keep(); via[l.id] = k; draw(); } }, t)));
     const bags = wsPacks(c)[l.id] || 0, bagKg = Math.round(bags * (unitKg(l.item) || 1));
     return h("label", { class: "wsr" }, h("span", {}, h("b", {}, l.item), vseg, h("small", {}, "осталось по заказу " + fmtNum(Math.round(left)) + " кг · есть " + st),
       via[l.id] === "doser" ? h("small", { class: bagKg < left ? "wsdue" : "" }, "пакетов с наклейкой " + fmtNum(bags) + " шт (на " + fmtNum(bagKg) + " кг)" + (via[l.id] !== wsVia(c, l) ? " · обычно на конвейере — переходим на дозатор" : "")) : h("small", { class: "mut" }, "конвейер: плёнка, наклейки не нужны"),
       l.mix === "roasted" ? h("small", { class: "wsmixn" }, "мешаем обжаренное 70/30 — отдельная операция, войдёт в итог смены") : null), h("span", { class: "wsrk" }, pal, h("small", {}, "пал. ="), ins[l.id], h("small", {}, "кг"))); })));
   draw();
-  sheet("Записать за сегодня · " + c.name, [leadOn(TODAY) ? helperChips(() => wsRecordSheet(c)) : crewChips("packer"),
+  sheet("Записать за сегодня · " + c.name, [leadOn(TODAY) ? helperChips(() => { keep(); wsRecordSheet(c, { o, kgs, via }); }) : crewChips("packer"),
     h("div", { class: "mut" }, "Сколько нафасовали — палетами (1 палет = " + WS_PAL + " кг) или килограммами, цифры можно поправить. Спишется их обжаренное зерно со склада. Ошиблись — запись можно отменить сегодня, зерно вернётся."),
     h("label", {}, "Какой заказ собираем"), sel, O.length > 1 ? h("div", { class: "mut" }, "Сначала стоит самый старый недоделанный.") : null, box],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b p", onclick: () => {
