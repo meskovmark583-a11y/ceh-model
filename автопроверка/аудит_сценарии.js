@@ -734,6 +734,10 @@ await sc(b,'#люди24 «Люди как на прошлой неделе»: т
     X.past=crewPrev(mondayOf(TODAY)).put.every(x=>x.d>=TODAY);return X});
   eq({...r,again:0},{night:true,keep:true,put:true,row:true,again:0,past:true},'люди');ok(r.again===0,'после постановки остались пустые: '+r.again)});
 
+await sc(b,'#едет29 «Едет от поставщика»: заказ зерна двумя сортами подписан зерном, а не «Коробки»',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.device='desk';ST.tab='store';ST.smode='stock';render();const n=ST.green.filter(g=>!g.owner).slice(0,2).map(g=>g.name),t=(kind,L)=>{ST.buys=[{id:'b1',kind,sup:'x',way:'copy',to:'',eta:addDays(TODAY,3),d:TODAY,lines:L.map(k=>({k,n:k,v:100})),text:''}];render();return [...document.querySelectorAll('.ords .ord')].pop().querySelector('span').textContent};return [t('green',n),t('box',['small','large']),t('green',[n[0]])===n[0]]});
+  eq(r,['Зерно, 2 сорта','Коробки',true],'подпись')},1400);
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};
