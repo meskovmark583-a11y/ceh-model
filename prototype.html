@@ -2035,7 +2035,8 @@ function editSheet(o) {
     h("label", {}, "Позиции: товар и количество"), box, h("label", {}, "Состав (как в таблице)"), sostav, h("label", {}, "Требования клиента"), reqs],
     close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
-      const lines = draft.filter(l => l[0] && l[1] > 0);
+      const lines = draft.filter(l => l[0]), odd = lines.find(l => !(l[1] > 0) || l[1] > 100000);   // стёрли число — раньше позиция молча пропадала из заказа
+      if (odd) return warn("«" + odd[0] + "»: " + (odd[1] > 100000 ? "проверьте число, " + fmtNum(odd[1]) + " — слишком много" : "впишите количество. Не нужна — уберите ✕"));
       if (ship.value && ship.value !== o.ship && ship.value < TODAY) return warn("Дата отгрузки уже прошла: выберите сегодня или позже");
       if (!cust.value.trim() || !lines.length) { say("Нужны клиент и хотя бы одна позиция"); return; }
       const changed = JSON.stringify(lines) !== JSON.stringify(o.lines), before = JSON.parse(JSON.stringify({ lines: o.lines, ship: o.ship, customer: o.customer, addr: o.addr, deliv: o.deliv, cz: o.cz, reqs: o.reqs }));
@@ -2627,6 +2628,7 @@ function needSheet(o) {
     h("button", { class: "b s", onclick: () => { unlock(o, tk); ov.remove(); rawListSheet(() => needSheet(o)); } }, "Список сортов сырья")],
     close => [h("button", { class: "b", onclick: () => { unlock(o, tk); close(); } }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (!stillMine(o, tk)) { close(); say("Блокировка снята, откройте заказ заново: он мог измениться"); return; }
+      const odd = Object.entries(draft).find(([, v]) => v > 100000); if (odd) return warn("«" + odd[0] + "»: проверьте число, " + fmtNum(odd[1]) + " — слишком много");
       const same = Object.keys(draft).length === Object.keys(auto).length && Object.entries(draft).every(([k, v]) => auto[k] === v);
       const pv = [o.need, o.needBy]; o.need = same ? null : draft; o.needBy = same ? null : fmtD(TODAY);
       if (["ship", "done"].includes(o.stage) && o.used) { const L = settleShort(o); if (L.length) { [o.need, o.needBy] = pv; unlock(o, tk); close(); say(shortMsg(L)); return; } settleUsed(o, "Корректировка сырья"); } unlock(o, tk); close(); say(same ? "Сырьё совпадает с расчётом по составу" : "Сырьё по заказу уточнено"); } }, "Сохранить")]);

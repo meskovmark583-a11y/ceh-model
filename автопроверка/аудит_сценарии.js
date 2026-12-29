@@ -765,6 +765,12 @@ await sc(b,'#вписал29 «Записать за сегодня» (опт): �
     shiftSheet('packer');const G=()=>[...S().querySelectorAll('details input[type=number]')];G()[0].value='4';[...S().querySelectorAll('.crch .chip')].find(x=>x.getAttribute('aria-pressed')==='false').click();return new Promise(q=>setTimeout(()=>{X.eve=G()[0].value;q(X)},60))});
   eq(r,{via:true,help:true,pal:true,rec:[1,30,true],eve:'4'},'запись')});
 
+await sc(b,'#правка29 «Изменить заказ» и «Сырьё»: стёрли количество — позиция не пропадает молча, лишние нули не принимаются (больше 100 000, как на платформе)',async p=>{
+  const r=await ev(p,()=>{ST.role='boss';render();const X={},o=ST.orders.find(x=>x.stage==='pack'&&!x.lines0&&x.lines.length>1),S=()=>[...document.querySelectorAll('.sheet')].pop(),n0=o.lines.length,q0=o.lines[0][1],save=()=>[...S().querySelectorAll('.acts button')].pop().click(),shut=()=>{document.querySelectorAll('.ov').forEach(x=>x.remove());ST.locks={}},put=(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'))};
+    const go=v=>{editSheet(o);put(S().querySelector('.erow input[type=number]'),v);save();const open=!!S();shut();return [open,o.lines.length===n0&&o.lines[0][1]===q0]};X.empty=go('');X.big=go('1000000000');
+    editSheet(o);put(S().querySelector('.erow input[type=number]'),String(q0+1));save();X.ok=[!S(),o.lines[0][1]===q0+1];shut();needSheet(o);put(S().querySelector('.erow input[type=number]'),'1000000000');save();X.need=[!!S(),o.need||null];return X});
+  eq(r,{empty:[true,true],big:[true,true],ok:[true,true],need:[true,null]},'правка')});
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};
