@@ -2209,12 +2209,12 @@ function shiftDone(role, D = TODAY) {
   const opt = role === "packer" ? WS().flatMap(c => c.log.filter(e => e.d === D && !e.closed && !e.past).map(e => ({ c, e, kg: e.kg }))) : [];   // 12.12: оптовая фасовка за день тоже в итог смены
   return { full, parts, mixes, ticked, opt, labels };
 }
-function shiftSheet(role = ST.role, D = TODAY) {
+function shiftSheet(role = ST.role, D = TODAY, eve) {   // eve — вписанный остаток на вечер: выбрали помощника, окно перерисовалось — числа остаются
   const R = shiftDone(role, D), rows = [...R.full, ...R.parts], optKg = r2(R.opt.reduce((t, x) => t + x.kg, 0)), kg = r2(rows.reduce((t, x) => t + x.kg, 0) + optKg);
   // за прошлый день — те, кто записан в работе; если старший отметил помощника — старший с помощником
-  const lead = role === "packer" && leadOn(D), past = D !== TODAY, back = () => { document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(role, D); };
+  const lead = role === "packer" && leadOn(D), past = D !== TODAY, back = () => { const g = ins.map(i => i.value); document.querySelectorAll(".ov").forEach(x => x.remove()); shiftSheet(role, D, g); };
   const ids = (!past ? crewOf(role) : lead && (ST.helperSet || {})[D] ? [lead.id, (helperOf(D) || {}).id] : [...new Set([...R.full.flatMap(x => x.o.packLast.crew || []), ...R.parts.flatMap(x => x.pt.crew || []), ...R.opt.flatMap(x => x.e.crew || []), ...R.labels.flatMap(x => (x.o.crewLog || {}).label || []), ...(R.mixes.length && lead ? [lead.id] : [])])]).filter(id => staffById(id)), crew = ids.map(sname);
-  const ins = GRAINS.map(g => h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "мешков", "aria-label": g }));
+  const ins = GRAINS.map((g, i) => h("input", { type: "number", inputmode: "numeric", min: "0", placeholder: "мешков", "aria-label": g, value: eve ? eve[i] : "" }));
   // заработок за смену: объём делим поровну на тех, кто в смене
   const nP = Math.max(1, ids.length), mixKg = r2(R.opt.filter(x => x.e.mix).reduce((t, x) => t + x.kg, 0) + R.mixes.reduce((t, m) => t + m.kg, 0)), pcs = R.labels.reduce((t, x) => t + (x.pcs || 0), 0);
   const PR = PAY().rates, my = role === "labeler" ? pcs * PR.label / nP : (kg * PR.pack + mixKg * PR.mix) / nP;
@@ -2233,7 +2233,7 @@ function shiftSheet(role = ST.role, D = TODAY) {
       R.mixes.length ? h("div", {}, "Смеси: " + R.mixes.map(m => m.sort + " " + fmtKg(m.kg)).join(", ")) : null),
     R.ticked.length ? h("div", { class: "reqbox" }, h("b", {}, "Отмечено, но не передано: " + R.ticked.length), h("div", {}, R.ticked.map(o => "№ " + o.doc.slice(-4)).join(", ")),
       h("div", { class: "mut" }, "В итог смены не войдёт. Передайте частью в «Моих заказах», если хотите учесть.")) : null,
-    past ? null : h("details", { class: "reqbox" }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
+    past ? null : h("details", { class: "reqbox", open: eve && eve.some(Boolean) ? true : null }, h("summary", {}, "Остаток зерна на вечер — необязательно"), h("div", { class: "mut" }, "Мешки по ~20 кг, цифра приблизительная."), ...GRAINS.flatMap((g, i) => [h("label", { class: "mut" }, g), ins[i]])),
     h("div", { class: "reqbox" }, "После подтверждения смена закрыта: собранное попадает в статистику и в расчёт зарплаты, исправить или вернуть его будет нельзя.")],
     close => [h("button", { class: "b", onclick: close }, "Отмена"), h("button", { class: "b g", onclick: () => {
       if (askH) return warn("Отметьте, с кем вы работали эту смену");
