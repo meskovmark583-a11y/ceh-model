@@ -738,6 +738,17 @@ await sc(b,'#едет29 «Едет от поставщика»: заказ зе�
   const r=await ev(p,()=>{ST.role='boss';ST.look='new';ST.device='desk';ST.tab='store';ST.smode='stock';render();const n=ST.green.filter(g=>!g.owner).slice(0,2).map(g=>g.name),t=(kind,L)=>{ST.buys=[{id:'b1',kind,sup:'x',way:'copy',to:'',eta:addDays(TODAY,3),d:TODAY,lines:L.map(k=>({k,n:k,v:100})),text:''}];render();return [...document.querySelectorAll('.ords .ord')].pop().querySelector('span').textContent};return [t('green',n),t('box',['small','large']),t('green',[n[0]])===n[0]]});
   eq(r,['Зерно, 2 сорта','Коробки',true],'подпись')},1400);
 
+await sc(b,'#приход29 Приёмку, закрывшую заказ поставщику, исправили или отменили — заказ снова едет ровно на недостающее; отменённый заказ не воскресает',async p=>{
+  const r=await ev(p,()=>{const X={},n=ST.green.find(g=>!g.owner).name,other=ST.green.filter(g=>!g.owner)[1].name,B=t=>{const s=[...document.querySelectorAll('.sheet,#screen')].pop();const b=[...s.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(!b)throw new Error('нет кнопки '+t);b.click()};
+    const ride=()=>r2(buyOpen('green').reduce((a,o)=>a+o.lines.reduce((q,l)=>q+(l.k===n?l.v:0),0),0)),gin=()=>greenComing(null,n,addDays(TODAY,60)),both=()=>[ride(),gin(),buyOpen().length];
+    const order=L=>{ST.role='boss';render();buySheet('green',L.map(x=>x[0]));document.querySelectorAll('.buyr input[type=number]').forEach((e,i)=>{e.value=String(L[i][1]);e.dispatchEvent(new Event('input'))});B('Заказать')};
+    const recv=f=>{ST.role='keeper';ST.tab='recv';render();receiveSheet();const s=document.querySelector('.sheet'),q=s.querySelectorAll('select');q[1].value='Бразил Кофе';q[1].onchange();const i=s.querySelectorAll('.rrow:not(.mut) input');i[0].value=n;i[1].value=f;i[2].value=f;B('Принять')};
+    const fix=(f,nm)=>{fixRecvSheet(ST.recv[ST.recv.length-1]);const s=document.querySelector('.sheet'),i=s.querySelectorAll('.rrow:not(.mut) input');i[0].value=f;i[1].value=f;if(nm)s.querySelector('.rrow:not(.mut) select').value=nm;B('Ошиблись в числе');B('Сохранить')};
+    ST.buys=[];ST.greenIn=[];order([[n,1000]]);recv(1000);X.got=both();fix(0);X.void=both();
+    recv(100);X.typo=both();fix(1000);X.typoFix=both();fix(600);X.less=both();fix(600,other);X.sort=both();buyOpen()[0]&&(buyView(buyOpen()[0]),B('Отменить заказ'));X.cancel=both();fix(0);X.dead=both();
+    ST.buys=[];ST.greenIn=[];order([[n,1000],[other,500]]);recv(1000);X.two=[...both(),buyOpen()[0].lines.length];fix(0);X.two0=[...both(),buyOpen()[0].lines.length];ST.buys=[];ST.greenIn=[];recv(100);order([[n,1000]]);fix(300);X.later=both();return X});
+  eq(r,{got:[0,0,0],void:[1000,1000,1],typo:[900,900,1],typoFix:[0,0,0],less:[400,400,1],sort:[1000,1000,1],cancel:[0,0,0],dead:[0,0,0],two:[0,0,1,1],two0:[1000,1000,1,2],later:[1000,1000,1]},'что едет')});
+
 await sc(b,'#ход23 «Ход зерна» в заказе: нужно, списания и возвраты с именем, итог сходится у всех заказов; вместо 100 списали 140 — ошибка в самом заказе; исполнитель не видит',async p=>{
   const r=await ev(p,()=>{const X={},bad=o=>{const {S}=grainLedger(o);return Object.keys(S).filter(n=>Math.abs(S[n].out-((o.used||{})[n]||0))>0.05)};X.all=ST.orders.filter(o=>bad(o).length).map(o=>o.doc);
     const o=ST.orders.find(x=>x.doc.endsWith('3355')),T=()=>document.getElementById('screen').innerText,see=role=>{ST.role=role;ST.detail=o.id;render();const d=document.querySelector('.gway');return d?{open:d.open,t:d.textContent}:null};

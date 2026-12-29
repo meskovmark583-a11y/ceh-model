@@ -3439,9 +3439,12 @@ function buyView(o) {
         audit("buy.come", "Приехало от " + o.sup + ": " + V.map(([l, v]) => l.n + " " + fmtNum(v)).join(", ")); drop(close, "приехал"); say("Коробки на складе"); } }, "Приехало") : h("button", { class: "b p", onclick: () => { close(); ST.tab = "store"; ST.smode = "recv"; render(); } }, "К приёмке")]);
 }
 // приёмка зелёного закрывает заказ: пришло меньше — остаток ещё ждём
-function buyGot(name, kg) { buyOpen("green").sort((a, b) => a.eta.localeCompare(b.eta)).forEach(o => { [...o.lines].forEach(l => { if (l.k !== name || kg <= 0) return; const all = l.v + (l.got || 0), t = Math.min(l.v, kg); kg = r2(kg - t); l.got = r2((l.got || 0) + t); l.v = r2(l.v - t); if (l.v <= all * 0.03) l.v = 0;   // недовес до 3 % — считаем, что приехало
+// возвращает, что из каких заказов закрыла: исправили приёмку — buyBack вернёт это в «едет», и исправленное закроется заново
+function buyGot(name, kg, among) { const took = []; buyOpen("green").filter(o => !among || among.includes(o)).sort((a, b) => a.eta.localeCompare(b.eta)).forEach(o => { [...o.lines].forEach(l => { if (l.k !== name || kg <= 0) return; const all = l.v + (l.got || 0), t = Math.min(l.v, kg), was = l.v; kg = r2(kg - t); l.got = r2((l.got || 0) + t); l.v = r2(l.v - t); if (l.v <= all * 0.03) l.v = 0; took.push({ o, l, got: t, v: r2(was - l.v) });   // недовес до 3 % — считаем, что приехало
     ST.greenIn = GIN().filter(x => !(x.buy === o.id && x.name === name && !l.v)); GIN().filter(x => x.buy === o.id && x.name === name).forEach(x => { x.kg = l.v; }); });
-  o.lines = o.lines.filter(l => l.v > 0); if (!o.lines.length) o.done = "приехал"; }); }
+  o.lines = o.lines.filter(l => l.v > 0); if (!o.lines.length) o.done = "приехал"; }); return took; }
+function buyBack(took) { (took || []).forEach(({ o, l, got, v }) => { if (o.done && o.done !== "приехал") return; o.done = null; l.got = r2(l.got - got); l.v = r2(l.v + v);   // отменённый директором заказ не воскрешаем
+  if (!o.lines.includes(l)) o.lines.push(l); const g = GIN().find(x => x.buy === o.id && x.name === l.k); if (g) g.kg = l.v; else GIN().push({ id: o.id, buy: o.id, d: o.eta, name: l.k, owner: null, kg: l.v }); }); }
 function BOX0() { const B = { lead: 3, warnDays: 7, kinds: { small: { name: "Маленькая", cap: 6, left: 140, full: 2000, note: "пачки 250 г и меньше" }, large: { name: "Большая", cap: 10, left: 1450, full: 3000, note: "пачки 1 кг" } }, log: [] };
   // демо: расход за прошлые две недели (по рабочим дням), чтобы было из чего считать среднее
   for (let k = 14; k >= 1; k--) { const d = addDays(TODAY, -k); if (wdOf(d) > 4) continue; B.log.unshift({ d, kind: "small", v: -(30 + (k * 7) % 17), t: "Сборка заказов" }, { d, kind: "large", v: -(40 + (k * 13) % 25), t: "Сборка заказов" }); }
@@ -5994,8 +5997,8 @@ function receiveSheet() {
       if (!L.length) return warn("Добавьте хотя бы одну позицию");
       const dn = x => (x || "").toLowerCase().replace(/[^0-9a-zа-яё]/g, ""), dup = pdoc.value.trim() && ST.recv.find(x => !x.void && x.party === who && dn(x.pdoc) === dn(pdoc.value));
       if (dup) return warn("Этот документ уже принят: " + dup.n + " от " + fmtD(dayOfTs(dup.ts)) + ". Второй раз зерно не ложится на склад");
-      const t = type.value, rec = { id: "r" + Date.now(), n: "ПР-0" + (141 + ST.recv.length), ts: nowTs(), type: t, party: who, pdoc: pdoc.value.trim(), lines: L, by: "Кладовщик" };
-      L.forEach(l => { const key = gkey({ name: l.name, owner: t === "toll" ? who : null }); let g = gr(key); if (!g) { g = { name: l.name, kg: 0, owner: t === "toll" ? who : null }; ST.green.push(g); } g.kg = r2(g.kg + l.fact); move("green", key, l.fact, "Приход · " + rec.n, { supplier: who, date: rec.ts }); if (t === "buy") buyGot(l.name, l.fact); });
+      const t = type.value, rec = { id: "r" + Date.now(), n: "ПР-0" + (141 + ST.recv.length), ts: nowTs(), type: t, party: who, pdoc: pdoc.value.trim(), lines: L, by: "Кладовщик", rides: t === "buy" ? buyOpen("green") : [] };   // rides — что ехало в эту минуту: заказы, сделанные позже, приёмка и её исправление не закрывают
+      L.forEach(l => { const key = gkey({ name: l.name, owner: t === "toll" ? who : null }); let g = gr(key); if (!g) { g = { name: l.name, kg: 0, owner: t === "toll" ? who : null }; ST.green.push(g); } g.kg = r2(g.kg + l.fact); move("green", key, l.fact, "Приход · " + rec.n, { supplier: who, date: rec.ts }); if (t === "buy") rec.buys = [...(rec.buys || []), ...buyGot(l.name, l.fact)]; });
       ST.recv.push(rec); close(); say(rDiff(rec) ? "Принято. Есть расхождение с документом: оформите акт" : "Принято. Документ готов к отправке в 1С"); } }, "Принять")]);
 }
 // владелец 23.12: ошибку в приёмке можно исправить с причиной, пока документ не ушёл в 1С; факт 0 во всех строках — приёмка отменена
@@ -6016,7 +6019,7 @@ function fixRecvSheet(r) {
       if (!t) return warn("Вы ничего не изменили"); if (!why) return warn("Выберите, почему исправляем");
       const bad = Object.entries(D).find(([n, v]) => v < 0 && ((gr(key(n)) || {}).kg || 0) + v < -0.005); if (bad) return warn("«" + bad[0] + "»: часть этого зерна уже обжарили, на складе только " + fmtKg((gr(key(bad[0])) || {}).kg || 0) + ". Столько убрать нельзя");
       Object.entries(D).forEach(([n, v]) => { if (!v) return; let g = gr(key(n)); if (!g) { g = { name: n, kg: 0, owner: own }; ST.green.push(g); } g.kg = r2(g.kg + v); move("green", key(n), v, "Исправление приёмки · " + r.n + " · " + why, { supplier: r.party, date: r.ts }); });
-      const w = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); r.lines = L; r.act = null; r.void = L.every(l => !l.fact);
+      const w = why + (txt.value.trim() ? ": " + txt.value.trim() : ""); if (r.type === "buy") { buyBack(r.buys); r.buys = L.flatMap(l => buyGot(l.name, l.fact, r.rides || [])); } r.lines = L; r.act = null; r.void = L.every(l => !l.fact);
       (r.fixes = r.fixes || []).push({ at: fmtD(TODAY) + " " + hm(nowTs()), t, why: w, by: sname(who()) || roleName(ST.role) }); audit("recv.fix", "Исправили приёмку " + r.n + ": " + t + " · " + w);
       close(); say(r.void ? "Приёмка отменена, зерно снято со склада" : rDiff(r) ? "Исправлено. Есть расхождение с документом: оформите акт" : "Приёмка исправлена"); } }, "Сохранить")]);
 }
