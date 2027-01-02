@@ -798,6 +798,19 @@ body:not(.desk) .kstrip{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* 23.12: «+ Вс» — маленькая кнопка в шапке последнего дня, пустая колонка места не занимает */
 .sunb{all:unset;box-sizing:border-box;cursor:pointer;float:right;font:600 12px/1 var(--font-body);color:#6F4232;border:1px dashed currentColor;border-radius:6px;padding:4px 7px;opacity:.8}.sunb:hover,.sunb:focus-visible{opacity:1;background:#fff}.sunb:focus-visible{outline:2px solid currentColor}
 .dsel .sunb{float:none;align-self:stretch;display:grid;place-items:center;padding:0 5px;flex:0 0 auto}
+/* 02.01.2027 владелец: раздел «Финансы» — путь денег стрелками, статьи выбранной части, движения за период */
+.fin{display:flex;flex-direction:column;gap:16px}.fin-way{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;filter:none}
+#screen .fin-st{border:0;border-radius:0;background:#DCE2C6;color:#21140E;text-align:left;padding:14px 10px 13px 30px;margin-left:-9px;min-height:96px;display:flex;flex-direction:column;gap:3px;cursor:pointer;font:inherit;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%,15px 50%)}
+#screen .fin-st:first-child{margin-left:0;padding-left:16px;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%)}#screen .fin-st:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,15px 50%)}
+.fin-st span{font-size:13px;font-weight:600;line-height:1.2}.fin-st b{font-family:"Sofia Sans Condensed",Onest,sans-serif;font-size:22px;line-height:1.1;margin-top:auto;white-space:nowrap}.fin-st small{font-size:11.5px;color:#4F573F;line-height:1.25}.fin-st.no b{color:#5F6655;font-size:17px}
+#screen .fin-st.in,#screen .fin-st.out{background:#C3D08C}#screen .fin-st:hover{background:#CBD4AC}#screen .fin-st.on{background:#3B2318;color:#FBFCF7}.fin-st.on small,.fin-st.on.no b{color:#D9DEC8}
+.fin-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:start}.fin-col{display:flex;flex-direction:column;gap:10px;min-width:0}.fin-h{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;min-height:42px}
+.fin-l{background:#FBFCF7;border-radius:10px;overflow:hidden}#screen .fin-a,.fin-m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #E6EBDA;border-radius:0;background:none;padding:12px 16px;font:inherit;color:#21140E;min-height:60px}
+#screen .fin-a:first-child,.fin-m:first-child{border-top:0}#screen .fin-a{cursor:pointer}#screen .fin-a:hover,#screen button.fin-m:hover{background:#F2F5E8}#screen button.fin-m{cursor:pointer}.fin-a span,.fin-m span{min-width:0;overflow-wrap:anywhere}.fin-a b,.fin-m b{display:block;font-weight:600}.fin-a small,.fin-m small{display:block;color:#5F6655;font-size:12.5px;line-height:1.3}
+.fin-v{text-align:right}.fin-v b{font-family:"Sofia Sans Condensed",Onest,sans-serif;font-size:20px;font-weight:700;white-space:nowrap}.fin-v.mid b{font-size:15px;color:#7A5200}.fin-v.no b{font-family:inherit;font-size:13px;font-weight:500;color:#5F6655}#screen .fin-m{min-height:0;padding:9px 16px}.fin-m .fin-v b{font-size:17px}.fin-m .fin-v.plus b{color:#4F6416}
+.fin-d{background:#EEF2E2;padding:6px 16px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:10px}#screen .fin-h .chips{margin:0;gap:5px}#screen .fin-h .chip{padding:5px 11px;font-size:14px;min-height:36px}.fin-e{background:#FBFCF7;border-radius:10px;padding:22px 18px;color:#5F6655}
+@media (max-width:1100px){#screen .fin-cols{grid-template-columns:minmax(0,1fr)}}body:not(.desk) .fin-cols{grid-template-columns:minmax(0,1fr)}
+@media (max-width:1279px){.desk .fin-st b{font-size:18px}.desk .fin-st.no b{font-size:15px}}body:not(.desk) #screen .fin>.seg2{display:grid;grid-template-columns:1fr 1fr}body:not(.desk) .fin-way{grid-template-columns:minmax(0,1fr);gap:4px}body:not(.desk) #screen .fin-st,body:not(.desk) #screen .fin-st:first-child,body:not(.desk) #screen .fin-st:last-child{clip-path:none;margin:0;min-height:52px;border-radius:8px;padding:9px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}body:not(.desk) .fin-st b{grid-column:2;grid-row:1/3;margin:0;font-size:19px}body:not(.desk) .fin-st.no b{font-size:14px}
 </style>
 <style id="look-old" media="not all">
 /* ===== 22.12-в: оформление «эспрессо» (выбор владельца), расписание и диаграммы ===== */
@@ -1766,7 +1779,7 @@ function stageIdx(code) { return STAGES.findIndex(s => s.code === code); }
 function stageTitle(code) { return code === "done" ? "Готово" : code === "new" ? "Новый" : (STAGES.find(s => s.code === code) || {}).title || code; }
 function roleOfStage(code) { return (STAGES.find(s => s.code === code) || {}).role; }
 // 10.12: значки меню — линейные SVG вместо символов
-const TICON = { rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7M9 8h3"/>', bysort: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+const TICON = { fin: '<path d="M8 21V4h5.5a4.5 4.5 0 0 1 0 9H5M5 17h9"/>', rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7M9 8h3"/>', bysort: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', plan: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>', sum: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', orders: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', mine: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   rplan: '<path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1.2 4 3 4 0-3.5-1.5-6 0-9z"/>', opt: '<rect x="3" y="10" width="8" height="10" rx="1"/><rect x="13" y="10" width="8" height="10" rx="1"/><rect x="8" y="3" width="8" height="7" rx="1"/>', rlog: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',
   store: '<path d="M3 9l9-6 9 6v11H3z"/><path d="M8 20v-7h8v7"/>', prob: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>', staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21.5 19"/>',
@@ -1778,7 +1791,7 @@ function tabsFor(role) {
   if (role === "keeper") return [["recv", "⬇", "Приёмка"], ["store", "▦", "Склад"], ["x1c", "⇄", "Обмен с 1С"], ME];
   if (role === "manager") return [["new", "⬇", "Новые"], ["list", "▤", "Цех"], ["store", "▦", "Склад"], ["prob", "!", "Проблемные"]];   // 16.12: сотрудников менеджер не видит
   if (role === "loader") return [["zone", "▣", "Зона отгрузки"], ME];   // 16.12: грузчику — только зона, отгрузка прямо в ней
-  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["staff", "☺", "Сотрудники"], ["rep", "⇩", "Отчёты"]];
+  if (role === "boss") return [["sum", "◉", "Сводка"], ["list", "☰", "Заказы"], ["clients", "◆", "Клиенты"], ["rplan", "◐", "Обжарка"], ["store", "▦", "Склад"], ["staff", "☺", "Сотрудники"], ["fin", "₽", "Финансы"], ["rep", "⇩", "Отчёты"]];
   const t = [...(role === "packer" ? [["plan", "★", "План смены"], ["bysort", "◎", "По сортам"], ["opt", "▣", "Опт"]] : []), ["list", "▤", "Лист"], ["orders", "✓", "Мои заказы"], ...(role === "labeler" ? [["opt", "▣", "Опт"]] : []), ME];
   return t;
 }
@@ -4012,6 +4025,7 @@ function repView(body) {
 
 const VIEWS = {
   rep(body) { repView(body); },
+  fin(body) { finView(body); },
   bysort(body) { bySortView(body); },
   plan(body) { planView(body); },
   clients: (body) => clientsView(body),
@@ -4363,6 +4377,69 @@ const EARN = () => ST.earn || (ST.earn = EARN0());
 const rub = v => Math.round(v).toLocaleString("ru-RU") + " ₽";
 function earnAdd(d, sid, kind, qty, note, key) { if (!sid || !(qty > 0)) return 0; const rate = PAY().rates[kind] || 0, sum = Math.round(qty * rate * 100) / 100;
   if (key && EARN().some(e => e.key === key)) return 0; EARN().push({ d, sid, kind, qty: r2(qty), rate, sum, note, key: key || null, ts: d === TODAY ? nowTs() : null }); return sum; }
+// ============================================================ 02.01.2027 владелец: раздел «Финансы» у директора — всё, что относится к коммерческому директору.
+// Деньги показываем только там, где их уже считает программа (люди). Выдуманных сумм нет: остальное — статьи с пояснением, откуда возьмём число.
+// g — группа пути денег; get(a, b) → { rub } | { qty: "…", need } | ничего (ещё не подключено)
+const finKg = (kind, re, a, b) => r2(ST.moves.filter(m => m.kind === kind && m.delta < 0 && re.test(m.text) && dayOfTs(m.ts) >= a && dayOfTs(m.ts) <= b).reduce((s, m) => s - m.delta, 0));
+const finPay = (a, b, rs) => Math.round(payRows(a, b > TODAY ? TODAY : b).filter(r => !rs || rs.includes(r.r)).reduce((s, r) => s + r.total, 0));
+const FINA = [
+  ["in", "Оплаты клиентов", "Сколько денег пришло от клиентов и по каким заказам.", "Из 1С: поступления на счёт и в кассу, с номером заказа."],
+  ["in", "Ждём оплату", "Кто уже получил кофе, но не заплатил, сколько и с какого дня.", "Из 1С: отгрузки минус оплаты. Заказы без оплаты программа уже отмечает допуском."],
+  ["in", "Предоплаты", "Деньги за кофе, который ещё не отгрузили.", "Из 1С: оплата раньше отгрузки."],
+  ["in", "Возвраты клиентам", "Вернули деньги или сделали скидку и почему.", "Из 1С; причина — из возврата заказа на этап."],
+  ["buy", "Зелёное зерно", "Во сколько обошлось купленное зерно: по сортам и поставщикам.", "Килограммы уже есть в приёмке. Нужна цена закупки за кг.", (a, b) => { const v = r2((ST.recv || []).filter(r => r.type === "buy" && !r.void && dayOfTs(r.ts) >= a && dayOfTs(r.ts) <= b).reduce((s, r) => s + rKg(r), 0)); return v ? { qty: fmtKg(v), need: "нет цены за кг" } : null; }, ["store", { smode: "recv" }, "Приёмка"]],
+  ["buy", "Коробки", "Сколько коробок ушло на заказы и во сколько это обошлось.", "Расход уже считается сам. Нужна цена коробки.", (a, b) => { const v = -BX().log.filter(x => (x.v < 0 || /^Откат/.test(x.t)) && x.d >= a && x.d <= b).reduce((s, x) => s + x.v, 0); return v > 0 ? { qty: fmtNum(v) + " шт", need: "нет цены" } : null; }, ["store", { smode: "stock", ssec: "box" }, "Склад"]],
+  ["buy", "Пакеты и этикетки", "Расход пакетов, наклеек и плёнки.", "Пакеты с наклейкой по опту уже считаются. Нужны цены и учёт остальных."],
+  ["buy", "Долги поставщикам", "Кому и сколько должны за зерно и упаковку.", "Из 1С: приход минус наши оплаты."],
+  ["ppl", "Фасовка и расклейка", "Начислено фасовщикам и расклейщице за сделанное.", "Считается само при «Завершить смену».", (a, b) => ({ rub: finPay(a, b, ["packer", "labeler"]) }), ["staff", { staffTab: "pay" }, "Зарплата"]],
+  ["ppl", "Обжарка", "Начислено обжарщикам и ассистентам.", "Считается само, когда записали факт обжарки.", (a, b) => ({ rub: finPay(a, b, ["roaster", "assistant"]) }), ["staff", { staffTab: "pay" }, "Зарплата"]],
+  ["ppl", "Склад и погрузка", "Начислено кладовщику и грузчику за смены.", "Считается само по рабочим дням.", (a, b) => ({ rub: finPay(a, b, ["keeper", "loader"]) }), ["staff", { staffTab: "pay" }, "Зарплата"]],
+  ["ppl", "Офис", "Менеджеры, бухгалтер, директор.", "Нужны оклады."],
+  ["shop", "Газ и электричество", "Счета за газ и свет, на килограмм обжарки.", "Вносить счёт раз в месяц."],
+  ["shop", "Ремонт машин", "Запчасти, мастера, простой и из-за чего он был.", "Вносить счёт; поломки уже пишут в факте обжарки."],
+  ["shop", "Аренда и уборка", "Помещение, охрана, вывоз мусора.", "Вносить раз в месяц."],
+  ["shop", "Потери зерна", "Угар при обжарке, брак, просыпали. Во сколько обходится.", "Угар уже считается в факте обжарки. Нужна цена зерна.", (a, b) => { const v = Object.keys(ST.plan).filter(k => kparts(k).d >= a && kparts(k).d <= b && ST.plan[k].fact).reduce((s, k) => s + (ST.plan[k].fact.inKg || 0) - (ST.plan[k].fact.outKg || 0), 0); return v > 0 ? { qty: fmtKg(Math.round(v)), need: "угар, нет цены" } : null; }],
+  ["ship", "Транспортные компании", "Счета за доставку по каждому заказу.", "Вносить счёт или брать из 1С; способ доставки в заказе уже есть."],
+  ["ship", "Своя машина", "Топливо, водитель, ремонт.", "Вносить по чекам."],
+  ["ship", "Паллеты и плёнка", "Паллеты для опта, сколько не вернули.", "Паллеты по опту уже считаются. Нужна цена."],
+  ["tax", "Налоги", "НДС, налог на прибыль, взносы.", "Из 1С или от бухгалтера."],
+  ["tax", "Банк и эквайринг", "Комиссии банка за переводы и карты.", "Из банковской выписки."],
+  ["tax", "Кредиты и лизинг", "Платежи за оборудование и проценты.", "График платежей внести один раз."],
+  ["left", "Прибыль", "Что осталось от прихода после всех расходов.", "Посчитается сама, когда подключим оплаты и расходы."],
+  ["left", "Сколько стоит килограмм", "Зерно, обжарка, фасовка, упаковка и доставка на 1 кг — по каждому товару.", "Рецептуры, выход и ставки уже есть. Нужны цены закупки."],
+  ["left", "Кто из клиентов выгоден", "Сколько остаётся с каждого клиента после зерна, работы и доставки.", "Нужны цены продажи из 1С."],
+].map(([g, name, what, src, get, go]) => ({ g, name, what, src, get, go }));
+const FING = [["in", "Пришло от клиентов"], ["buy", "Зерно и упаковка"], ["ppl", "Люди"], ["shop", "Цех"], ["ship", "Доставка"], ["tax", "Налоги и банк"], ["left", "Осталось нам"]];
+// движения: что, кому или откуда, за что. Начисления складываются ровно в «Начислено за период» из «Зарплаты»
+function finMoves(a, b) { const L = [], z = b > TODAY ? TODAY : b, n1 = id => sname(id);
+  payRows(a, z).forEach(r => { r.E.forEach(e => L.push({ k: "earn", d: e.d, ts: e.ts || 0, t: r.x.name, s: e.note || "начисление", rub: e.sum }));
+    r.lines.filter(l => l.d52).forEach(l => l.d52.forEach(d => L.push({ k: "earn", d, ts: 0, t: r.x.name, s: "смена по графику", rub: l.s / l.d52.length }))); });
+  PAID().filter(p => p.d >= a && p.d <= z).forEach(p => L.push({ k: "paid", d: p.d, ts: 0, t: n1(p.sid), s: "выплата · " + p.note, rub: p.gross }));
+  ST.moves.filter(m => { const d = dayOfTs(m.ts); return d >= a && d <= z; }).forEach(m => L.push({ k: m.delta < 0 ? "out" : "come", d: dayOfTs(m.ts), ts: m.ts, t: m.sort + (m.kind === "green" ? ", зелёное" : ", готовое"), s: m.text + (m.sid ? " · " + n1(m.sid) : ""), kg: m.delta, oid: m.oid }));
+  BX().log.filter(x => x.d >= a && x.d <= z).forEach(x => L.push({ k: x.v < 0 ? "out" : "come", d: x.d, ts: 0, t: "Коробки: " + BX().kinds[x.kind].name.toLowerCase(), s: x.t, pcs: x.v }));
+  return L.sort((p, q) => q.d.localeCompare(p.d) || q.ts - p.ts); }
+const finVal = (x, a, b) => { const v = x.get ? x.get(a, b) : null; return !v || v.rub === 0 ? { c: "no", b: x.get ? "за период нет" : "не подключено", s: "" } : v.rub ? { c: "", b: rub(v.rub), s: "начислено", rub: v.rub } : { c: "mid", b: v.qty, s: v.need, mid: true }; };
+function finSheet(x, a, b) { const v = finVal(x, a, b), go = x.go && x.go[2] ? x.go : null;
+  sheet(x.name, [h("div", {}, x.what), h("div", { class: "clk" }, h("div", {}, h("small", {}, "За выбранный период"), h("b", {}, v.b), v.s ? h("small", {}, v.s) : null)), h("div", { class: "reqbox" }, h("b", {}, "Откуда возьмём число"), h("div", {}, x.src))],
+    close => [h("button", { class: "b", onclick: close }, "Закрыть"), go ? h("button", { class: "b p", onclick: () => { close(); ST.tab = go[0]; Object.assign(ST, go[1]); render(); } }, "Открыть «" + go[2] + "»") : null].filter(Boolean)); }
+function finView(body) {
+  const P = PAYPER(), p = P.find(x => x[0] === ST.finPer) || P[1], a = p[2], b = p[3], G = ST.finG || "ppl", K = ST.finK || "", A = FINA.map(x => ({ x, v: finVal(x, a, b) }));
+  const step = ([g, t]) => { const L = A.filter(q => q.x.g === g), s = L.reduce((z, q) => z + (q.v.rub || 0), 0), mid = L.filter(q => q.v.mid).length;
+    return h("button", { class: "fin-st " + g.replace("left", "out") + (G === g ? " on" : "") + (s ? "" : " no"), "aria-pressed": String(G === g), onclick: () => { ST.finG = g; render(); } }, h("span", {}, t), h("b", {}, s ? rub(s) : "нет суммы"), h("small", {}, s ? "начислено" : g === "left" ? "посчитается само" : mid ? "нужны цены" : "не подключено")); };
+  const all = finMoves(a, b), M = all.filter(m => !K || m.k === K), lim = ST.finAll ? 400 : 14, shown = M.slice(0, lim), days = [...new Set(shown.map(m => m.d))];
+  const val = m => m.rub != null ? ["", rub(m.rub)] : m.kg != null ? [m.kg > 0 ? "plus" : "", (m.kg > 0 ? "+" : "−") + fmtKg(Math.abs(m.kg))] : [m.pcs > 0 ? "plus" : "", (m.pcs > 0 ? "+" : "−") + fmtNum(Math.abs(m.pcs)) + " шт"];
+  const line = m => { const [c, t] = val(m), o = m.oid && ST.orders.find(z => z.id === m.oid), K_ = { earn: "начислено", paid: "выплачено", out: "списано", come: "пришло" }[m.k];
+    return h(o ? "button" : "div", { class: "fin-m", onclick: o ? () => { ST.detail = o.id; render(); } : null }, h("span", {}, h("b", {}, m.t), h("small", {}, m.s + (o ? " ›" : ""))), h("span", { class: "fin-v " + c }, h("b", {}, t), h("small", {}, K_))); };
+  const sel = A.filter(q => q.x.g === G), debt = payBal().reduce((s, q) => s + q.debt, 0);
+  body.append(h("div", { class: "fin fullw" }, segRow(P.map(x => [x[0], x[1]]), p[0], k => { ST.finPer = k; ST.finAll = false; }),
+    h("div", { class: "fin-way" }, FING.map(step)),
+    h("div", { class: "fin-cols" },
+      h("div", { class: "fin-col" }, h("div", { class: "fin-h" }, v2h(FING.find(x => x[0] === G)[1])), h("div", { class: "fin-l" }, sel.map(({ x, v }) => h("button", { class: "fin-a", onclick: () => finSheet(x, a, b) }, h("span", {}, h("b", {}, x.name), h("small", {}, x.what)), h("span", { class: "fin-v " + v.c }, h("b", {}, v.b), v.s ? h("small", {}, v.s) : null))),
+        G === "ppl" ? h("button", { class: "fin-a", onclick: () => { ST.tab = "staff"; ST.staffTab = "pay"; render(); } }, h("span", {}, h("b", {}, "Должны сотрудникам сейчас"), h("small", {}, "Начислено, но ещё не выплачено. Выплатить — в «Зарплате».")), h("span", { class: "fin-v" }, h("b", {}, rub(debt)), h("small", {}, "на сегодня"))) : null)),
+      h("div", { class: "fin-col" }, h("div", { class: "fin-h" }, v2h("Что, куда и за что"), chipRow([["", "Всё"], ["earn", "Начислено"], ["paid", "Выплачено"], ["out", "Списано"], ["come", "Пришло"]], K, k => { ST.finK = k; ST.finAll = false; })),
+        shown.length ? h("div", { class: "fin-l" }, days.flatMap(d => [h("div", { class: "fin-d" }, dayName(d).slice(0, 2) + " " + fmtD(d)), ...shown.filter(m => m.d === d).map(line)])) : h("div", { class: "fin-e" }, "За этот период записей нет. Они появятся сами, когда в цехе закроют смену, обжарят или соберут заказ."),
+        M.length > shown.length ? h("button", { class: "link", style: "align-self:flex-start", onclick: () => { ST.finAll = true; render(); } }, "Показать ещё " + (Math.min(400, M.length) - shown.length) + " ›") : null))));
+}
 // проверка Б 22.12: начисление обжарщику помнит, за какую обжарку оно (pos): факт исправили — кг и сумма по той же ставке меняются, отменили — снимаются
 function earnFix(pos, was, now) { const E = EARN(), L = E.filter(e => e.pos === pos && e.kind === "roaster"); if (!L.length || !(was > 0)) return;
   if (!(now > 0)) { ST.earn = E.filter(e => !L.includes(e)); return; }
