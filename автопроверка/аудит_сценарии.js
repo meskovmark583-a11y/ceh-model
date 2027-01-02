@@ -804,5 +804,15 @@ await sc(b,'#заказ24 Уже заказанное второй раз не �
     ST.tab='store';render();X.box=([...document.querySelectorAll('.ord')].map(e=>e.textContent).find(t=>/большая.*заказанного/.test(t))||'').match(/−(\d+)/)?.[1];return X});
   eq(r,{before:true,part:true,all:true,box:'40'},'заявка и план')});
 
+await sc(b,'#ждём02 Приняли зерно — спрашиваем, та ли это ожидаемая поставка: «да» закрывает, привезли меньше — ждём остальное, «нет» и «Назад»; исправление приёмки',async p=>{
+  const r=await ev(p,()=>{ST.role='keeper';ST.tab='recv';const X={},W=ST.orders[0].customer,n=ST.green.find(g=>!g.owner).name,T=()=>([...document.querySelectorAll('.sheet h2')].pop()||{}).textContent,sh=()=>[...document.querySelectorAll('.sheet')].pop(),B=t=>[...sh().querySelectorAll('button')].find(x=>t.test(x.textContent)).click();
+    const stock=()=>ST.green.filter(g=>g.owner===W&&g.name===n).reduce((a,g)=>a+g.kg,0),wait=()=>greenComing(W,n,addDays(TODAY,40)),all=()=>[stock(),wait()],shut=()=>document.querySelectorAll('.ov').forEach(x=>x.remove()),exp=(kg,d)=>GIN().push({id:kg,d:addDays(TODAY,d||1),name:n,owner:W,kg});
+    const take=(kg,doc)=>{shut();render();receiveSheet();const S=sh().querySelectorAll('select');S[0].value='toll';S[0].onchange();S[1].value=W;S[1].onchange();const I=sh().querySelectorAll('.rrow input');I[0].value=n;I[2].value=String(kg);B(/^Принять$/)};
+    const fix=kg=>{shut();fixRecvSheet(ST.recv[ST.recv.length-1]);sh().querySelectorAll('input[type=number]')[1].value=String(kg);B(/Ошиблись/);B(/Сохранить/)},s0=stock(),at=()=>{const a=all();return [a[0]-s0,a[1]]};
+    ST.greenIn=[];take(100);X.none=at();exp(3000);take(3000);X.ask=T();X.before=at();B(/Назад/);X.back=at();B(/^Принять$/);B(/Да, она/);X.yes=at();
+    fix(2000);X.fix=at();fix(0);X.void=at();take(1000);B(/Нет, другая/);X.no=at();take(2950);B(/Да, она/);X.near=at();
+    exp(500,1);exp(700,2);take(900);B(/Да, она/);X.second=T();B(/Да, она/);X.two=at();shut();return X});
+  eq(r,{none:[100,0],ask:'Это та поставка, которую ждём?',before:[100,3000],back:[100,3000],yes:[3100,0],fix:[2100,1000],void:[100,3000],no:[1100,3000],near:[4050,0],second:'Это та поставка, которую ждём?',two:[4950,300]},'ожидаемая поставка')});
+
 console.log(R.map(([n,o,m])=>(o?'✅ ':'❌ ')+n+(o?'':'\n     '+m)).join('\n'));
 console.log('\nИтого: '+R.filter(r=>r[1]).length+' из '+R.length);await b.close();process.exit(R.every(r=>r[1])?0:1)})();
